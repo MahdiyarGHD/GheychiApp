@@ -60,7 +60,7 @@ public static class Sheet
         Width = 36,
         Height = 4,
         CornerRadius = new CornerRadius(2),
-        Margin = new Thickness(0, 10, 0, 6),
+        Margin = new Thickness(0, 8, 0, 4),
         HorizontalAlignment = HorizontalAlignment.Center,
         Background = Palette.Pick("#D5D8DC", "#3A3F47")
     };
@@ -71,7 +71,7 @@ public static class Sheet
         FontSize = 13,
         FontFamily = AppFonts.Bold,
         Foreground = Muted,
-        Margin = new Thickness(22, 6, 22, 8),
+        Margin = new Thickness(20, 4, 20, 6),
         TextTrimming = TextTrimming.CharacterEllipsis,
         MaxLines = 1
     };
@@ -79,12 +79,12 @@ public static class Sheet
     public static Control Divider() => new Border { Height = 1, Background = Line };
 
     /// <summary>A row that dims under the finger and reports a tap.</summary>
-    public static Border Tappable(Control content, Action tap, Thickness? padding = null, double minHeight = 52)
+    public static Border Tappable(Control content, Action tap, Thickness? padding = null, double minHeight = 46)
     {
         var row = new Border
         {
             MinHeight = minHeight,
-            Padding = padding ?? new Thickness(22, 8),
+            Padding = padding ?? new Thickness(20, 6),
             Background = Palette.Transparent,
             Child = content
         };
@@ -103,22 +103,22 @@ public static class Sheet
     }
 
     public static Border TextRow(string text, IBrush brush, Action tap, bool bold = false) =>
-        Tappable(Label(text, 16, brush, bold), tap);
+        Tappable(Label(text, 15, brush, bold), tap);
 
     /// <summary>A pill: filled with the accent for the main action, bare text for the others.</summary>
     public static Border Button(string text, bool filled, Action tap, IBrush? textBrush = null)
     {
-        var label = Label(text, 15, filled ? Palette.Brush("#FFFFFF") : textBrush ?? Accent, bold: true);
+        var label = Label(text, 14, filled ? Palette.Brush("#FFFFFF") : textBrush ?? Accent, bold: true);
         label.TextWrapping = TextWrapping.NoWrap;
         label.HorizontalAlignment = HorizontalAlignment.Center;
         label.VerticalAlignment = VerticalAlignment.Center;
 
         var button = new Border
         {
-            MinHeight = 44,
-            MinWidth = 72,
-            Padding = new Thickness(20, 0),
-            CornerRadius = new CornerRadius(22),
+            MinHeight = 38,
+            MinWidth = 64,
+            Padding = new Thickness(16, 0),
+            CornerRadius = new CornerRadius(19),
             Background = filled ? Palette.Accent(AccentRole.Solid) : Palette.Transparent,
             Child = label
         };
@@ -135,6 +135,18 @@ public static class Sheet
         };
         return button;
     }
+
+    /// <summary>The padded column of a centred card: its title, text and, last, its buttons.</summary>
+    public static StackPanel CardBody(string title)
+    {
+        var body = new StackPanel { Margin = new Thickness(20, 18, 14, 10), Spacing = 8 };
+        body.Children.Add(Label(title, 17, Ink, bold: true));
+        return body;
+    }
+
+    /// <summary>The buttons row of a centred card, at its end edge.</summary>
+    public static StackPanel CardButtons() =>
+        new() { Orientation = Orientation.Horizontal, Spacing = 4, HorizontalAlignment = HorizontalAlignment.Right };
 
     // ---- Hosting ---------------------------------------------------------------------------------
 
@@ -176,11 +188,11 @@ public static class Sheet
             Background = Surface,
             BorderBrush = Line,
             BorderThickness = centered ? new Thickness(1) : new Thickness(0, 1, 0, 0),
-            CornerRadius = centered ? new CornerRadius(24) : new CornerRadius(24, 24, 0, 0),
+            CornerRadius = centered ? new CornerRadius(20) : new CornerRadius(20, 20, 0, 0),
             VerticalAlignment = centered ? VerticalAlignment.Center : VerticalAlignment.Bottom,
             HorizontalAlignment = HorizontalAlignment.Center,
-            Margin = centered ? new Thickness(24, 24, 24, 24) : default,
-            MaxWidth = centered ? 360 : 560,
+            Margin = centered ? new Thickness(28) : default,
+            MaxWidth = centered ? 340 : 560,
             BoxShadow = BoxShadows.Parse("0 8 28 0 #55000000"),
             Child = build(Finish)
         };
@@ -263,15 +275,13 @@ public static class Sheet
     {
         return ShowAsync<bool>(finish =>
         {
-            var buttons = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6, HorizontalAlignment = HorizontalAlignment.Right };
+            var buttons = CardButtons();
             if (!string.IsNullOrEmpty(cancel))
                 buttons.Children.Add(Button(cancel, filled: false, () => finish(false), Muted));
             buttons.Children.Add(Button(accept, filled: false, () => finish(true), danger ? Danger : Accent));
 
-            var body = new StackPanel { Margin = new Thickness(24, 22, 18, 14), Spacing = 10 };
-            body.Children.Add(Label(title, 18, Ink, bold: true));
-            body.Children.Add(Label(message, 14.5, Soft));
-            body.Children.Add(new Border { Height = 4 });
+            var body = CardBody(title);
+            body.Children.Add(Label(message, 14, Soft));
             body.Children.Add(buttons);
             return body;
         }, false, centered: true);
@@ -290,12 +300,12 @@ public static class Sheet
                 PlaceholderText = hint,
                 PlaceholderForeground = Muted,
                 Foreground = Ink,
-                FontSize = 16,
+                FontSize = 15,
                 FontFamily = AppFonts.Regular,
                 AcceptsReturn = multiline,
                 TextWrapping = multiline ? TextWrapping.Wrap : TextWrapping.NoWrap,
-                MaxHeight = multiline ? 190 : double.PositiveInfinity,
-                MinHeight = multiline ? 90 : 0
+                MaxHeight = multiline ? 160 : double.PositiveInfinity,
+                MinHeight = multiline ? 72 : 0
             };
             box.Classes.Add("plain");
             if (maxLength > 0)
@@ -305,8 +315,8 @@ public static class Sheet
             var field = new Border
             {
                 Background = Field,
-                CornerRadius = new CornerRadius(14),
-                Padding = new Thickness(14, multiline ? 6 : 4),
+                CornerRadius = new CornerRadius(12),
+                Padding = new Thickness(12, multiline ? 4 : 2),
                 Child = box
             };
 
@@ -337,14 +347,13 @@ public static class Sheet
                 };
             }
 
-            var buttons = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6, HorizontalAlignment = HorizontalAlignment.Right };
+            var buttons = CardButtons();
             buttons.Children.Add(Button(cancel, filled: false, () => finish(null), Muted));
             buttons.Children.Add(save);
 
-            var body = new StackPanel { Margin = new Thickness(24, 22, 18, 16), Spacing = 12 };
-            body.Children.Add(Label(title, 18, Ink, bold: true));
+            var body = CardBody(title);
             if (!string.IsNullOrEmpty(message))
-                body.Children.Add(Label(message, 14, Soft));
+                body.Children.Add(Label(message, 13.5, Soft));
             body.Children.Add(field);
             body.Children.Add(buttons);
 

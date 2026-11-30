@@ -984,7 +984,10 @@ public partial class MessagesPage : UserControl, IPageSwipeClient
         menus.MarkUnreadItem.IsVisible = Vm?.AnySelectedRead ?? false;
         menus.MuteItem.IsVisible = Vm?.AnySelectedNotMuted ?? false;
         menus.UnmuteItem.IsVisible = Vm?.AnySelectedMuted ?? false;
-        menus.SelectBoxOverlay.IsVisible = !menus.SelectBoxOverlay.IsVisible;
+        if (MenuMotion.IsOpen(menus.SelectBoxOverlay))
+            MenuMotion.Close(menus.SelectBoxOverlay);
+        else
+            MenuMotion.Open(menus.SelectBoxOverlay);
     }
 
     private InboxMenus? _menus;
@@ -1012,20 +1015,20 @@ public partial class MessagesPage : UserControl, IPageSwipeClient
         return menus;
     }
 
-    private bool IsSelectBoxOpen => _menus?.SelectBoxOverlay.IsVisible == true;
+    private bool IsSelectBoxOpen => _menus is { } menus && MenuMotion.IsOpen(menus.SelectBoxOverlay);
 
-    private bool IsFolderMenuOpen => _menus?.FolderMenuOverlay.IsVisible == true;
+    private bool IsFolderMenuOpen => _menus is { } menus && MenuMotion.IsOpen(menus.FolderMenuOverlay);
 
     private void CloseSelectBox()
     {
         if (_menus is { } menus)
-            menus.SelectBoxOverlay.IsVisible = false;
+            MenuMotion.Close(menus.SelectBoxOverlay);
     }
 
     private void CloseFolderMenu()
     {
         if (_menus is { } menus)
-            menus.FolderMenuOverlay.IsVisible = false;
+            MenuMotion.Close(menus.FolderMenuOverlay);
     }
 
     private void OnCloseSelectBoxTapped(object? sender, TappedEventArgs e) => CloseSelectBox();
@@ -1126,7 +1129,7 @@ public partial class MessagesPage : UserControl, IPageSwipeClient
         menus.FolderMenuTitle.Text = pill.Title;
         menus.FolderRenameItem.IsVisible = folder is { IsSmart: false };
         menus.FolderDeleteItem.IsVisible = folder is not null;
-        menus.FolderMenuOverlay.IsVisible = true;
+        MenuMotion.Open(menus.FolderMenuOverlay);
     }
 
     private void OnCloseFolderMenuTapped(object? sender, TappedEventArgs e) => CloseFolderMenu();
