@@ -23,7 +23,7 @@
 ## 🔒 Local-Only Data & On-Device Processing
 
 - **SMS & MMS messages:** Your SMS inbox, conversations, drafts, folders, pinned chats, scheduled sends, trash, and spam quarantine records are stored locally on your device (in Android's Telephony storage and the app's local SQLite database and preferences).
-- **On-device spam filtering:** Spam classification runs locally on your phone using an embedded ML.NET model (`SpamModelStore` / `MlNetSpamClassifier`). Incoming and historical messages are **never** automatically uploaded or sent to any server for filtering.
+- **On-device spam filtering:** Spam classification runs locally on your phone using an embedded spam model (`SpamModelStore` / `LinearSpamClassifier`). Incoming and historical messages are **never** automatically uploaded or sent to any server for filtering.
 - **Contacts:** Saved contacts are read locally on your device to display contact names and photos and to avoid treating messages from known contacts as spam. Contact names, numbers, and photos never leave your device.
 - **No user accounts:** Gheychi has no accounts, sign-in, or cloud sync service.
 
@@ -38,7 +38,7 @@ Gheychi does not run background telemetry or tracking. Network access (`INTERNET
 
 ### Spam Detection Model Updates
 - **When it happens:** Periodically (or when you tap to check in Settings) to check for newer public spam classification models.
-- **What happens:** The app fetches `manifest.json` and `.mlnet` model files over HTTPS from the public GitHub repository [MahdiyarGHD/sms-spam-dataset](https://github.com/MahdiyarGHD/sms-spam-dataset). No SMS contents, contacts, or user identifiers are uploaded.
+- **What happens:** The app fetches the public `manifest-linear.json` and `spam.lin` model files over HTTPS from the public GitHub repository [MahdiyarGHD/sms-spam-dataset](https://github.com/MahdiyarGHD/sms-spam-dataset). No SMS contents, contacts, or user identifiers are uploaded.
 
 ### App Updates (Distribution-Specific)
 - **Google Play builds (`GheychiSelfUpdate=false`):** App self-update checks, APK downloading, and `REQUEST_INSTALL_PACKAGES` are disabled at build time. App updates are handled exclusively by Google Play.
