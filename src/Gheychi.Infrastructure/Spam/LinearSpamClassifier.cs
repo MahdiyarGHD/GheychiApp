@@ -2,7 +2,7 @@ using Gheychi.Core.Spam;
 
 namespace Gheychi.Infrastructure.Spam;
 
-public sealed class MlNetSpamClassifier : ISpamClassifier, ISpamModelUpdater
+public sealed class LinearSpamClassifier : ISpamClassifier, ISpamModelUpdater
 {
     private readonly SpamModelStore _store;
     private readonly SemaphoreSlim _gate = new(1, 1);
@@ -10,7 +10,7 @@ public sealed class MlNetSpamClassifier : ISpamClassifier, ISpamModelUpdater
     private bool _loadAttempted;
     private volatile bool _loadFailed;
 
-    public MlNetSpamClassifier(SpamModelStore store)
+    public LinearSpamClassifier(SpamModelStore store)
     {
         _store = store;
     }

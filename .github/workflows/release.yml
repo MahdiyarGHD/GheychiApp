@@ -93,11 +93,12 @@ jobs:
         run: |
           dir=src/Gheychi.App/Assets/SpamModel
           rm -rf "$dir" && mkdir -p "$dir"
-          curl -fsSL --retry 3 -o "$dir/manifest.json" "https://github.com/$MODEL_REPO/releases/latest/download/manifest.json"
-          version=$(jq -er .version "$dir/manifest.json")
-          model=$(jq -er .model "$dir/manifest.json")
+          manifest="$dir/manifest-linear.json"
+          curl -fsSL --retry 3 -o "$manifest" "https://github.com/$MODEL_REPO/releases/latest/download/manifest-linear.json"
+          version=$(jq -er .version "$manifest")
+          model=$(jq -er .model "$manifest")
           curl -fsSL --retry 3 -o "$dir/$model" "https://github.com/$MODEL_REPO/releases/download/model-v$version/$model"
-          echo "$(jq -er .sha256 "$dir/manifest.json")  $dir/$model" | sha256sum -c -
+          echo "$(jq -er .sha256 "$manifest")  $dir/$model" | sha256sum -c -
           echo "version=$version" >> "$GITHUB_OUTPUT"
 
       - name: Decode signing keystore

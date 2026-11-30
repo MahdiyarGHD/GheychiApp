@@ -1,0 +1,6 @@
+[
+  { "input": "ab", "expected": ["c:\u0002", "c:\u0002a", "c:\u0002ab", "c:\u0002ab\u0003", "c:\u0003", "c:a", "c:ab", "c:ab\u0003", "c:b", "c:b\u0003", "w:ab"] },
+  { "input": "a a", "expected": ["c: ", "c: a", "c: a\u0003", "c:\u0002", "c:\u0002a", "c:\u0002a ", "c:\u0002a a", "c:\u0003", "c:a", "c:a", "c:a ", "c:a a", "c:a a\u0003", "c:a\u0003", "w:a", "w:a", "w:a a"] },
+  { "input": "Hi  you", "expected": ["c:  ", "c:  y", "c:  yo", "c: ", "c: ", "c: y", "c: yo", "c: you", "c:\u0002", "c:\u0002h", "c:\u0002hi", "c:\u0002hi ", "c:\u0003", "c:h", "c:hi", "c:hi ", "c:hi  ", "c:i", "c:i ", "c:i  ", "c:i  y", "c:o", "c:ou", "c:ou\u0003", "c:u", "c:u\u0003", "c:y", "c:yo", "c:you", "c:you\u0003", "w:hi", "w:hi you", "w:you"] },
+  { "input": "", "expected": ["c:\u0002", "c:\u0002\u0003", "c:\u0003"] }
+]

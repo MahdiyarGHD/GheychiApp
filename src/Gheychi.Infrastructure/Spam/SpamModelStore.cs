@@ -112,7 +112,7 @@ public sealed class SpamModelStore
         if (!Directory.Exists(_root))
             return;
 
-        foreach (var old in InstalledVersions().Where(v => v < version))
+        foreach (var old in InstalledVersions(anyFormat: true).Where(v => v < version))
             TryDelete(VersionDirectory(old));
 
         foreach (var staging in Directory.EnumerateDirectories(_root, StagingPrefix + "*"))
@@ -144,12 +144,17 @@ public sealed class SpamModelStore
     }
 
     /// <summary>Newest first.</summary>
-    private List<int> InstalledVersions()
+    /// <param name="anyFormat">
+    /// Also folders without this app's manifest. An older app version installs the same version numbers in its own
+    /// format (manifest.json + spam.mlnet); counted as installed, such a folder would keep the bundled model out.
+    /// </param>
+    private List<int> InstalledVersions(bool anyFormat = false)
     {
         if (!Directory.Exists(_root))
             return [];
 
         return Directory.EnumerateDirectories(_root)
+            .Where(path => anyFormat || File.Exists(Path.Combine(path, SpamModelManifest.FileName)))
             .Select(path => int.TryParse(Path.GetFileName(path), NumberStyles.None, CultureInfo.InvariantCulture, out var version) ? version : 0)
             .Where(version => version > 0)
             .OrderByDescending(version => version)
