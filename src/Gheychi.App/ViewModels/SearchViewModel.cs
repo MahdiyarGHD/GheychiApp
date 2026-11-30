@@ -6,6 +6,7 @@ using System.Text.Json;
 using Avalonia.Media;
 using Gheychi.Core.Models;
 using Gheychi.Core.Services;
+using Gheychi.App.Services;
 using Gheychi.App.Theming;
 
 namespace Gheychi.App.ViewModels;
@@ -1087,7 +1088,7 @@ public sealed class SearchViewModel : INotifyPropertyChanged
         {
             try
             {
-                var list = JsonSerializer.Deserialize<List<string>>(json);
+                var list = JsonSerializer.Deserialize(json, AppJsonContext.Default.ListString);
                 if (list != null)
                 {
                     foreach (var item in list)
@@ -1110,7 +1111,7 @@ public sealed class SearchViewModel : INotifyPropertyChanged
         try
         {
             var list = RecentSearches.Select(r => r.Query).ToList();
-            var json = JsonSerializer.Serialize(list);
+            var json = JsonSerializer.Serialize(list, AppJsonContext.Default.ListString);
             Preferences.Default.Set(RecentSearchesKey, json);
         }
         catch
