@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using Gheychi.Core.Models;
 using Gheychi.Core.Services;
 using SQLite;
@@ -19,6 +20,7 @@ public sealed class TrashRepository : ITrashRepository
         _db = new SQLiteAsyncConnection(databasePath, SQLiteOpenFlags.ReadWrite | SQLiteOpenFlags.Create | SQLiteOpenFlags.FullMutex);
     }
 
+    [DynamicDependency(SqliteEntity.Members, typeof(TrashMessageEntity))]
     private async Task EnsureInitializedAsync()
     {
         if (_initialized)

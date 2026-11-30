@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using Gheychi.Core.Spam;
 using SQLite;
 
@@ -77,6 +78,9 @@ public sealed class SpamScanStore : ISpamScanStore
         _db = new SQLiteAsyncConnection(databasePath, SQLiteOpenFlags.ReadWrite | SQLiteOpenFlags.Create | SQLiteOpenFlags.FullMutex);
     }
 
+    [DynamicDependency(SqliteEntity.Members, typeof(SpamScanEntity))]
+    [DynamicDependency(SqliteEntity.Members, typeof(SpamScanCandidateEntity))]
+    [DynamicDependency(SqliteEntity.Members, typeof(SpamScanKeptEntity))]
     private async Task EnsureInitializedAsync()
     {
         if (_initialized)

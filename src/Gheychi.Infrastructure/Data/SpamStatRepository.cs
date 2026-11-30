@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using Gheychi.Core.Spam;
 using SQLite;
 
@@ -18,6 +19,7 @@ public sealed class SpamStatRepository : ISpamStatsRepository
         _db = new SQLiteAsyncConnection(databasePath, SQLiteOpenFlags.ReadWrite | SQLiteOpenFlags.Create | SQLiteOpenFlags.FullMutex);
     }
 
+    [DynamicDependency(SqliteEntity.Members, typeof(SpamStatEntity))]
     private async Task EnsureInitializedAsync()
     {
         if (_initialized)

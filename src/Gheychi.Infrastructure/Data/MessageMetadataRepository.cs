@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using Gheychi.Core.Models;
 using Gheychi.Core.Services;
 using SQLite;
@@ -30,6 +31,7 @@ public sealed class MessageMetadataRepository : IMessageMetadataRepository
         _db = connection;
     }
 
+    [DynamicDependency(SqliteEntity.Members, typeof(MessageMetadataEntity))]
     private async Task EnsureInitializedAsync()
     {
         if (_initialized)
