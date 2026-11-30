@@ -9,7 +9,9 @@ public interface ISmsService
     bool IsDefaultSmsApp();
     Task<bool> EnsurePermissionsAsync();
     Task<IReadOnlyList<SmsThread>> GetThreadsAsync(CancellationToken cancellationToken = default);
-    Task<IReadOnlyList<SmsMessage>> GetMessagesAsync(long threadId, int? limit = null, int offset = 0, CancellationToken cancellationToken = default);
+    /// <summary>With a <paramref name="limit"/>: the newest messages older than <paramref name="olderThan"/> (the newest of all
+    /// without one). Without: the whole conversation, oldest first.</summary>
+    Task<IReadOnlyList<SmsMessage>> GetMessagesAsync(long threadId, int? limit = null, SmsPageCursor? olderThan = null, CancellationToken cancellationToken = default);
     /// <summary>
     /// Stores the message as outgoing before it is sent. Returns its row id, or 0 if it could not be stored. With a
     /// <paramref name="threadId"/> the row is filed in that conversation instead of the one the provider derives from the address.

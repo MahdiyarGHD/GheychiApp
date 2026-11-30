@@ -22,12 +22,14 @@ env:
   APP_PROJECT: src/Gheychi.App/Gheychi.App.csproj
   # rid:abi of each single-ABI APK released next to the universal one; the RuntimeIdentifiers of the app project
   # and GitHubAppReleaseSource.Abis.
-  ANDROID_ABIS: android-arm:armeabi-v7a android-arm64:arm64-v8a android-x86:x86 android-x64:x86_64
+  ANDROID_ABIS: android-arm:armeabi-v7a android-arm64:arm64-v8a android-x64:x86_64
+  NDK_VERSION: 27.2.12479018
 
 jobs:
   release:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    # Nine Native AOT compiles: the universal APK and the AAB for three ABIs each, plus three single-ABI APKs.
+    timeout-minutes: 120
 
     steps:
       - name: Checkout
@@ -68,7 +70,9 @@ jobs:
       - name: Setup .NET
         uses: actions/setup-dotnet@v4
         with:
-          dotnet-version: 10.0.x
+          dotnet-version: |
+            10.0.x
+            11.0.x
 
       - name: Setup Java
         uses: actions/setup-java@v4
@@ -78,6 +82,13 @@ jobs:
 
       - name: Install Android workload
         run: dotnet workload install android
+
+      # Release builds are Native AOT (Gheychi.App.csproj), which links with the NDK. Pinned rather than the runner's
+      # default so every release uses the NDK the app was tested with.
+      - name: Install Android NDK
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "ndk;$NDK_VERSION" > /dev/null
+          echo "ANDROID_NDK_DIR=$ANDROID_HOME/ndk/$NDK_VERSION" >> "$GITHUB_ENV"
 
       - name: Core tests
         run: dotnet test tests/Gheychi.Core.Tests -c Release
@@ -91,11 +102,12 @@ jobs:
         run: |
           dir=src/Gheychi.App/Assets/SpamModel
           rm -rf "$dir" && mkdir -p "$dir"
-          curl -fsSL --retry 3 -o "$dir/manifest.json" "https://github.com/$MODEL_REPO/releases/latest/download/manifest.json"
-          version=$(jq -er .version "$dir/manifest.json")
-          model=$(jq -er .model "$dir/manifest.json")
+          manifest="$dir/manifest-linear.json"
+          curl -fsSL --retry 3 -o "$manifest" "https://github.com/$MODEL_REPO/releases/latest/download/manifest-linear.json"
+          version=$(jq -er .version "$manifest")
+          model=$(jq -er .model "$manifest")
           curl -fsSL --retry 3 -o "$dir/$model" "https://github.com/$MODEL_REPO/releases/download/model-v$version/$model"
-          echo "$(jq -er .sha256 "$dir/manifest.json")  $dir/$model" | sha256sum -c -
+          echo "$(jq -er .sha256 "$manifest")  $dir/$model" | sha256sum -c -
           echo "version=$version" >> "$GITHUB_OUTPUT"
 
       - name: Decode signing keystore
@@ -123,13 +135,14 @@ jobs:
         run: |
           args=(
             -c Release
-            -f net10.0-android
+            -f net11.0-android
             -p:AndroidPackageFormat=apk
             -p:ApplicationDisplayVersion="${{ steps.tag.outputs.version }}"
             -p:ApplicationVersion="${{ github.run_number }}"
             -p:InstallAndroidDependencies=true
             -p:AcceptAndroidSDKLicenses=True
             -p:AndroidSdkDirectory="${ANDROID_HOME}"
+            -p:AndroidNdkDirectory="${ANDROID_NDK_DIR}"
           )
 
           if [[ -n "$KEYSTORE_PATH" ]]; then
@@ -154,7 +167,7 @@ jobs:
         shell: bash
         run: |
           version="${{ steps.tag.outputs.version }}"
-          bin=src/Gheychi.App/bin/Release/net10.0-android
+          bin=src/Gheychi.App/bin/Release/net11.0-android
           out="$RUNNER_TEMP/apks"
           mkdir -p "$out"
 
@@ -172,6 +185,11 @@ jobs:
             abis=$(zipinfo -1 "$apk" | { grep '^lib/' || true; } | cut -d/ -f2 | sort -u | xargs)
             if [[ "$abis" != "$3" ]]; then
               echo "::error::$2 holds the ABIs '$abis', not '$3'"
+              exit 1
+            fi
+            # A CoreCLR build carries libcoreclr.so; a Native AOT one doesn't. Catches a build that silently fell back.
+            if zipinfo -1 "$apk" | grep -q 'libcoreclr\.so$'; then
+              echo "::error::$2 contains libcoreclr.so: it was built for CoreCLR, not Native AOT."
               exit 1
             fi
             cp "$apk" "$out/$2"
@@ -232,7 +250,7 @@ jobs:
 
           args=(
             -c Release
-            -f net10.0-android
+            -f net11.0-android
             -p:AndroidPackageFormat=aab
             -p:GheychiSelfUpdate=false
             -p:GheychiGooglePlayBuild=true
@@ -241,6 +259,7 @@ jobs:
             -p:InstallAndroidDependencies=true
             -p:AcceptAndroidSDKLicenses=True
             -p:AndroidSdkDirectory="${ANDROID_HOME}"
+            -p:AndroidNdkDirectory="${ANDROID_NDK_DIR}"
           )
 
           if [[ "$KEYSTORE_MODE" == "play" ]]; then
@@ -264,7 +283,7 @@ jobs:
           dotnet publish "$APP_PROJECT" "${args[@]}"
 
           version="${{ steps.tag.outputs.version }}"
-          bin=src/Gheychi.App/bin/Release/net10.0-android/publish
+          bin=src/Gheychi.App/bin/Release/net11.0-android/publish
           out="$RUNNER_TEMP/play"
           mkdir -p "$out"
 
@@ -281,6 +300,10 @@ jobs:
           expected=$(for pair in $ANDROID_ABIS; do echo "${pair#*:}"; done | sort | xargs)
           if [[ "$abis" != "$expected" ]]; then
             echo "::error::Play AAB holds the ABIs '$abis', not '$expected'"
+            exit 1
+          fi
+          if zipinfo -1 "$aab" | grep -q 'libcoreclr\.so$'; then
+            echo "::error::The Play AAB contains libcoreclr.so: it was built for CoreCLR, not Native AOT."
             exit 1
           fi
 
@@ -306,7 +329,7 @@ jobs:
             gh release upload "$TAG" "${files[@]}" --clobber
           else
             notes="Bundled spam model v${{ steps.model.outputs.version }}"
-            notes+=$'\n\n'"Gheychi-${{ steps.tag.outputs.version }}.apk installs on any phone. The others are smaller, each for one processor type: arm64-v8a for most phones, armeabi-v7a for older 32-bit ones, x86_64 and x86 for emulators."
+            notes+=$'\n\n'"Gheychi-${{ steps.tag.outputs.version }}.apk installs on any phone. The others are smaller, each for one processor type: arm64-v8a for most phones, armeabi-v7a for older 32-bit ones, x86_64 for emulators."
             flags=(--verify-tag --generate-notes --title "$TAG" --notes "$notes")
             if [[ "${{ steps.tag.outputs.prerelease }}" == "true" ]]; then
               flags+=(--prerelease)

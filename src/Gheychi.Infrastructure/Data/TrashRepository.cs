@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using Gheychi.Core.Models;
 using Gheychi.Core.Services;
 using SQLite;
@@ -19,6 +20,7 @@ public sealed class TrashRepository : ITrashRepository
         _db = new SQLiteAsyncConnection(databasePath, SQLiteOpenFlags.ReadWrite | SQLiteOpenFlags.Create | SQLiteOpenFlags.FullMutex);
     }
 
+    [DynamicDependency(SqliteEntity.Members, typeof(TrashMessageEntity))]
     private async Task EnsureInitializedAsync()
     {
         if (_initialized)
@@ -71,7 +73,7 @@ public sealed class TrashRepository : ITrashRepository
         try
         {
             await EnsureInitializedAsync();
-            var entities = await _db.Table<TrashMessageEntity>().OrderByDescending(x => x.TrashedAtMs).ToListAsync();
+            var entities = await _db.QueryAsync<TrashMessageEntity>("SELECT * FROM TrashMessage ORDER BY TrashedAtMs DESC");
             return entities.Select(e => new TrashedMessage(e.Id, e.Address, e.Body, e.DateMs, e.Type, e.SubId, e.TrashedAtMs)).ToList();
         }
         catch (Exception ex)

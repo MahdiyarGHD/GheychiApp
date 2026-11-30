@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using Gheychi.Core.Spam;
 using SQLite;
 
@@ -18,6 +19,7 @@ public sealed class SpamStatRepository : ISpamStatsRepository
         _db = new SQLiteAsyncConnection(databasePath, SQLiteOpenFlags.ReadWrite | SQLiteOpenFlags.Create | SQLiteOpenFlags.FullMutex);
     }
 
+    [DynamicDependency(SqliteEntity.Members, typeof(SpamStatEntity))]
     private async Task EnsureInitializedAsync()
     {
         if (_initialized)
@@ -88,7 +90,7 @@ public sealed class SpamStatRepository : ISpamStatsRepository
         try
         {
             await EnsureInitializedAsync();
-            var entities = await _db.Table<SpamStatEntity>().ToListAsync();
+            var entities = await _db.QueryAsync<SpamStatEntity>("SELECT * FROM SpamStat");
             return entities.Select(e => new SpamStat(
                 e.Id,
                 e.SpamMessageId,

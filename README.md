@@ -99,15 +99,16 @@
 
 پیش‌نیازها:
 
-* .NET SDK 10
+* .NET SDK 11
 * workload اندروید (`dotnet workload install android`) و JDK 17
+* Android NDK r27c (`sdkmanager "ndk;27.2.12479018"`): نسخه‌ی Release با Native AOT ساخته می‌شود و به NDK نیاز دارد؛ نسخه‌ی Debug نه.
 
 </div>
 
 ```bash
 git clone https://github.com/MahdiyarGHD/GheychiApp.git
 cd GheychiApp
-dotnet build src/Gheychi.App/Gheychi.App.csproj -c Release -f net10.0-android
+dotnet build src/Gheychi.App/Gheychi.App.csproj -c Release -f net11.0-android -p:AndroidNdkDirectory=<android-sdk>/ndk/27.2.12479018
 ```
 
 <div dir="rtl">

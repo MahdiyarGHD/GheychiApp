@@ -9,9 +9,9 @@
     <!-- The manifest last, so an interrupted download leaves no manifest and the next build fetches again. -->
     <Target Name="FetchSpamModel"
             BeforeTargets="BeforeBuild"
-            Condition="!Exists('$(SpamModelDirectory)manifest.json')">
-        <DownloadFile SourceUrl="$(SpamModelReleaseUrl)/spam.mlnet" DestinationFolder="$(SpamModelDirectory)" />
-        <DownloadFile SourceUrl="$(SpamModelReleaseUrl)/manifest.json" DestinationFolder="$(SpamModelDirectory)" />
+            Condition="!Exists('$(SpamModelDirectory)manifest-linear.json')">
+        <DownloadFile SourceUrl="$(SpamModelReleaseUrl)/spam.lin" DestinationFolder="$(SpamModelDirectory)" />
+        <DownloadFile SourceUrl="$(SpamModelReleaseUrl)/manifest-linear.json" DestinationFolder="$(SpamModelDirectory)" />
         <PropertyGroup>
             <SpamModelFetched>true</SpamModelFetched>
         </PropertyGroup>

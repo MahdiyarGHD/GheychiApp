@@ -1,22 +1,33 @@
+using System.IO.Compression;
+using System.Text;
 using Gheychi.Core.Spam;
-using Microsoft.ML;
-using Microsoft.ML.Data;
 
 namespace Gheychi.Infrastructure.Spam;
 
-/// <summary>A loaded model, ready to score texts.</summary>
+/// <summary>A loaded linear model (spam.lin, written by the sms-spam-dataset trainer), ready to score texts.</summary>
 public sealed class SpamModel
 {
-    private readonly object _gate = new();
-    private readonly PredictionEngine<ModelInput, ModelOutput> _engine;
-    private readonly int _spamIndex;
+    private const int Magic = 0x314D4C47; // "GLM1"
+
+    // Per thread, so scoring needs no lock; cleared on every call.
+    [ThreadStatic]
+    private static Dictionary<int, int>? t_counts;
+
+    private readonly Dictionary<string, int>.AlternateLookup<ReadOnlySpan<char>> _terms;
+    private readonly float[] _idf;
+    private readonly float[] _weight;
+    private readonly bool[] _isWord;
+    private readonly float _bias;
     private readonly bool _normalize;
 
-    private SpamModel(int version, PredictionEngine<ModelInput, ModelOutput> engine, int spamIndex, bool normalize)
+    private SpamModel(int version, Dictionary<string, int> terms, float[] idf, float[] weight, bool[] isWord, float bias, bool normalize)
     {
         Version = version;
-        _engine = engine;
-        _spamIndex = spamIndex;
+        _terms = terms.GetAlternateLookup<ReadOnlySpan<char>>();
+        _idf = idf;
+        _weight = weight;
+        _isWord = isWord;
+        _bias = bias;
         _normalize = normalize;
     }
 
@@ -26,56 +37,84 @@ public sealed class SpamModel
     /// <exception cref="InvalidDataException">The folder does not hold a usable model.</exception>
     public static SpamModel Load(string directory)
     {
-        var manifest = SpamModelManifest.Read(Path.Combine(directory, SpamModelManifest.FileName));
         try
         {
-            var ml = new MLContext();
-            var transformer = ml.Model.Load(Path.Combine(directory, manifest.ModelFile), out _);
+            var manifest = SpamModelManifest.Read(Path.Combine(directory, SpamModelManifest.FileName));
+            using var file = File.OpenRead(Path.Combine(directory, manifest.ModelFile));
+            using var gzip = new GZipStream(file, CompressionMode.Decompress);
+            using var reader = new BinaryReader(gzip, Encoding.UTF8);
+            if (reader.ReadInt32() != Magic)
+                throw new InvalidDataException("Not a linear spam model.");
+            var features = reader.ReadInt32();
+            if (features != SpamFeatures.Version)
+                throw new InvalidDataException($"The spam model needs features {features}; this app has {SpamFeatures.Version}.");
 
-            var input = SchemaDefinition.Create(typeof(ModelInput));
-            input[nameof(ModelInput.Text)].ColumnName = manifest.TextColumn;
-            input[nameof(ModelInput.Label)].ColumnName = manifest.LabelColumn;
-            var engine = ml.Model.CreatePredictionEngine<ModelInput, ModelOutput>(transformer, inputSchemaDefinition: input);
+            var bias = reader.ReadSingle();
+            var count = reader.ReadInt32();
+            if (count <= 0)
+                throw new InvalidDataException("The spam model has no terms.");
+            var terms = new Dictionary<string, int>(count, StringComparer.Ordinal);
+            var idf = new float[count];
+            var weight = new float[count];
+            var isWord = new bool[count];
+            for (var i = 0; i < count; i++)
+            {
+                var key = reader.ReadString();
+                // Char n-grams that split an emoji hold a lone surrogate, which the trainer's UTF-8 writer turns into
+                // U+FFFD, so v10 has a few such keys more than once. Scoring never builds U+FFFD keys; they never match.
+                terms.TryAdd(key, i);
+                idf[i] = reader.ReadSingle();
+                weight[i] = reader.ReadSingle();
+                isWord[i] = key.StartsWith("w:", StringComparison.Ordinal);
+            }
 
-            // The score vector follows the order of the label column's key values.
-            var labels = default(VBuffer<ReadOnlyMemory<char>>);
-            engine.OutputSchema[manifest.LabelColumn].GetKeyValues(ref labels);
-            var spamIndex = labels.DenseValues().Select(v => v.ToString()).ToList().IndexOf(manifest.SpamLabel);
-            if (spamIndex < 0)
-                throw new InvalidDataException($"Label '{manifest.SpamLabel}' is not one of the model's labels.");
-
-            var model = new SpamModel(manifest.Version, engine, spamIndex, manifest.Normalizer > 0);
-            model.Score(string.Empty);
-            return model;
+            return new SpamModel(manifest.Version, terms, idf, weight, isWord, bias, manifest.Normalizer > 0);
         }
         catch (Exception ex) when (ex is not InvalidDataException)
         {
+            // Includes a folder an older app version installed, which holds manifest.json and spam.mlnet only.
             throw new InvalidDataException("The spam model could not be loaded.", ex);
         }
     }
 
+    // The trainer's features: TF-IDF, with the word and the char n-grams each L2-normalized on their own. Two classes, so
+    // the spam probability is the sigmoid of the spam-minus-ham score.
     public float Score(string text)
     {
-        // PredictionEngine is not thread-safe.
-        lock (_gate)
+        var counts = t_counts ??= new Dictionary<int, int>();
+        counts.Clear();
+        var sink = new Sink(_terms, counts);
+        SpamFeatures.Visit(_normalize ? TextNormalizer.Normalize(text) : text, ref sink);
+
+        double wordDot = 0, wordSquares = 0, charDot = 0, charSquares = 0;
+        foreach (var (term, count) in counts)
         {
-            var output = _engine.Predict(new ModelInput { Text = _normalize ? TextNormalizer.Normalize(text) : text });
-            if (_spamIndex >= output.Score.Length)
-                throw new InvalidDataException("The model's scores do not match its labels.");
-            return output.Score[_spamIndex];
+            var value = count * (double)_idf[term];
+            if (_isWord[term])
+            {
+                wordDot += value * _weight[term];
+                wordSquares += value * value;
+            }
+            else
+            {
+                charDot += value * _weight[term];
+                charSquares += value * value;
+            }
         }
+
+        var z = _bias
+            + (wordSquares > 0 ? wordDot / Math.Sqrt(wordSquares) : 0)
+            + (charSquares > 0 ? charDot / Math.Sqrt(charSquares) : 0);
+        return (float)(1 / (1 + Math.Exp(-z)));
     }
 
-    private sealed class ModelInput
+    private readonly struct Sink(Dictionary<string, int>.AlternateLookup<ReadOnlySpan<char>> terms, Dictionary<int, int> counts)
+        : SpamFeatures.ISink
     {
-        public string Text { get; set; } = string.Empty;
-
-        // The trained pipeline maps the label column too, so it must exist even though it is never known.
-        public string Label { get; set; } = string.Empty;
-    }
-
-    private sealed class ModelOutput
-    {
-        public float[] Score { get; set; } = [];
+        public void Add(ReadOnlySpan<char> key)
+        {
+            if (terms.TryGetValue(key, out var term))
+                counts[term] = counts.TryGetValue(term, out var count) ? count + 1 : 1;
+        }
     }
 }

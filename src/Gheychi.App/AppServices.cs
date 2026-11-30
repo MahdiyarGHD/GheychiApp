@@ -34,9 +34,9 @@ internal static class AppServices
         services.Singleton(() => new SpamModelStore(
             Path.Combine(FileSystem.AppDataDirectory, "spam-model"),
             name => FileSystem.OpenAppPackageFileAsync($"SpamModel/{name}")));
-        services.Singleton(() => new MlNetSpamClassifier(services.Get<SpamModelStore>()));
-        services.Singleton<ISpamClassifier>(services.Get<MlNetSpamClassifier>);
-        services.Singleton<ISpamModelUpdater>(services.Get<MlNetSpamClassifier>);
+        services.Singleton(() => new LinearSpamClassifier(services.Get<SpamModelStore>()));
+        services.Singleton<ISpamClassifier>(services.Get<LinearSpamClassifier>);
+        services.Singleton<ISpamModelUpdater>(services.Get<LinearSpamClassifier>);
         services.Singleton<ISpamModelSource>(() => new GitHubSpamModelSource(
             new HttpClient { Timeout = TimeSpan.FromMinutes(2) },
             FileSystem.CacheDirectory));

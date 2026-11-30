@@ -34,7 +34,7 @@ public sealed class SpamModelStoreTests : IDisposable
     {
         var json = JsonNode.Parse(File.ReadAllText(Path.Combine(BundledDirectory, SpamModelManifest.FileName)))!.AsObject();
         json["version"] = version;
-        json["model"] = "next.mlnet";
+        json["model"] = "next.lin";
         change?.Invoke(json);
         return new MemoryStream(Encoding.UTF8.GetBytes(json.ToJsonString()));
     }
@@ -46,7 +46,7 @@ public sealed class SpamModelStoreTests : IDisposable
     [Fact]
     public async Task BundledModel_IsInstalledAndScoresSpamAboveDefaultThreshold()
     {
-        var classifier = new MlNetSpamClassifier(CreateStore());
+        var classifier = new LinearSpamClassifier(CreateStore());
 
         var spam = await classifier.ScoreAsync("تخفیف ویژه ۷۰ درصد فقط امروز! برای خرید روی لینک کلیک کنید lnkd.ir/abc لغو۱۱");
         var personal = await classifier.ScoreAsync("سلام عزیزم، شب میای خونه؟");
@@ -59,10 +59,54 @@ public sealed class SpamModelStoreTests : IDisposable
         Assert.True(Directory.Exists(Path.Combine(_root, VersionName(Bundled.Version))));
     }
 
+    // Pins the export: signs, term order and IDF. The texts are already normalized, and normalizing again changes nothing.
+    [Fact]
+    public void BundledModel_MatchesTheTrainersScores()
+    {
+        var model = SpamModel.Load(BundledDirectory);
+        var checks = JsonNode.Parse(File.ReadAllText(Path.Combine(BundledDirectory, SpamModelManifest.FileName)))!["check"]!.AsArray();
+
+        Assert.NotEmpty(checks);
+        foreach (var check in checks)
+            Assert.Equal(check!["score"]!.GetValue<float>(), model.Score(check["text"]!.GetValue<string>()), 0.0001f);
+    }
+
+    // An older app version downloaded the same version number in its ML.NET format (manifest.json + spam.mlnet).
+    [Fact]
+    public async Task OldFormatFolder_OfTheBundledVersion_IsReplaced()
+    {
+        var old = Path.Combine(_root, VersionName(Bundled.Version));
+        Directory.CreateDirectory(old);
+        File.WriteAllText(Path.Combine(old, "manifest.json"), """{"version":1,"model":"spam.mlnet"}""");
+        File.WriteAllBytes(Path.Combine(old, "spam.mlnet"), [1, 2, 3]);
+
+        var classifier = new LinearSpamClassifier(CreateStore());
+
+        Assert.Equal(Bundled.Version, (await classifier.ScoreAsync("hello"))?.ModelVersion);
+        Assert.True(File.Exists(Path.Combine(old, SpamModelManifest.FileName)));
+        Assert.False(File.Exists(Path.Combine(old, "spam.mlnet")));
+    }
+
+    [Fact]
+    public async Task OldFormatFolder_OfAnOlderVersion_IsRemoved()
+    {
+        var old = Path.Combine(_root, VersionName(Bundled.Version - 1));
+        Directory.CreateDirectory(old);
+        File.WriteAllText(Path.Combine(old, "manifest.json"), "{}");
+        var classifier = new LinearSpamClassifier(CreateStore());
+        Assert.Equal(Bundled.Version, (await classifier.ScoreAsync("hello"))?.ModelVersion);
+
+        await using var manifest = Manifest(Bundled.Version + 1);
+        await using var model = BundledModel();
+        Assert.True(await classifier.InstallAsync(manifest, model));
+
+        Assert.False(Directory.Exists(old));
+    }
+
     [Fact]
     public async Task InstallAsync_NewerVersion_BecomesActiveAndRemovesOlder()
     {
-        var classifier = new MlNetSpamClassifier(CreateStore());
+        var classifier = new LinearSpamClassifier(CreateStore());
         Assert.Equal(Bundled.Version, await classifier.GetActiveVersionAsync());
 
         await using var manifest = Manifest(Bundled.Version + 1);
@@ -77,12 +121,12 @@ public sealed class SpamModelStoreTests : IDisposable
     [Fact]
     public async Task InstalledNewerVersion_SurvivesRestart_AndBundledIsNotReinstalled()
     {
-        var first = new MlNetSpamClassifier(CreateStore());
+        var first = new LinearSpamClassifier(CreateStore());
         await using (var manifest = Manifest(Bundled.Version + 2))
         await using (var model = BundledModel())
             Assert.True(await first.InstallAsync(manifest, model));
 
-        var afterRestart = new MlNetSpamClassifier(CreateStore());
+        var afterRestart = new LinearSpamClassifier(CreateStore());
         await afterRestart.WarmUpAsync();
 
         Assert.Equal(Bundled.Version + 2, await afterRestart.GetActiveVersionAsync());
@@ -92,7 +136,7 @@ public sealed class SpamModelStoreTests : IDisposable
     [Fact]
     public async Task ActiveVersion_BeforeTheModelIsLoaded_IsReadWithoutInstallingIt()
     {
-        var classifier = new MlNetSpamClassifier(CreateStore());
+        var classifier = new LinearSpamClassifier(CreateStore());
 
         Assert.Equal(Bundled.Version, await classifier.GetActiveVersionAsync());
         Assert.False(Directory.Exists(Path.Combine(_root, VersionName(Bundled.Version))));
@@ -103,15 +147,15 @@ public sealed class SpamModelStoreTests : IDisposable
     {
         await using (var manifest = Manifest(Bundled.Version + 3))
         await using (var model = BundledModel())
-            Assert.True(await new MlNetSpamClassifier(CreateStore()).InstallAsync(manifest, model));
+            Assert.True(await new LinearSpamClassifier(CreateStore()).InstallAsync(manifest, model));
 
-        Assert.Equal(Bundled.Version + 3, await new MlNetSpamClassifier(CreateStore()).GetActiveVersionAsync());
+        Assert.Equal(Bundled.Version + 3, await new LinearSpamClassifier(CreateStore()).GetActiveVersionAsync());
     }
 
     [Fact]
     public async Task InstallAsync_SameVersion_IsRejected()
     {
-        var classifier = new MlNetSpamClassifier(CreateStore());
+        var classifier = new LinearSpamClassifier(CreateStore());
 
         await using var manifest = Manifest(Bundled.Version);
         await using var model = BundledModel();
@@ -123,7 +167,7 @@ public sealed class SpamModelStoreTests : IDisposable
     [Fact]
     public async Task InstallAsync_CorruptModel_KeepsActiveModel()
     {
-        var classifier = new MlNetSpamClassifier(CreateStore());
+        var classifier = new LinearSpamClassifier(CreateStore());
 
         await using var manifest = Manifest(Bundled.Version + 1);
         await using var model = new MemoryStream([1, 2, 3, 4]);
@@ -134,21 +178,9 @@ public sealed class SpamModelStoreTests : IDisposable
     }
 
     [Fact]
-    public async Task InstallAsync_UnknownSpamLabel_IsRejected()
-    {
-        var classifier = new MlNetSpamClassifier(CreateStore());
-
-        await using var manifest = Manifest(Bundled.Version + 1, json => json["spamLabel"] = "not-a-label");
-        await using var model = BundledModel();
-
-        Assert.False(await classifier.InstallAsync(manifest, model));
-        Assert.Equal(Bundled.Version, await classifier.GetActiveVersionAsync());
-    }
-
-    [Fact]
     public async Task InstallAsync_NewerNormalizerThanThisApp_IsRejected()
     {
-        var classifier = new MlNetSpamClassifier(CreateStore());
+        var classifier = new LinearSpamClassifier(CreateStore());
 
         await using var manifest = Manifest(Bundled.Version + 1, json => json["normalizer"] = TextNormalizer.Version + 1);
         await using var model = BundledModel();
@@ -161,7 +193,7 @@ public sealed class SpamModelStoreTests : IDisposable
     public async Task MissingBundledModel_ScoresNothing()
     {
         var store = new SpamModelStore(_root, _ => throw new FileNotFoundException());
-        var classifier = new MlNetSpamClassifier(store);
+        var classifier = new LinearSpamClassifier(store);
 
         Assert.Null(await classifier.ScoreAsync("hello"));
         Assert.Null(await classifier.GetActiveVersionAsync());
@@ -170,7 +202,7 @@ public sealed class SpamModelStoreTests : IDisposable
     [Theory]
     [InlineData("../evil.mlnet")]
     [InlineData("sub/model.mlnet")]
-    [InlineData("manifest.json")]
+    [InlineData("manifest-linear.json")]
     [InlineData("")]
     public void Manifest_RejectsModelNamesThatAreNotPlainFiles(string model)
     {

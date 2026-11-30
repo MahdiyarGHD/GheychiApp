@@ -20,7 +20,8 @@ public sealed record SpamModelManifest(
     long? Size = null,
     string? Sha256 = null)
 {
-    public const string FileName = "manifest.json";
+    // Older app versions read manifest.json (the ML.NET model) from the same release; this app reads only the linear pair.
+    public const string FileName = "manifest-linear.json";
 
     /// <exception cref="InvalidDataException">The manifest is malformed or incomplete.</exception>
     public static SpamModelManifest Parse(byte[] json)
