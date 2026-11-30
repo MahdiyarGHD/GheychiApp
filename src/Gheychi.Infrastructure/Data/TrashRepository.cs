@@ -71,7 +71,7 @@ public sealed class TrashRepository : ITrashRepository
         try
         {
             await EnsureInitializedAsync();
-            var entities = await _db.Table<TrashMessageEntity>().OrderByDescending(x => x.TrashedAtMs).ToListAsync();
+            var entities = await _db.QueryAsync<TrashMessageEntity>("SELECT * FROM TrashMessage ORDER BY TrashedAtMs DESC");
             return entities.Select(e => new TrashedMessage(e.Id, e.Address, e.Body, e.DateMs, e.Type, e.SubId, e.TrashedAtMs)).ToList();
         }
         catch (Exception ex)

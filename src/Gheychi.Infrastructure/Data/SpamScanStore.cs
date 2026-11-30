@@ -147,11 +147,12 @@ public sealed class SpamScanStore : ISpamScanStore
         try
         {
             await EnsureInitializedAsync();
-            var scan = await _db.Table<SpamScanEntity>().Where(s => s.AppliedAtMillis == 0).OrderByDescending(s => s.Id).FirstOrDefaultAsync();
+            var scan = (await _db.QueryAsync<SpamScanEntity>(
+                "SELECT * FROM SpamScan WHERE AppliedAtMillis = 0 ORDER BY Id DESC LIMIT 1")).FirstOrDefault();
             if (scan is null)
                 return null;
 
-            var rows = await _db.Table<SpamScanCandidateEntity>().Where(c => c.ScanId == scan.Id).OrderBy(c => c.Id).ToListAsync();
+            var rows = await _db.QueryAsync<SpamScanCandidateEntity>("SELECT * FROM SpamScanCandidate WHERE ScanId = ? ORDER BY Id", scan.Id);
             var candidates = rows.Select(c => new SpamScanCandidate(
                 new ReceivedSms(c.SmsId, c.ThreadId, c.Address, c.Body, c.DateMillis, c.SubId, c.Unread, FromContact: false),
                 c.Score,
@@ -224,7 +225,7 @@ public sealed class SpamScanStore : ISpamScanStore
         try
         {
             await EnsureInitializedAsync();
-            var scans = await _db.Table<SpamScanEntity>().Where(s => s.AppliedAtMillis > 0).OrderByDescending(s => s.AppliedAtMillis).ToListAsync();
+            var scans = await _db.QueryAsync<SpamScanEntity>("SELECT * FROM SpamScan WHERE AppliedAtMillis > 0 ORDER BY AppliedAtMillis DESC");
             return scans.Select(ToRecord).ToList();
         }
         catch (Exception ex)

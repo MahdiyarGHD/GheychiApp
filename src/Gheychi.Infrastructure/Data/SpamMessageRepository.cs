@@ -70,9 +70,7 @@ public sealed class SpamMessageRepository : ISpamMessageRepository
         try
         {
             await EnsureInitializedAsync();
-            var entities = await _db.Table<SpamMessageEntity>()
-                .OrderByDescending(x => x.TimestampMillis)
-                .ToListAsync();
+            var entities = await _db.QueryAsync<SpamMessageEntity>("SELECT * FROM SpamMessage ORDER BY TimestampMillis DESC");
 
             return entities.Select(MapToDomain).ToList();
         }

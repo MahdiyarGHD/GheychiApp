@@ -73,6 +73,23 @@ public sealed class MessageMetadataRepositoryTests : IDisposable
     }
 
     [Fact]
+    public async Task Queries_ReturnTheMatchingRowsOnly()
+    {
+        await _repository.SetStarredAsync(1, 10, true);
+        await _repository.SetStarredAsync(2, 10, true);
+        await _repository.SetReactionAsync(3, 11, "👍", fromMe: true);
+
+        var byId = await _repository.GetForMessagesAsync([1, 3, 99]);
+        Assert.Equal([1L, 3L], byId.Keys.Order());
+
+        var inThread = await _repository.GetStarredForThreadAsync(10);
+        Assert.Equal([1L, 2L], inThread.Select(m => m.MessageId).Order());
+
+        Assert.Empty(await _repository.GetStarredForThreadAsync(11));
+        Assert.Equal([1L, 2L], (await _repository.GetAllStarredMessageIdsAsync()).Order());
+    }
+
+    [Fact]
     public async Task DeleteAsync_RemovesMetadata()
     {
         await _repository.SetStarredAsync(401, 4, true);

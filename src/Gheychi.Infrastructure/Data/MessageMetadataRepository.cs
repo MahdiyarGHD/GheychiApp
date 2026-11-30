@@ -55,9 +55,7 @@ public sealed class MessageMetadataRepository : IMessageMetadataRepository
         try
         {
             await EnsureInitializedAsync();
-            var entity = await _db.Table<MessageMetadataEntity>()
-                .Where(x => x.MessageId == messageId)
-                .FirstOrDefaultAsync();
+            var entity = await FindAsync(messageId);
 
             return entity is null ? null : MapToDomain(entity);
         }
@@ -66,6 +64,11 @@ public sealed class MessageMetadataRepository : IMessageMetadataRepository
             return null;
         }
     }
+
+    // Plain SQL rather than Table<T>().Where(...), which translates expression trees at run time (not AOT-safe).
+    private async Task<MessageMetadataEntity?> FindAsync(long messageId) =>
+        (await _db.QueryAsync<MessageMetadataEntity>("SELECT * FROM MessageMetadata WHERE MessageId = ? LIMIT 1", messageId))
+            .FirstOrDefault();
 
     public async Task<IReadOnlyDictionary<long, MessageMetadata>> GetForMessagesAsync(IEnumerable<long> messageIds)
     {
@@ -76,9 +79,9 @@ public sealed class MessageMetadataRepository : IMessageMetadataRepository
             if (idList.Count == 0)
                 return new Dictionary<long, MessageMetadata>();
 
-            var entities = await _db.Table<MessageMetadataEntity>()
-                .Where(x => idList.Contains(x.MessageId))
-                .ToListAsync();
+            var placeholders = string.Join(",", idList.Select(_ => "?"));
+            var entities = await _db.QueryAsync<MessageMetadataEntity>(
+                $"SELECT * FROM MessageMetadata WHERE MessageId IN ({placeholders})", idList.Cast<object>().ToArray());
 
             return entities.ToDictionary(e => e.MessageId, MapToDomain);
         }
@@ -93,9 +96,8 @@ public sealed class MessageMetadataRepository : IMessageMetadataRepository
         try
         {
             await EnsureInitializedAsync();
-            var entities = await _db.Table<MessageMetadataEntity>()
-                .Where(x => x.ThreadId == threadId && x.IsStarred)
-                .ToListAsync();
+            var entities = await _db.QueryAsync<MessageMetadataEntity>(
+                "SELECT * FROM MessageMetadata WHERE ThreadId = ? AND IsStarred = 1", threadId);
 
             return entities.Select(MapToDomain).ToList();
         }
@@ -110,9 +112,7 @@ public sealed class MessageMetadataRepository : IMessageMetadataRepository
         try
         {
             await EnsureInitializedAsync();
-            var entities = await _db.Table<MessageMetadataEntity>()
-                .Where(x => x.IsStarred)
-                .ToListAsync();
+            var entities = await _db.QueryAsync<MessageMetadataEntity>("SELECT * FROM MessageMetadata WHERE IsStarred = 1");
 
             return entities.Select(e => e.MessageId).ToList();
         }
@@ -127,9 +127,7 @@ public sealed class MessageMetadataRepository : IMessageMetadataRepository
         try
         {
             await EnsureInitializedAsync();
-            var entity = await _db.Table<MessageMetadataEntity>()
-                .Where(x => x.MessageId == messageId)
-                .FirstOrDefaultAsync();
+            var entity = await FindAsync(messageId);
 
             if (entity is null)
             {
@@ -159,9 +157,7 @@ public sealed class MessageMetadataRepository : IMessageMetadataRepository
         try
         {
             await EnsureInitializedAsync();
-            var entity = await _db.Table<MessageMetadataEntity>()
-                .Where(x => x.MessageId == messageId)
-                .FirstOrDefaultAsync();
+            var entity = await FindAsync(messageId);
 
             if (entity is null)
             {
