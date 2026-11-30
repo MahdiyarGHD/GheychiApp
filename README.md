@@ -139,8 +139,6 @@ dotnet test tests/Gheychi.Core.Tests
 
 ## 💚 حمایت از قیچی
 
-قیچی رایگان و بدون تبلیغه. اگه گوشی‌تون رو یه کم آروم‌تر کرده، می‌تونید یه قهوه مهمونم کنید یا از راه‌های زیر حمایت کنید. ممنونم!
-
 <p align="center">
   <a href="https://www.coffeete.ir/Whdyr"><img src="design/badges/coffeete-fa.svg" alt="حمایت در کافیته" height="56"></a>
 </p>
@@ -160,8 +158,6 @@ UQCxTBCTB78fWfS-n13BSuCm9rbQBZkF07o7OPkF6e9M--HQ
 ```
 
 <div dir="rtl">
-
-به آدرس اول فقط تتر (USDT) روی شبکه‌ی TRC20 و به آدرس دوم فقط Gram روی شبکه‌ی TON بفرستید؛ هر چیز دیگه‌ای ممکنه از دست بره.
 
 ## 📄 مجوز
 

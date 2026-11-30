@@ -116,8 +116,6 @@ dotnet test tests/Gheychi.Core.Tests
 
 ## 💚 Support Gheychi
 
-Gheychi is free and ad-free. If it made your phone a little calmer, you can buy me a coffee or send a donation. Thank you!
-
 <p align="center">
   <a href="https://www.coffeete.ir/Whdyr"><img src="design/badges/coffeete.svg" alt="Buy me a coffee on Coffeete" height="56"></a>
 </p>
@@ -133,8 +131,6 @@ TRryZSfnuNrPq3VFrPjZvysvEE6N8cZUDo
 ```
 UQCxTBCTB78fWfS-n13BSuCm9rbQBZkF07o7OPkF6e9M--HQ
 ```
-
-Send only USDT on the TRC20 network to the first address, and only Gram on TON to the second; anything else may be lost.
 
 ## 📄 License
 
