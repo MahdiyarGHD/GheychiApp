@@ -156,10 +156,16 @@ jobs:
           fi
 
           # The universal APK first, then one per ABI. All share the version code, so an update installs over any of
-          # them, whichever ABI it is built for.
+          # them, whichever ABI it is built for. The ABI is picked with GheychiAbi, not -r (see Gheychi.App.csproj), so
+          # every build lands in the same publish folder: each is moved aside before the next.
+          bin=src/Gheychi.App/bin/Release/net11.0-android
+          stage="$RUNNER_TEMP/publish"
+          mkdir -p "$stage"
           dotnet publish "$APP_PROJECT" "${args[@]}"
+          mv "$bin/publish" "$stage/universal"
           for pair in $ANDROID_ABIS; do
-            dotnet publish "$APP_PROJECT" "${args[@]}" -r "${pair%%:*}"
+            dotnet publish "$APP_PROJECT" "${args[@]}" -p:GheychiAbi="${pair%%:*}"
+            mv "$bin/publish" "$stage/${pair%%:*}"
           done
 
       - name: Collect APKs
@@ -167,7 +173,6 @@ jobs:
         shell: bash
         run: |
           version="${{ steps.tag.outputs.version }}"
-          bin=src/Gheychi.App/bin/Release/net11.0-android
           out="$RUNNER_TEMP/apks"
           mkdir -p "$out"
 
@@ -198,9 +203,9 @@ jobs:
 
           # The in-app updater downloads these by name (GitHubAppReleaseSource.ApkUrl): the APK for the phone's ABI,
           # else the universal one.
-          collect "$bin/publish" "Gheychi-$version.apk" "$(for pair in $ANDROID_ABIS; do echo "${pair#*:}"; done | sort | xargs)"
+          collect "$RUNNER_TEMP/publish/universal" "Gheychi-$version.apk" "$(for pair in $ANDROID_ABIS; do echo "${pair#*:}"; done | sort | xargs)"
           for pair in $ANDROID_ABIS; do
-            collect "$bin/${pair%%:*}/publish" "Gheychi-$version-${pair#*:}.apk" "${pair#*:}"
+            collect "$RUNNER_TEMP/publish/${pair%%:*}" "Gheychi-$version-${pair#*:}.apk" "${pair#*:}"
           done
 
           echo "dir=$out" >> "$GITHUB_OUTPUT"
