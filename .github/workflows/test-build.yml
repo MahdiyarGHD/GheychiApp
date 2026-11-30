@@ -76,6 +76,14 @@ jobs:
           fi
           ls -l "$apk"
 
+      # Before the AAB publish, which deletes bin/Release.
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Gheychi-test-arm64
+          path: src/Gheychi.App/bin/Release/net11.0-android/android-arm64/publish/*-Signed.apk
+          if-no-files-found: error
+
       # After the publish: the infrastructure tests read the spam model it fetched.
       - name: Unit tests
         run: |
@@ -103,13 +111,6 @@ jobs:
             exit 1
           fi
           ls -l "$aab"
-
-      - name: Upload APK
-        uses: actions/upload-artifact@v4
-        with:
-          name: Gheychi-test-arm64
-          path: src/Gheychi.App/bin/Release/net11.0-android/android-arm64/publish/*-Signed.apk
-          if-no-files-found: error
 
       - name: Upload Play AAB
         uses: actions/upload-artifact@v4
