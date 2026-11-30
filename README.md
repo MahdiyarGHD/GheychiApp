@@ -99,7 +99,7 @@
 
 پیش‌نیازها:
 
-* .NET SDK 10
+* .NET SDK 11
 * workload اندروید (`dotnet workload install android`) و JDK 17
 
 </div>
@@ -107,7 +107,7 @@
 ```bash
 git clone https://github.com/MahdiyarGHD/GheychiApp.git
 cd GheychiApp
-dotnet build src/Gheychi.App/Gheychi.App.csproj -c Release -f net10.0-android
+dotnet build src/Gheychi.App/Gheychi.App.csproj -c Release -f net11.0-android
 ```
 
 <div dir="rtl">

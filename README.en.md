@@ -87,12 +87,12 @@ Reports sent from the app help improve the dataset and future versions of the mo
 
 ## 🛠️ Building from source
 
-Requirements: .NET 10 SDK and the Android workload (`dotnet workload install android`) and a JDK 17.
+Requirements: .NET 11 SDK and the Android workload (`dotnet workload install android`) and a JDK 17.
 
 ```bash
 git clone https://github.com/MahdiyarGHD/GheychiApp.git
 cd GheychiApp
-dotnet build src/Gheychi.App/Gheychi.App.csproj -c Release -f net10.0-android
+dotnet build src/Gheychi.App/Gheychi.App.csproj -c Release -f net11.0-android
 ```
 
 The spam model is not kept in the repository. The first build downloads its latest version from the [sms-spam-dataset](https://github.com/MahdiyarGHD/sms-spam-dataset) repository.

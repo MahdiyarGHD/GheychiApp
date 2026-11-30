@@ -22,7 +22,7 @@ env:
   APP_PROJECT: src/Gheychi.App/Gheychi.App.csproj
   # rid:abi of each single-ABI APK released next to the universal one; the RuntimeIdentifiers of the app project
   # and GitHubAppReleaseSource.Abis.
-  ANDROID_ABIS: android-arm:armeabi-v7a android-arm64:arm64-v8a android-x86:x86 android-x64:x86_64
+  ANDROID_ABIS: android-arm:armeabi-v7a android-arm64:arm64-v8a android-x64:x86_64
 
 jobs:
   release:
@@ -68,7 +68,9 @@ jobs:
       - name: Setup .NET
         uses: actions/setup-dotnet@v4
         with:
-          dotnet-version: 10.0.x
+          dotnet-version: |
+            10.0.x
+            11.0.x
 
       - name: Setup Java
         uses: actions/setup-java@v4
@@ -123,7 +125,7 @@ jobs:
         run: |
           args=(
             -c Release
-            -f net10.0-android
+            -f net11.0-android
             -p:AndroidPackageFormat=apk
             -p:ApplicationDisplayVersion="${{ steps.tag.outputs.version }}"
             -p:ApplicationVersion="${{ github.run_number }}"
@@ -154,7 +156,7 @@ jobs:
         shell: bash
         run: |
           version="${{ steps.tag.outputs.version }}"
-          bin=src/Gheychi.App/bin/Release/net10.0-android
+          bin=src/Gheychi.App/bin/Release/net11.0-android
           out="$RUNNER_TEMP/apks"
           mkdir -p "$out"
 
@@ -232,7 +234,7 @@ jobs:
 
           args=(
             -c Release
-            -f net10.0-android
+            -f net11.0-android
             -p:AndroidPackageFormat=aab
             -p:GheychiSelfUpdate=false
             -p:GheychiGooglePlayBuild=true
@@ -264,7 +266,7 @@ jobs:
           dotnet publish "$APP_PROJECT" "${args[@]}"
 
           version="${{ steps.tag.outputs.version }}"
-          bin=src/Gheychi.App/bin/Release/net10.0-android/publish
+          bin=src/Gheychi.App/bin/Release/net11.0-android/publish
           out="$RUNNER_TEMP/play"
           mkdir -p "$out"
 
@@ -306,7 +308,7 @@ jobs:
             gh release upload "$TAG" "${files[@]}" --clobber
           else
             notes="Bundled spam model v${{ steps.model.outputs.version }}"
-            notes+=$'\n\n'"Gheychi-${{ steps.tag.outputs.version }}.apk installs on any phone. The others are smaller, each for one processor type: arm64-v8a for most phones, armeabi-v7a for older 32-bit ones, x86_64 and x86 for emulators."
+            notes+=$'\n\n'"Gheychi-${{ steps.tag.outputs.version }}.apk installs on any phone. The others are smaller, each for one processor type: arm64-v8a for most phones, armeabi-v7a for older 32-bit ones, x86_64 for emulators."
             flags=(--verify-tag --generate-notes --title "$TAG" --notes "$notes")
             if [[ "${{ steps.tag.outputs.prerelease }}" == "true" ]]; then
               flags+=(--prerelease)

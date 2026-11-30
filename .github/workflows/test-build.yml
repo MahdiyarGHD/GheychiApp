@@ -34,7 +34,9 @@ jobs:
       - name: Setup .NET
         uses: actions/setup-dotnet@v4
         with:
-          dotnet-version: 10.0.x
+          dotnet-version: |
+            10.0.x
+            11.0.x
 
       - name: Setup Java
         uses: actions/setup-java@v4
@@ -48,7 +50,7 @@ jobs:
       # The spam model is not in git: the build fetches the latest released one (build/SpamModel.targets).
       - name: Publish arm64 APK
         run: >
-          dotnet publish "$APP_PROJECT" -c Release -f net10.0-android -r android-arm64
+          dotnet publish "$APP_PROJECT" -c Release -f net11.0-android -r android-arm64
           -p:AndroidPackageFormat=apk
           -p:ApplicationVersion=${{ github.run_number }}
           -p:InstallAndroidDependencies=true
@@ -64,7 +66,7 @@ jobs:
       - name: Publish Google Play AAB
         run: |
           rm -rf src/Gheychi.App/obj/Release src/Gheychi.App/bin/Release
-          dotnet publish "$APP_PROJECT" -c Release -f net10.0-android \
+          dotnet publish "$APP_PROJECT" -c Release -f net11.0-android \
             -p:AndroidPackageFormat=aab \
             -p:GheychiSelfUpdate=false \
             -p:GheychiGooglePlayBuild=true \
@@ -77,12 +79,12 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: Gheychi-test-arm64
-          path: src/Gheychi.App/bin/Release/net10.0-android/android-arm64/publish/*-Signed.apk
+          path: src/Gheychi.App/bin/Release/net11.0-android/android-arm64/publish/*-Signed.apk
           if-no-files-found: error
 
       - name: Upload Play AAB
         uses: actions/upload-artifact@v4
         with:
           name: Gheychi-test-play-aab
-          path: src/Gheychi.App/bin/Release/net10.0-android/publish/*-Signed.aab
+          path: src/Gheychi.App/bin/Release/net11.0-android/publish/*-Signed.aab
           if-no-files-found: error
