@@ -8,6 +8,8 @@
         <ImplicitUsings>enable</ImplicitUsings>
         <Nullable>enable</Nullable>
         <LangVersion>latest</LangVersion>
+        <EnableTrimAnalyzer>true</EnableTrimAnalyzer>
+        <EnableAotAnalyzer>true</EnableAotAnalyzer>
 
         <ApplicationTitle>Gheychi</ApplicationTitle>
         <ApplicationId>com.evergreen.gheychiapp</ApplicationId>
