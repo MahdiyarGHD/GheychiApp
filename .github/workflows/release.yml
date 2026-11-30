@@ -23,11 +23,13 @@ env:
   # rid:abi of each single-ABI APK released next to the universal one; the RuntimeIdentifiers of the app project
   # and GitHubAppReleaseSource.Abis.
   ANDROID_ABIS: android-arm:armeabi-v7a android-arm64:arm64-v8a android-x64:x86_64
+  NDK_VERSION: 27.2.12479018
 
 jobs:
   release:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    # Nine Native AOT compiles: the universal APK and the AAB for three ABIs each, plus three single-ABI APKs.
+    timeout-minutes: 120
 
     steps:
       - name: Checkout
@@ -81,6 +83,13 @@ jobs:
       - name: Install Android workload
         run: dotnet workload install android
 
+      # Release builds are Native AOT (Gheychi.App.csproj), which links with the NDK. Pinned rather than the runner's
+      # default so every release uses the NDK the app was tested with.
+      - name: Install Android NDK
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "ndk;$NDK_VERSION" > /dev/null
+          echo "ANDROID_NDK_DIR=$ANDROID_HOME/ndk/$NDK_VERSION" >> "$GITHUB_ENV"
+
       - name: Core tests
         run: dotnet test tests/Gheychi.Core.Tests -c Release
 
@@ -133,6 +142,7 @@ jobs:
             -p:InstallAndroidDependencies=true
             -p:AcceptAndroidSDKLicenses=True
             -p:AndroidSdkDirectory="${ANDROID_HOME}"
+            -p:AndroidNdkDirectory="${ANDROID_NDK_DIR}"
           )
 
           if [[ -n "$KEYSTORE_PATH" ]]; then
@@ -175,6 +185,11 @@ jobs:
             abis=$(zipinfo -1 "$apk" | { grep '^lib/' || true; } | cut -d/ -f2 | sort -u | xargs)
             if [[ "$abis" != "$3" ]]; then
               echo "::error::$2 holds the ABIs '$abis', not '$3'"
+              exit 1
+            fi
+            # A CoreCLR build carries libcoreclr.so; a Native AOT one doesn't. Catches a build that silently fell back.
+            if zipinfo -1 "$apk" | grep -q 'libcoreclr\.so$'; then
+              echo "::error::$2 contains libcoreclr.so: it was built for CoreCLR, not Native AOT."
               exit 1
             fi
             cp "$apk" "$out/$2"
@@ -244,6 +259,7 @@ jobs:
             -p:InstallAndroidDependencies=true
             -p:AcceptAndroidSDKLicenses=True
             -p:AndroidSdkDirectory="${ANDROID_HOME}"
+            -p:AndroidNdkDirectory="${ANDROID_NDK_DIR}"
           )
 
           if [[ "$KEYSTORE_MODE" == "play" ]]; then
@@ -284,6 +300,10 @@ jobs:
           expected=$(for pair in $ANDROID_ABIS; do echo "${pair#*:}"; done | sort | xargs)
           if [[ "$abis" != "$expected" ]]; then
             echo "::error::Play AAB holds the ABIs '$abis', not '$expected'"
+            exit 1
+          fi
+          if zipinfo -1 "$aab" | grep -q 'libcoreclr\.so$'; then
+            echo "::error::The Play AAB contains libcoreclr.so: it was built for CoreCLR, not Native AOT."
             exit 1
           fi
 
