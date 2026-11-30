@@ -21,6 +21,7 @@ env:
   DOTNET_CLI_TELEMETRY_OPTOUT: true
   AVALONIA_TELEMETRY_OPTOUT: 1
   APP_PROJECT: src/Gheychi.App/Gheychi.App.csproj
+  NDK_VERSION: 27.2.12479018
 
 jobs:
   build:
@@ -47,6 +48,13 @@ jobs:
       - name: Install Android workload
         run: dotnet workload install android
 
+      # Release builds are Native AOT (Gheychi.App.csproj), which links with the NDK. Pinned rather than the runner's
+      # default so every build uses the NDK the app was tested with.
+      - name: Install Android NDK
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "ndk;$NDK_VERSION" > /dev/null
+          echo "ANDROID_NDK_DIR=$ANDROID_HOME/ndk/$NDK_VERSION" >> "$GITHUB_ENV"
+
       # The spam model is not in git: the build fetches the latest released one (build/SpamModel.targets).
       - name: Publish arm64 APK
         run: >
@@ -56,6 +64,17 @@ jobs:
           -p:InstallAndroidDependencies=true
           -p:AcceptAndroidSDKLicenses=True
           -p:AndroidSdkDirectory="${ANDROID_HOME}"
+          -p:AndroidNdkDirectory="${ANDROID_NDK_DIR}"
+
+      # A CoreCLR APK carries libcoreclr.so; a Native AOT one doesn't. Catches a build that silently fell back.
+      - name: Check the APK is Native AOT
+        run: |
+          apk=$(ls src/Gheychi.App/bin/Release/net11.0-android/android-arm64/publish/*-Signed.apk)
+          if zipinfo -1 "$apk" | grep -q 'libcoreclr\.so$'; then
+            echo "::error::$apk contains libcoreclr.so: it was built for CoreCLR, not Native AOT."
+            exit 1
+          fi
+          ls -l "$apk"
 
       # After the publish: the infrastructure tests read the spam model it fetched.
       - name: Unit tests
@@ -73,7 +92,17 @@ jobs:
             -p:ApplicationVersion=${{ github.run_number }} \
             -p:InstallAndroidDependencies=true \
             -p:AcceptAndroidSDKLicenses=True \
-            -p:AndroidSdkDirectory="${ANDROID_HOME}"
+            -p:AndroidSdkDirectory="${ANDROID_HOME}" \
+            -p:AndroidNdkDirectory="${ANDROID_NDK_DIR}"
+
+      - name: Check the AAB is Native AOT
+        run: |
+          aab=$(ls src/Gheychi.App/bin/Release/net11.0-android/publish/*-Signed.aab)
+          if zipinfo -1 "$aab" | grep -q 'libcoreclr\.so$'; then
+            echo "::error::$aab contains libcoreclr.so: it was built for CoreCLR, not Native AOT."
+            exit 1
+          fi
+          ls -l "$aab"
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
