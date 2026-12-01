@@ -37,9 +37,6 @@ internal static class AppServices
         services.Singleton(() => new LinearSpamClassifier(services.Get<SpamModelStore>()));
         services.Singleton<ISpamClassifier>(services.Get<LinearSpamClassifier>);
         services.Singleton<ISpamModelUpdater>(services.Get<LinearSpamClassifier>);
-        services.Singleton<ISpamModelSource>(() => new GitHubSpamModelSource(
-            new HttpClient { Timeout = TimeSpan.FromMinutes(2) },
-            FileSystem.CacheDirectory));
 #if SELF_UPDATE
         // Left out of a Google Play build, which Play updates: everything about app updates asks for these and does
         // nothing without them.
@@ -57,13 +54,17 @@ internal static class AppServices
             Path.Combine(FileSystem.CacheDirectory, "updates")));
 #endif
 #if !GOOGLE_PLAY
+        // The Google Play build has no INTERNET permission: its spam model only changes with the app.
         services.Singleton<ISpamReporter>(() => new GoogleFormSpamReporter(new HttpClient { Timeout = TimeSpan.FromSeconds(30) }));
-#endif
+        services.Singleton<ISpamModelSource>(() => new GitHubSpamModelSource(
+            new HttpClient { Timeout = TimeSpan.FromMinutes(2) },
+            FileSystem.CacheDirectory));
         services.Singleton<ISpamModelUpdateState>(() => new Services.PreferencesSpamModelUpdateState());
         services.Singleton(() => new SpamModelUpdates(
             services.Get<ISpamModelSource>(),
             services.Get<ISpamModelUpdater>(),
             services.Get<ISpamModelUpdateState>()));
+#endif
         services.Singleton(() => new SpamDetector(
             services.Get<ISpamClassifier>(),
             services.Get<ISpamSettings>(),

@@ -29,7 +29,7 @@
 
 ## 🌐 Network Requests & Optional Data Sharing
 
-Gheychi does not run background telemetry or tracking. Network access (`INTERNET` / `ACCESS_NETWORK_STATE`) is only used for:
+Gheychi does not run background telemetry or tracking. **The Google Play build makes no network connections at all:** it does not ask for the `INTERNET` permission, so Android blocks it from the network, and its spam model only changes when Google Play updates the app. Everything in this section applies only to the standalone GitHub APK build, which uses network access (`INTERNET` / `ACCESS_NETWORK_STATE`) only for:
 
 ### Optional User-Initiated Spam / Not-Spam Reports
 - **When it happens:** Only when you explicitly choose to report a message as **Spam** or **Not spam** and confirm sending in the editable preview dialog.
@@ -52,7 +52,7 @@ Gheychi does not run background telemetry or tracking. Network access (`INTERNET
 | `READ_CONTACTS` | Displaying contact names/photos and excluding saved contacts from spam filtering (local only). |
 | `POST_NOTIFICATIONS` | Showing local message, delivery report, and daily spam summary notifications. |
 | `SCHEDULE_EXACT_ALARM`, `RECEIVE_BOOT_COMPLETED` | Delivering scheduled messages and daily spam summary notifications on time and restoring alarms after reboot. |
-| `INTERNET`, `ACCESS_NETWORK_STATE` | Downloading public spam model updates and submitting optional user-confirmed spam/ham reports. |
+| `INTERNET`, `ACCESS_NETWORK_STATE` | **Not included in Google Play builds.** Used only in standalone GitHub APK builds for public spam model updates, in-app updates, and optional user-confirmed spam/ham reports. |
 | `REQUEST_INSTALL_PACKAGES` | **Not included in Google Play builds.** Used only in standalone GitHub APK builds for in-app updates. |
 
 ## 🛡️ Ads, Analytics & Third-Party Trackers
@@ -69,13 +69,13 @@ Gheychi does not run background telemetry or tracking. Network access (`INTERNET
 
 | Data Safety Category | Collected? | Shared with Third Parties? | Details |
 |---|---|---|---|
-| **Messages (Other in-app messages)** | Optional (user-initiated only) | No | Sent over HTTPS only if you explicitly edit and submit a spam/ham report to improve the open-source spam dataset. Not linked to your identity. |
+| **Messages (Other in-app messages)** | No | No | Read and filtered on-device only; the Google Play build has no network access and cannot send spam/ham reports. |
 | **Contacts** | No | No | Read locally on-device only; never uploaded. |
 | **Personal info / Financial / Location** | No | No | Not collected. |
 | **Device or other IDs** | No | No | Not collected. |
 | **App activity / Crash logs / Diagnostics** | No | No | Not collected. |
 
-- **Data encryption in transit:** Network requests (model downloads from GitHub and optional user-submitted reports to Google Forms) use HTTPS.
+- **Data encryption in transit:** Not applicable to the Google Play build, which makes no network requests. The GitHub APK build uses HTTPS for all of its requests.
 
 ## 📬 Contact
 
