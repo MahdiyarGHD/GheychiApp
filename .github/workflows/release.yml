@@ -28,7 +28,7 @@ env:
 jobs:
   release:
     runs-on: ubuntu-latest
-    # Nine Native AOT compiles: the universal APK and the AAB for three ABIs each, plus three single-ABI APKs.
+    # Eight Native AOT compiles: the universal APK for two ABIs, the AAB for three, plus three single-ABI APKs.
     timeout-minutes: 120
 
     steps:
@@ -161,7 +161,8 @@ jobs:
           bin=src/Gheychi.App/bin/Release/net11.0-android
           stage="$RUNNER_TEMP/publish"
           mkdir -p "$stage"
-          dotnet publish "$APP_PROJECT" "${args[@]}"
+          # Phones only: Native AOT puts all the app code in each ABI's library, so x86_64 would add about 25 MB to it.
+          dotnet publish "$APP_PROJECT" "${args[@]}" -p:GheychiAbi='android-arm%3Bandroid-arm64'
           mv "$bin/publish" "$stage/universal"
           for pair in $ANDROID_ABIS; do
             dotnet publish "$APP_PROJECT" "${args[@]}" -p:GheychiAbi="${pair%%:*}"
@@ -203,7 +204,7 @@ jobs:
 
           # The in-app updater downloads these by name (GitHubAppReleaseSource.ApkUrl): the APK for the phone's ABI,
           # else the universal one.
-          collect "$RUNNER_TEMP/publish/universal" "Gheychi-$version.apk" "$(for pair in $ANDROID_ABIS; do echo "${pair#*:}"; done | sort | xargs)"
+          collect "$RUNNER_TEMP/publish/universal" "Gheychi-$version.apk" "arm64-v8a armeabi-v7a"
           for pair in $ANDROID_ABIS; do
             collect "$RUNNER_TEMP/publish/${pair%%:*}" "Gheychi-$version-${pair#*:}.apk" "${pair#*:}"
           done
