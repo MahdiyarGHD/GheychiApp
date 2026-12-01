@@ -152,9 +152,8 @@ public sealed class AndroidSmsService : ISmsService
                         var snippetCol = cursor.GetColumnIndex("snippet");
                         var simCol = cursor.GetColumnIndex("last_sim_id");
                         var errorCol = cursor.GetColumnIndex("error");
-                        var stats = unreadCol < 0 || simCol < 0
-                            ? ReadThreadStats(context, cancellationToken)
-                            : null;
+                        var unreadCounts = unreadCol < 0 ? ReadUnreadCounts(context, cancellationToken) : null;
+                        var newestSims = simCol < 0 ? ReadNewestSims(context, cursor.Count, cancellationToken) : null;
 
                         var list = new List<SmsThread>(cursor.Count);
                         while (cursor.MoveToNext())
@@ -169,11 +168,10 @@ public sealed class AndroidSmsService : ISmsService
                             var recipRaw = recipCol >= 0 ? cursor.GetString(recipCol) : null;
                             var snippet = snippetCol >= 0 ? cursor.GetString(snippetCol) ?? string.Empty : string.Empty;
                             var hasFailed = errorCol >= 0 && cursor.GetInt(errorCol) != 0;
-                            var threadStats = stats is not null && stats.TryGetValue(threadId, out var s) ? s : default;
-                            var unreadCount = unreadCol >= 0 ? cursor.GetInt(unreadCol) : threadStats.Unread;
+                            var unreadCount = unreadCol >= 0 ? cursor.GetInt(unreadCol) : unreadCounts!.GetValueOrDefault(threadId);
                             var subId = simCol >= 0
                                 ? (cursor.IsNull(simCol) ? 1 : cursor.GetInt(simCol))
-                                : threadStats.SubId ?? 1;
+                                : newestSims!.GetValueOrDefault(threadId) ?? 1;
 
                             // A thread opened for a new conversation has no messages until the first send.
                             if (countCol >= 0 && msgCount <= 0)
@@ -227,52 +225,32 @@ public sealed class AndroidSmsService : ISmsService
         }, cancellationToken);
 
     /// <summary>
-    /// Per conversation, the unread incoming SMS and the SIM of the newest message: what the threads table of an AOSP
-    /// provider lacks. One pass over four small columns of the SMS table.
+    /// Per conversation, the unread incoming SMS: what the threads table of an AOSP provider lacks. Only the unread rows
+    /// are read, so this costs next to nothing however long the history is.
     /// </summary>
-    private static Dictionary<long, (int Unread, int? SubId)> ReadThreadStats(Context context, CancellationToken cancellationToken)
+    private static Dictionary<long, int> ReadUnreadCounts(Context context, CancellationToken cancellationToken)
     {
-        var stats = new Dictionary<long, (int Unread, int? SubId)>();
-        var smsUri = Telephony.Sms.ContentUri;
-        if (smsUri == null)
-            return stats;
+        var counts = new Dictionary<long, int>();
+        if (Telephony.Sms.ContentUri is not { } smsUri)
+            return counts;
 
         try
         {
             using var cursor = context.ContentResolver?.Query(
                 smsUri,
-                [Telephony.Sms.InterfaceConsts.ThreadId, Telephony.Sms.InterfaceConsts.Read, Telephony.Sms.InterfaceConsts.Type, "sub_id"],
+                [Telephony.Sms.InterfaceConsts.ThreadId],
+                $"{Telephony.Sms.InterfaceConsts.Read} = 0 AND {Telephony.Sms.InterfaceConsts.Type} = {(int)SmsMessageType.Inbox}",
                 null,
-                null,
-                "date DESC");
+                null);
             if (cursor == null)
-                return stats;
-
-            var threadCol = cursor.GetColumnIndex(Telephony.Sms.InterfaceConsts.ThreadId);
-            var readCol = cursor.GetColumnIndex(Telephony.Sms.InterfaceConsts.Read);
-            var typeCol = cursor.GetColumnIndex(Telephony.Sms.InterfaceConsts.Type);
-            var subIdCol = cursor.GetColumnIndex("sub_id");
+                return counts;
 
             while (cursor.MoveToNext())
             {
                 cancellationToken.ThrowIfCancellationRequested();
-
-                var threadId = threadCol >= 0 ? cursor.GetLong(threadCol) : 0;
-                if (threadId <= 0)
-                    continue;
-
-                var unread = readCol >= 0 && cursor.GetInt(readCol) == 0
-                    && typeCol >= 0 && cursor.GetInt(typeCol) == (int)SmsMessageType.Inbox;
-                if (stats.TryGetValue(threadId, out var known))
-                {
-                    if (unread)
-                        stats[threadId] = known with { Unread = known.Unread + 1 };
-                }
-                else
-                {
-                    var subId = subIdCol >= 0 && !cursor.IsNull(subIdCol) ? cursor.GetInt(subIdCol) : (int?)null;
-                    stats[threadId] = (unread ? 1 : 0, subId);
-                }
+                var threadId = cursor.GetLong(0);
+                if (threadId > 0)
+                    counts[threadId] = counts.GetValueOrDefault(threadId) + 1;
             }
         }
         catch (System.OperationCanceledException)
@@ -284,7 +262,49 @@ public sealed class AndroidSmsService : ISmsService
             System.Diagnostics.Debug.WriteLine($"Reading unread counts failed: {ex}");
         }
 
-        return stats;
+        return counts;
+    }
+
+    /// <summary>
+    /// Per conversation, the SIM of its newest message: what the threads table of an AOSP provider lacks. Newest first,
+    /// two columns, and it stops once every one of the <paramref name="threads"/> conversations has been seen.
+    /// </summary>
+    private static Dictionary<long, int?> ReadNewestSims(Context context, int threads, CancellationToken cancellationToken)
+    {
+        var sims = new Dictionary<long, int?>();
+        if (Telephony.Sms.ContentUri is not { } smsUri)
+            return sims;
+
+        try
+        {
+            using var cursor = context.ContentResolver?.Query(
+                smsUri,
+                [Telephony.Sms.InterfaceConsts.ThreadId, "sub_id"],
+                null,
+                null,
+                NewestFirst);
+            if (cursor == null)
+                return sims;
+
+            while (sims.Count < threads && cursor.MoveToNext())
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                var threadId = cursor.GetLong(0);
+                if (threadId > 0 && !sims.ContainsKey(threadId))
+                    sims[threadId] = cursor.IsNull(1) ? null : cursor.GetInt(1);
+            }
+        }
+        catch (System.OperationCanceledException)
+        {
+            throw;
+        }
+        catch (Exception ex)
+        {
+            // A provider without sub_id: every conversation falls back to SIM 1, as before.
+            System.Diagnostics.Debug.WriteLine($"Reading the SIM of each conversation failed: {ex}");
+        }
+
+        return sims;
     }
 
     private static IReadOnlyList<SmsThread> GetThreadsLegacy(Context context, Dictionary<string, string> contactMap, CancellationToken cancellationToken)
@@ -617,7 +637,7 @@ public sealed class AndroidSmsService : ISmsService
 
     /// <summary>
     /// Every message body of one conversation, newest first: the same order and rows the chat pages through,
-    /// so a row's position is its paging offset.
+    /// so a row's position is how many rows the chat must load to show it.
     /// </summary>
     public Task<IReadOnlyList<ThreadTextRow>> GetThreadTextRowsAsync(long threadId, CancellationToken cancellationToken = default) =>
         Task.Run<IReadOnlyList<ThreadTextRow>>(() =>
@@ -1027,7 +1047,7 @@ public sealed class AndroidSmsService : ISmsService
         }
     }
 
-    public Task<IReadOnlyList<SmsMessage>> GetMessagesAsync(long threadId, int? limit = null, int offset = 0, CancellationToken cancellationToken = default) =>
+    public Task<IReadOnlyList<SmsMessage>> GetMessagesAsync(long threadId, int? limit = null, SmsPageCursor? olderThan = null, CancellationToken cancellationToken = default) =>
         Task.Run<IReadOnlyList<SmsMessage>>(() =>
         {
             var context = Platform.AppContext;
@@ -1035,17 +1055,26 @@ public sealed class AndroidSmsService : ISmsService
             if (smsUri == null)
                 return Array.Empty<SmsMessage>();
 
-            var sortOrder = limit.HasValue
-                ? $"{NewestFirst} LIMIT {limit.Value} OFFSET {offset}"
+            var newestFirst = limit.HasValue;
+            var sortOrder = newestFirst
+                ? $"{NewestFirst} LIMIT {limit!.Value}"
                 : "date ASC, _id ASC";
+            var selection = $"{Telephony.Sms.InterfaceConsts.ThreadId} = ?";
+            string[] args = [threadId.ToString()];
+            if (newestFirst && olderThan is { } below)
+            {
+                // The same total order as NewestFirst, so no row is repeated or skipped between pages.
+                selection += " AND (date < ? OR (date = ? AND _id < ?))";
+                args = [threadId.ToString(), below.DateMs.ToString(), below.DateMs.ToString(), below.Id.ToString()];
+            }
 
             try
             {
                 using var cursor = context.ContentResolver?.Query(
                     smsUri,
                     SmsProjection,
-                    $"{Telephony.Sms.InterfaceConsts.ThreadId} = ?",
-                    [threadId.ToString()],
+                    selection,
+                    args,
                     sortOrder);
 
                 if (cursor == null)
@@ -1062,6 +1091,7 @@ public sealed class AndroidSmsService : ISmsService
 
                 var messages = new List<SmsMessage>(cursor.Count);
                 var rawCount = 0;
+                SmsPageCursor? oldest = null;
                 while (cursor.MoveToNext())
                 {
                     cancellationToken.ThrowIfCancellationRequested();
@@ -1071,6 +1101,8 @@ public sealed class AndroidSmsService : ISmsService
                     var address = cursor.GetString(addressCol) ?? string.Empty;
                     var body = cursor.GetString(bodyCol) ?? string.Empty;
                     var dateMs = cursor.GetLong(dateCol);
+                    if (newestFirst || oldest is null)
+                        oldest = new SmsPageCursor(dateMs, id);
                     var read = readCol >= 0 ? cursor.GetInt(readCol) : 1;
                     var type = cursor.GetInt(typeCol);
                     var status = cursor.GetInt(statusCol);
@@ -1172,7 +1204,7 @@ public sealed class AndroidSmsService : ISmsService
                 if (limit.HasValue)
                     messages.Reverse();
 
-                return new SmsMessagePage(messages, rawCount);
+                return new SmsMessagePage(messages, rawCount, oldest);
             }
             catch (System.OperationCanceledException)
             {
@@ -2372,19 +2404,32 @@ public sealed class AndroidSmsService : ISmsService
     private static readonly object ContactsLock = new();
     private static Dictionary<string, string>? _cachedContactMap;
     private static long _lastContactsLoadTick;
+    private static ContactsObserver? _contactsObserver;
+    // Bumped by every change to the contacts; the cached map is good while it was read at the current one.
+    private static int _contactsVersion;
+    private static int _cachedContactsVersion;
+
+    /// <summary>Raised on the main thread when the phone's contacts changed, once a burst of edits (a sync) settles.</summary>
+    public static event Action? ContactsChanged;
 
     private static Dictionary<string, string> LoadContacts(Context context)
     {
         lock (ContactsLock)
         {
-            var now = System.Environment.TickCount64;
-            if (_cachedContactMap != null && now - _lastContactsLoadTick < 60000)
+            // Watched: kept until a contact changes. Not watched (registering failed): read again after a minute.
+            var fresh = _contactsObserver != null
+                ? _cachedContactsVersion == Volatile.Read(ref _contactsVersion)
+                : System.Environment.TickCount64 - _lastContactsLoadTick < 60000;
+            if (_cachedContactMap != null && fresh)
                 return _cachedContactMap;
         }
 
         var map = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         if (ContextCompat.CheckSelfPermission(context, Manifest.Permission.ReadContacts) != Permission.Granted)
             return map;
+
+        WatchContacts(context);
+        var version = Volatile.Read(ref _contactsVersion);
 
         var contactsUri = ContactsContract.CommonDataKinds.Phone.ContentUri;
         if (contactsUri == null)
@@ -2427,10 +2472,46 @@ public sealed class AndroidSmsService : ISmsService
         lock (ContactsLock)
         {
             _cachedContactMap = map;
+            _cachedContactsVersion = version;
             _lastContactsLoadTick = System.Environment.TickCount64;
         }
 
         return map;
+    }
+
+    private static void WatchContacts(Context context)
+    {
+        lock (ContactsLock)
+        {
+            if (_contactsObserver != null || context.ContentResolver is not { } resolver || ContactsContract.Contacts.ContentUri is not { } uri)
+                return;
+
+            try
+            {
+                var observer = new ContactsObserver(new Handler(Looper.MainLooper!));
+                resolver.RegisterContentObserver(uri, true, observer);
+                _contactsObserver = observer;
+            }
+            catch (Java.Lang.SecurityException)
+            {
+            }
+        }
+    }
+
+    private sealed class ContactsObserver : ContentObserver
+    {
+        private readonly Handler _handler;
+        private readonly Java.Lang.Runnable _raise = new(() => ContactsChanged?.Invoke());
+
+        public ContactsObserver(Handler handler) : base(handler) => _handler = handler;
+
+        public override void OnChange(bool selfChange)
+        {
+            Interlocked.Increment(ref _contactsVersion);
+            // A sync rewrites many contacts at once: one inbox reload for the whole burst.
+            _handler.RemoveCallbacks(_raise);
+            _handler.PostDelayed(_raise, 500);
+        }
     }
 
     private static HashSet<long> GetArchivedThreadIds()

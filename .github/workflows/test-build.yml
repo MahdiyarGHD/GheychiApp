@@ -21,6 +21,7 @@ env:
   DOTNET_CLI_TELEMETRY_OPTOUT: true
   AVALONIA_TELEMETRY_OPTOUT: 1
   APP_PROJECT: src/Gheychi.App/Gheychi.App.csproj
+  NDK_VERSION: 27.2.12479018
 
 jobs:
   build:
@@ -34,7 +35,9 @@ jobs:
       - name: Setup .NET
         uses: actions/setup-dotnet@v4
         with:
-          dotnet-version: 10.0.x
+          dotnet-version: |
+            10.0.x
+            11.0.x
 
       - name: Setup Java
         uses: actions/setup-java@v4
@@ -45,15 +48,41 @@ jobs:
       - name: Install Android workload
         run: dotnet workload install android
 
+      # Release builds are Native AOT (Gheychi.App.csproj), which links with the NDK. Pinned rather than the runner's
+      # default so every build uses the NDK the app was tested with.
+      - name: Install Android NDK
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "ndk;$NDK_VERSION" > /dev/null
+          echo "ANDROID_NDK_DIR=$ANDROID_HOME/ndk/$NDK_VERSION" >> "$GITHUB_ENV"
+
       # The spam model is not in git: the build fetches the latest released one (build/SpamModel.targets).
       - name: Publish arm64 APK
         run: >
-          dotnet publish "$APP_PROJECT" -c Release -f net10.0-android -r android-arm64
+          dotnet publish "$APP_PROJECT" -c Release -f net11.0-android -r android-arm64
           -p:AndroidPackageFormat=apk
           -p:ApplicationVersion=${{ github.run_number }}
           -p:InstallAndroidDependencies=true
           -p:AcceptAndroidSDKLicenses=True
           -p:AndroidSdkDirectory="${ANDROID_HOME}"
+          -p:AndroidNdkDirectory="${ANDROID_NDK_DIR}"
+
+      # A CoreCLR APK carries libcoreclr.so; a Native AOT one doesn't. Catches a build that silently fell back.
+      - name: Check the APK is Native AOT
+        run: |
+          apk=$(ls src/Gheychi.App/bin/Release/net11.0-android/android-arm64/publish/*-Signed.apk)
+          if zipinfo -1 "$apk" | grep -q 'libcoreclr\.so$'; then
+            echo "::error::$apk contains libcoreclr.so: it was built for CoreCLR, not Native AOT."
+            exit 1
+          fi
+          ls -l "$apk"
+
+      # Before the AAB publish, which deletes bin/Release.
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Gheychi-test-arm64
+          path: src/Gheychi.App/bin/Release/net11.0-android/android-arm64/publish/*-Signed.apk
+          if-no-files-found: error
 
       # After the publish: the infrastructure tests read the spam model it fetched.
       - name: Unit tests
@@ -64,25 +93,28 @@ jobs:
       - name: Publish Google Play AAB
         run: |
           rm -rf src/Gheychi.App/obj/Release src/Gheychi.App/bin/Release
-          dotnet publish "$APP_PROJECT" -c Release -f net10.0-android \
+          dotnet publish "$APP_PROJECT" -c Release -f net11.0-android \
             -p:AndroidPackageFormat=aab \
             -p:GheychiSelfUpdate=false \
             -p:GheychiGooglePlayBuild=true \
             -p:ApplicationVersion=${{ github.run_number }} \
             -p:InstallAndroidDependencies=true \
             -p:AcceptAndroidSDKLicenses=True \
-            -p:AndroidSdkDirectory="${ANDROID_HOME}"
+            -p:AndroidSdkDirectory="${ANDROID_HOME}" \
+            -p:AndroidNdkDirectory="${ANDROID_NDK_DIR}"
 
-      - name: Upload APK
-        uses: actions/upload-artifact@v4
-        with:
-          name: Gheychi-test-arm64
-          path: src/Gheychi.App/bin/Release/net10.0-android/android-arm64/publish/*-Signed.apk
-          if-no-files-found: error
+      - name: Check the AAB is Native AOT
+        run: |
+          aab=$(ls src/Gheychi.App/bin/Release/net11.0-android/publish/*-Signed.aab)
+          if zipinfo -1 "$aab" | grep -q 'libcoreclr\.so$'; then
+            echo "::error::$aab contains libcoreclr.so: it was built for CoreCLR, not Native AOT."
+            exit 1
+          fi
+          ls -l "$aab"
 
       - name: Upload Play AAB
         uses: actions/upload-artifact@v4
         with:
           name: Gheychi-test-play-aab
-          path: src/Gheychi.App/bin/Release/net10.0-android/publish/*-Signed.aab
+          path: src/Gheychi.App/bin/Release/net11.0-android/publish/*-Signed.aab
           if-no-files-found: error

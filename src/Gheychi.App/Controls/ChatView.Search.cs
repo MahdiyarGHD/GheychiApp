@@ -86,7 +86,7 @@ public partial class ChatView
     private void OnHeaderMenuTapped(object? sender, TappedEventArgs e)
     {
         PrepareHeaderMenu();
-        HeaderMenuOverlay.IsVisible = true;
+        MenuMotion.Open(HeaderMenuOverlay);
     }
 
     // What the menu offers depends on the conversation: archive or bring back, block or unblock.
@@ -112,21 +112,21 @@ public partial class ChatView
 
     private void OnMenuDetailsTapped(object? sender, TappedEventArgs e)
     {
-        HeaderMenuOverlay.IsVisible = false;
+        MenuMotion.Close(HeaderMenuOverlay);
         if (Vm is { } vm)
             ProfileLauncher.ShowContact(PhoneNumberNormalizer.ToSendAddress(vm.Thread.Phone));
     }
 
     private void OnMenuArchiveTapped(object? sender, TappedEventArgs e)
     {
-        HeaderMenuOverlay.IsVisible = false;
+        MenuMotion.Close(HeaderMenuOverlay);
         if (Vm is { } vm)
             ArchiveRequested?.Invoke(IsArchivedLookup?.Invoke(vm.Thread.ThreadId) != true);
     }
 
     private async void OnMenuMuteTapped(object? sender, TappedEventArgs e)
     {
-        HeaderMenuOverlay.IsVisible = false;
+        MenuMotion.Close(HeaderMenuOverlay);
         try
         {
             if (_threadSettings is null || Vm is not { } vm || vm.Thread.ThreadId <= 0)
@@ -155,7 +155,7 @@ public partial class ChatView
 
     private async void OnMenuBlockTapped(object? sender, TappedEventArgs e)
     {
-        HeaderMenuOverlay.IsVisible = false;
+        MenuMotion.Close(HeaderMenuOverlay);
         try
         {
             if (_blocked is null || Vm is not { } vm)
@@ -177,29 +177,29 @@ public partial class ChatView
 
     private void OnMenuStarredTapped(object? sender, TappedEventArgs e)
     {
-        HeaderMenuOverlay.IsVisible = false;
+        MenuMotion.Close(HeaderMenuOverlay);
         SectionRequested?.Invoke(ProfileSection.Starred);
     }
 
     private void OnMenuSpamTapped(object? sender, TappedEventArgs e)
     {
-        HeaderMenuOverlay.IsVisible = false;
+        MenuMotion.Close(HeaderMenuOverlay);
         SectionRequested?.Invoke(ProfileSection.Spam);
     }
 
     private void OnMenuHelpTapped(object? sender, TappedEventArgs e)
     {
-        HeaderMenuOverlay.IsVisible = false;
+        MenuMotion.Close(HeaderMenuOverlay);
 #if !GOOGLE_PLAY
         _ = HelpLink.OpenAsync();
 #endif
     }
 
-    private void OnCloseHeaderMenuTapped(object? sender, TappedEventArgs e) => HeaderMenuOverlay.IsVisible = false;
+    private void OnCloseHeaderMenuTapped(object? sender, TappedEventArgs e) => MenuMotion.Close(HeaderMenuOverlay);
 
     private void OnMenuSearchTapped(object? sender, TappedEventArgs e)
     {
-        HeaderMenuOverlay.IsVisible = false;
+        MenuMotion.Close(HeaderMenuOverlay);
         OpenSearch();
     }
 

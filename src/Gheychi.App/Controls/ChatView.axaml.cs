@@ -375,7 +375,7 @@ public partial class ChatView : UserControl
         _closing = true;
         _pressPointer = null;
         _pressMoved = true;
-        HeaderMenuOverlay.IsVisible = false;
+        MenuMotion.Hide(HeaderMenuOverlay);
         LinkPopup.Hide();
         CloseSearch();
         Vm?.ExitSelectionMode();
@@ -418,7 +418,7 @@ public partial class ChatView : UserControl
     {
         SelectionOverlay.IsVisible = false;
         MessageInfoModal.IsVisible = false;
-        HeaderMenuOverlay.IsVisible = false;
+        MenuMotion.Hide(HeaderMenuOverlay);
         LinkPopup.Hide();
         CloseEmojiPanel();
         Vm?.ExitSelectionMode();
@@ -1318,9 +1318,9 @@ public partial class ChatView : UserControl
             return true;
         }
 
-        if (HeaderMenuOverlay.IsVisible)
+        if (MenuMotion.IsOpen(HeaderMenuOverlay))
         {
-            HeaderMenuOverlay.IsVisible = false;
+            MenuMotion.Close(HeaderMenuOverlay);
             return true;
         }
 

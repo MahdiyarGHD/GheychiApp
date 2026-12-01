@@ -69,6 +69,8 @@ public sealed class MessagesViewModel : INotifyPropertyChanged
 
         SmsDeliverReceiver.SmsReceived += OnSmsReceived;
         NotificationActionReceiver.ThreadsChanged += OnSmsReceived;
+        // A contact added or renamed shows in the inbox right away, not on the next refresh.
+        AndroidSmsService.ContactsChanged += () => _ = LoadThreadsAsync();
         // A send result or delivery report often arrives after the chat was closed; its cached page would still show
         // the spinner or one tick.
         SmsSendTracker.OutgoingUpdated += (_, threadId, _) =>

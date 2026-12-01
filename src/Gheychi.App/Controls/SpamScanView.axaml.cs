@@ -471,19 +471,19 @@ public partial class SpamScanView : UserControl
                 new StackPanel
                 {
                     Orientation = Orientation.Horizontal,
-                    Spacing = 12,
-                    Children = { check, Sheet.Label(loc["Scan_AlsoReport"], 14.5, Sheet.Ink) }
+                    Spacing = 10,
+                    Children = { check, Sheet.Label(loc["Scan_AlsoReport"], 14, Sheet.Ink) }
                 },
                 () =>
                 {
                     report = !report;
                     Paint();
                 },
-                new Thickness(0, 4),
-                minHeight: 44);
+                new Thickness(0, 2),
+                minHeight: 40);
 #endif
 
-            var buttons = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6, HorizontalAlignment = HorizontalAlignment.Right };
+            var buttons = Sheet.CardButtons();
             buttons.Children.Add(Sheet.Button(loc["Chat_Cancel"], filled: false, () => finish(MoveChoice.Cancel), Sheet.Muted));
 #if GOOGLE_PLAY
             buttons.Children.Add(Sheet.Button(loc["Scan_MoveConfirm"], filled: true, () => finish(MoveChoice.Move)));
@@ -491,11 +491,10 @@ public partial class SpamScanView : UserControl
             buttons.Children.Add(Sheet.Button(loc["Scan_MoveConfirm"], filled: true, () => finish(report ? MoveChoice.MoveAndReport : MoveChoice.Move)));
 #endif
 
-            var body = new StackPanel { Margin = new Thickness(24, 22, 18, 14), Spacing = 10 };
-            body.Children.Add(Sheet.Label(string.Format(loc["Scan_MoveTitle"], LocalizedNumbers.Number(count)), 18, Sheet.Ink, bold: true));
-            body.Children.Add(Sheet.Label(string.Format(loc["Scan_MoveBody"], day), 14.5, Sheet.Soft));
+            var body = Sheet.CardBody(string.Format(loc["Scan_MoveTitle"], LocalizedNumbers.Number(count)));
+            body.Children.Add(Sheet.Label(string.Format(loc["Scan_MoveBody"], day), 14, Sheet.Soft));
             if (threads > 0)
-                body.Children.Add(Sheet.Label(string.Format(loc["Scan_MoveThreads"], LocalizedNumbers.Number(threads)), 14.5, Sheet.Soft));
+                body.Children.Add(Sheet.Label(string.Format(loc["Scan_MoveThreads"], LocalizedNumbers.Number(threads)), 14, Sheet.Soft));
 #if !GOOGLE_PLAY
             body.Children.Add(reportRow);
 #endif

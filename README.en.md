@@ -19,8 +19,10 @@
 <p align="center">
   <img src="design/badges/android.svg" alt="Android 7.0+">
   <img src="design/badges/avalonia.svg" alt="Avalonia 12">
-  <img src="design/badges/mlnet.svg" alt="ML.NET on-device">
+  <img src="design/badges/aot.svg" alt=".NET 11 Native AOT">
+  <img src="design/badges/model.svg" alt="Spam model on-device">
   <a href="LICENSE"><img src="design/badges/license.svg" alt="License: GPL-3.0"></a>
+  <a href="#-support-gheychi"><img src="design/badges/donate.svg" alt="Donate"></a>
 </p>
 
 ---
@@ -34,7 +36,7 @@ Gheychi ("scissors" in Persian) is a full SMS app for Android that recognises th
 ## ✂️ Key features
 
 ### On-device spam detection
-- An ML.NET model that runs fully offline on the phone.
+- A lightweight spam model that runs fully offline on the phone.
 - Spam never notifies or makes a sound, so it never breaks your focus.
 - Three sensitivity levels (relaxed, balanced, strict) with an adjustable threshold.
 - Saved contacts are never checked; any other sender can be marked as trusted.
@@ -63,7 +65,7 @@ Gheychi ("scissors" in Persian) is a full SMS app for Android that recognises th
 - A fully **Persian right-to-left** interface, and English.
 - **Material You** colours on Android 12 and later, next to the built-in accent colours.
 - On a Persian phone the app is named قیچی, and Latin text keeps its own font inside the Persian interface.
-- Built to feel smooth: full AOT compilation, incremental loading and native animations.
+- Built to feel smooth: compiled to native code with Native AOT, so it opens fast, plus incremental loading and native animations.
 
 ## 🧠 Model & dataset
 
@@ -87,12 +89,12 @@ Reports sent from the app help improve the dataset and future versions of the mo
 
 ## 🛠️ Building from source
 
-Requirements: .NET 10 SDK and the Android workload (`dotnet workload install android`) and a JDK 17.
+Requirements: .NET 11 SDK and the Android workload (`dotnet workload install android`), a JDK 17, and the Android NDK r27c (`sdkmanager "ndk;27.2.12479018"`). Release builds are compiled with Native AOT, which needs the NDK; Debug builds don't.
 
 ```bash
 git clone https://github.com/MahdiyarGHD/GheychiApp.git
 cd GheychiApp
-dotnet build src/Gheychi.App/Gheychi.App.csproj -c Release -f net10.0-android
+dotnet build src/Gheychi.App/Gheychi.App.csproj -c Release -f net11.0-android -p:AndroidNdkDirectory=<android-sdk>/ndk/27.2.12479018
 ```
 
 The spam model is not kept in the repository. The first build downloads its latest version from the [sms-spam-dataset](https://github.com/MahdiyarGHD/sms-spam-dataset) repository.
@@ -109,8 +111,26 @@ dotnet test tests/Gheychi.Core.Tests
 |---|---|
 | `src/Gheychi.App` | The Avalonia app: pages, controls and Android-specific code |
 | `src/Gheychi.Core` | Platform-independent logic: spam decisions, search, dates, notifications and updates |
-| `src/Gheychi.Infrastructure` | The ML.NET model, SQLite storage, update sources and reports |
+| `src/Gheychi.Infrastructure` | The spam model, SQLite storage, update sources and reports |
 | `tests/` | Unit tests for Core and Infrastructure |
+
+## 💚 Support Gheychi
+
+<p align="center">
+  <a href="https://www.coffeete.ir/Whdyr"><img src="design/badges/coffeete.svg" alt="Buy me a coffee on Coffeete" height="56"></a>
+</p>
+
+<img src="design/badges/usdt-trc20.svg" alt="USDT on TRC20">
+
+```
+TRryZSfnuNrPq3VFrPjZvysvEE6N8cZUDo
+```
+
+<img src="design/badges/gram-ton.svg" alt="Gram on TON">
+
+```
+UQCxTBCTB78fWfS-n13BSuCm9rbQBZkF07o7OPkF6e9M--HQ
+```
 
 ## 📄 License
 

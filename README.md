@@ -21,8 +21,10 @@
 <p align="center">
   <img src="design/badges/android.svg" alt="Android 7.0+">
   <img src="design/badges/avalonia.svg" alt="Avalonia 12">
-  <img src="design/badges/mlnet.svg" alt="ML.NET on-device">
+  <img src="design/badges/aot.svg" alt=".NET 11 Native AOT">
+  <img src="design/badges/model.svg" alt="Spam model on-device">
   <a href="LICENSE"><img src="design/badges/license.svg" alt="License: GPL-3.0"></a>
+  <a href="#-حمایت-از-قیچی"><img src="design/badges/donate.svg" alt="حمایت"></a>
 </p>
 
 ---
@@ -40,7 +42,7 @@
 
 ### تشخیص هرزنامه روی گوشی
 
-* مدل هوش مصنوعی با ML.NET که بدون اینترنت و کاملاً روی خود گوشی اجرا می‌شه.
+* یه مدل هوش مصنوعی سبک که بدون اینترنت و کاملاً روی خود گوشی اجرا می‌شه.
 * هرزنامه‌ها اعلان و صدا ندارن و مزاحم کارتون نمی‌شن.
 * سه سطح حساسیت داره: ملایم، متعادل و سخت‌گیر. حتی می‌تونید دقیق‌تر هم تنظیمش کنید.
 * پیام مخاطبان ذخیره‌شده هیچ‌وقت بررسی نمی‌شه. فرستنده‌های دیگه رو هم می‌تونید به لیست «مورد اعتماد» اضافه کنید.
@@ -72,6 +74,7 @@
 * رنگ‌های **Material You** در اندروید ۱۲ به بالا، کنار رنگ‌های آماده‌ی برنامه.
 * روی گوشی فارسی، اسم برنامه «قیچی» می‌شه و متن لاتین توی محیط فارسی با فونت خودش نمایش داده می‌شه.
 * طراحی ساده و سبک، با هدف این که حتی با هزاران پیام هم برنامه روان بمونه.
+* برنامه با Native AOT مستقیم به کد ماشین کامپایل می‌شه، برای همین سریع باز می‌شه.
 
 ## 🧠 مدل و دیتاست
 
@@ -99,15 +102,16 @@
 
 پیش‌نیازها:
 
-* .NET SDK 10
+* .NET SDK 11
 * workload اندروید (`dotnet workload install android`) و JDK 17
+* Android NDK r27c (`sdkmanager "ndk;27.2.12479018"`): نسخه‌ی Release با Native AOT ساخته می‌شود و به NDK نیاز دارد؛ نسخه‌ی Debug نه.
 
 </div>
 
 ```bash
 git clone https://github.com/MahdiyarGHD/GheychiApp.git
 cd GheychiApp
-dotnet build src/Gheychi.App/Gheychi.App.csproj -c Release -f net10.0-android
+dotnet build src/Gheychi.App/Gheychi.App.csproj -c Release -f net11.0-android -p:AndroidNdkDirectory=<android-sdk>/ndk/27.2.12479018
 ```
 
 <div dir="rtl">
@@ -130,8 +134,30 @@ dotnet test tests/Gheychi.Core.Tests
 | ---------------------------- | -------------------------------------------------------------------------------- |
 | `src/Gheychi.App`            | خود برنامه‌ی Avalonia؛ صفحه‌ها، کنترل‌ها و کدهای مخصوص اندروید                  |
 | `src/Gheychi.Core`           | منطق اصلی و مستقل از پلتفرم؛ تشخیص هرزنامه، جستجو، تاریخ، اعلان‌ها و به‌روزرسانی |
-| `src/Gheychi.Infrastructure` | مدل ML.NET، دیتابیس SQLite، دریافت به‌روزرسانی‌ها و ارسال گزارش‌ها               |
+| `src/Gheychi.Infrastructure` | مدل تشخیص هرزنامه، دیتابیس SQLite، دریافت به‌روزرسانی‌ها و ارسال گزارش‌ها       |
 | `tests/`                     | تست‌های واحد                                                                     |
+
+## 💚 حمایت از قیچی
+
+<p align="center">
+  <a href="https://www.coffeete.ir/Whdyr"><img src="design/badges/coffeete-fa.svg" alt="حمایت در کافیته" height="56"></a>
+</p>
+
+</div>
+
+<img src="design/badges/usdt-trc20.svg" alt="USDT on TRC20">
+
+```
+TRryZSfnuNrPq3VFrPjZvysvEE6N8cZUDo
+```
+
+<img src="design/badges/gram-ton.svg" alt="Gram on TON">
+
+```
+UQCxTBCTB78fWfS-n13BSuCm9rbQBZkF07o7OPkF6e9M--HQ
+```
+
+<div dir="rtl">
 
 ## 📄 مجوز
 

@@ -1,5 +1,7 @@
 ﻿<?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+	<!-- .NET 11 compiles against API 37 only; the target stays 36 until Android 17's behaviour changes are tested. -->
+	<uses-sdk android:targetSdkVersion="36" />
 	<application android:allowBackup="true" android:icon="@mipmap/appicon" android:roundIcon="@mipmap/appicon_round" android:supportsRtl="true" android:label="@string/app_name">
 		<!-- The two launcher icons (Appearance). Exactly one is enabled; MainActivity itself is no launcher entry.
 		     Names are absolute because MainActivity's is fixed with Name in its [Activity]. The Gheychi alias keeps the

@@ -23,5 +23,14 @@ public sealed class SmsMessagePageTests
         IReadOnlyList<SmsMessage> list = [Msg(1), Msg(2)];
 
         Assert.Equal(2, SmsMessagePage.RawCountOf(list));
+        Assert.Null(SmsMessagePage.OldestOf(list));
+    }
+
+    [Fact]
+    public void Oldest_IsTheProviderRowsCursor()
+    {
+        var page = new SmsMessagePage([Msg(5)], rawCount: 2, oldest: new SmsPageCursor(1000, 4));
+
+        Assert.Equal(new SmsPageCursor(1000, 4), SmsMessagePage.OldestOf(page));
     }
 }

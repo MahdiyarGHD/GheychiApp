@@ -29,7 +29,7 @@ public sealed class GitHubSpamModelSourceTests : IDisposable
 
     private static string Manifest(int version = 5, long? size = null, string? sha256 = null, int normalizer = 1) =>
         $$"""
-        {"version":{{version}},"model":"spam.mlnet","textColumn":"Text","labelColumn":"Label","spamLabel":"spam",
+        {"version":{{version}},"model":"spam.lin","textColumn":"Text","labelColumn":"Label","spamLabel":"spam",
          "normalizer":{{normalizer}},"size":{{size ?? ModelBytes.Length}},"sha256":"{{sha256 ?? Convert.ToHexStringLower(SHA256.HashData(ModelBytes))}}"}
         """;
 
@@ -38,7 +38,7 @@ public sealed class GitHubSpamModelSourceTests : IDisposable
     [Fact]
     public async Task GetLatest_ReadsTheLatestReleaseManifest()
     {
-        _handler.Respond("releases/latest/download/manifest.json", Manifest());
+        _handler.Respond("releases/latest/download/manifest-linear.json", Manifest());
 
         var release = await Create().GetLatestAsync();
 
@@ -56,7 +56,7 @@ public sealed class GitHubSpamModelSourceTests : IDisposable
     [Fact]
     public async Task GetLatest_NormalizerThisAppLacks_IsNull()
     {
-        _handler.Respond("releases/latest/download/manifest.json", Manifest(normalizer: Core.Spam.TextNormalizer.Version + 1));
+        _handler.Respond("releases/latest/download/manifest-linear.json", Manifest(normalizer: Core.Spam.TextNormalizer.Version + 1));
 
         Assert.Null(await Create().GetLatestAsync());
     }
@@ -72,7 +72,7 @@ public sealed class GitHubSpamModelSourceTests : IDisposable
     [Fact]
     public async Task Download_FetchesTheTaggedModel_AndDeletesItWhenDisposed()
     {
-        _handler.Respond("releases/download/model-v5/spam.mlnet", ModelBytes);
+        _handler.Respond("releases/download/model-v5/spam.lin", ModelBytes);
         var release = new Core.Spam.SpamModelRelease(5, ModelBytes.Length, Manifest());
 
         await using (var stream = await Create().DownloadAsync(release))
@@ -90,7 +90,7 @@ public sealed class GitHubSpamModelSourceTests : IDisposable
     [InlineData(null, "00")]
     public async Task Download_NotMatchingManifest_ThrowsAndLeavesNothing(int? size, string? sha256)
     {
-        _handler.Respond("releases/download/model-v5/spam.mlnet", ModelBytes);
+        _handler.Respond("releases/download/model-v5/spam.lin", ModelBytes);
         var release = new Core.Spam.SpamModelRelease(5, ModelBytes.Length, Manifest(size: size, sha256: sha256));
 
         await Assert.ThrowsAsync<InvalidDataException>(() => Create().DownloadAsync(release));

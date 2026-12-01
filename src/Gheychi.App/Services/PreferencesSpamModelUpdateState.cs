@@ -32,7 +32,7 @@ public sealed class PreferencesSpamModelUpdateState : ISpamModelUpdateState
 
             try
             {
-                return JsonSerializer.Deserialize<SpamModelRelease>(json);
+                return JsonSerializer.Deserialize(json, AppJsonContext.Default.SpamModelRelease);
             }
             catch (JsonException)
             {
@@ -44,7 +44,7 @@ public sealed class PreferencesSpamModelUpdateState : ISpamModelUpdateState
             if (value is null)
                 Preferences.Default.Remove(AvailableKey);
             else
-                Preferences.Default.Set(AvailableKey, JsonSerializer.Serialize(value));
+                Preferences.Default.Set(AvailableKey, JsonSerializer.Serialize(value, AppJsonContext.Default.SpamModelRelease));
         }
     }
 }

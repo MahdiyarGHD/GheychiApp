@@ -16,6 +16,7 @@
 
     <ItemGroup>
         <None Include="TextNormalizerVectors.json" CopyToOutputDirectory="PreserveNewest" />
+        <None Include="SpamFeatureVectors.json" CopyToOutputDirectory="PreserveNewest" />
     </ItemGroup>
 
     <ItemGroup>
