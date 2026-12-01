@@ -3,11 +3,18 @@ name: Release
 # Tag driven:
 #   1.2.3 / v1.2.3        stable release, the tagged commit must be on main
 #   1.2.3-rc / 1.2.3-rc.1 release candidate (GitHub pre-release), the tagged commit must be on develop
+# Or run by hand on main or develop for a Google Play AAB alone: no tag and no GitHub release, so GitHub APK users
+# are not offered it. It keeps this workflow's run number as the versionCode, so it stays above the last release.
 on:
   push:
     tags:
       - '[0-9]+.[0-9]+.[0-9]+*'
       - 'v[0-9]+.[0-9]+.[0-9]+*'
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Version name for the Google Play AAB, like 1.2.3'
+        required: true
 
 permissions:
   contents: write
@@ -40,7 +47,23 @@ jobs:
       - name: Validate tag and branch
         id: tag
         shell: bash
+        env:
+          PLAY_VERSION: ${{ inputs.version }}
         run: |
+          if [[ "$GITHUB_EVENT_NAME" == "workflow_dispatch" ]]; then
+            if [[ ! "$PLAY_VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-rc([.-]?[0-9]+)?)?$ ]]; then
+              echo "::error::Version '$PLAY_VERSION' is not 1.2.3 or 1.2.3-rc.1."
+              exit 1
+            fi
+            if [[ "$GITHUB_REF_NAME" != "main" && "$GITHUB_REF_NAME" != "develop" ]]; then
+              echo "::error::A Google Play release runs on main or develop, not '$GITHUB_REF_NAME'."
+              exit 1
+            fi
+            echo "version=$PLAY_VERSION" >> "$GITHUB_OUTPUT"
+            echo "play_only=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
           tag="${GITHUB_REF_NAME}"
           if [[ ! "$tag" =~ ^v?([0-9]+\.[0-9]+\.[0-9]+)(-rc([.-]?[0-9]+)?)?$ ]]; then
             echo "::error::Tag '$tag' is not a release (1.2.3) or release candidate (1.2.3-rc, 1.2.3-rc.1)."
@@ -126,6 +149,7 @@ jobs:
           echo "path=$path" >> "$GITHUB_OUTPUT"
 
       - name: Publish APKs
+        if: steps.tag.outputs.play_only != 'true'
         shell: bash
         env:
           KEYSTORE_PATH: ${{ steps.keystore.outputs.path }}
@@ -170,6 +194,7 @@ jobs:
           done
 
       - name: Collect APKs
+        if: steps.tag.outputs.play_only != 'true'
         id: apk
         shell: bash
         run: |
@@ -212,6 +237,7 @@ jobs:
           echo "dir=$out" >> "$GITHUB_OUTPUT"
 
       - name: Upload build output
+        if: steps.tag.outputs.play_only != 'true'
         uses: actions/upload-artifact@v4
         with:
           name: Gheychi-${{ steps.tag.outputs.version }}
@@ -287,6 +313,12 @@ jobs:
           fi
 
           dotnet publish "$APP_PROJECT" "${args[@]}"
+          manifest=src/Gheychi.App/obj/Release/net11.0-android/android/AndroidManifest.xml
+          test -f "$manifest"
+          if grep -q 'android.permission.INTERNET' "$manifest"; then
+            echo "::error::The Google Play build asks for INTERNET; it must make no network connections."
+            exit 1
+          fi
 
           version="${{ steps.tag.outputs.version }}"
           bin=src/Gheychi.App/bin/Release/net11.0-android/publish
@@ -324,6 +356,7 @@ jobs:
           path: ${{ steps.play_aab.outputs.dir }}
 
       - name: Publish GitHub release
+        if: steps.tag.outputs.play_only != 'true'
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}

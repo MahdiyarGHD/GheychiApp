@@ -190,8 +190,9 @@
                                 </StackPanel>
                             </Grid>
                         </Border>
-                        <Border Classes="divider" />
-                        <Border Classes="row" Tapped="OnModelUpdateTapped">
+                        <Border Classes="divider" IsVisible="{x:Static local:AppBuildFeatures.SpamModelUpdatesEnabled}" />
+                        <Border Classes="row" Tapped="OnModelUpdateTapped"
+                                IsVisible="{x:Static local:AppBuildFeatures.SpamModelUpdatesEnabled}">
                             <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="14">
                                 <Border Classes="badge">
                                     <ui:Icon Classes="badgeIcon" Data="{StaticResource Icon.Download}"
