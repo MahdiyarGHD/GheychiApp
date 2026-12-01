@@ -112,6 +112,15 @@ jobs:
           fi
           ls -l "$aab"
 
+      - name: Check the AAB has no network permission
+        run: |
+          manifest=src/Gheychi.App/obj/Release/net11.0-android/android/AndroidManifest.xml
+          test -f "$manifest"
+          if grep -q 'android.permission.INTERNET' "$manifest"; then
+            echo "::error::The Google Play build asks for INTERNET; it must make no network connections."
+            exit 1
+          fi
+
       - name: Upload Play AAB
         uses: actions/upload-artifact@v4
         with:
