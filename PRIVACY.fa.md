@@ -7,7 +7,7 @@
 <h1 align="center">سیاست حریم خصوصی و امنیت داده‌ها</h1>
 
 <p align="center">
-  <b>قیچی</b> (<code>com.evergreen.gheychiapp</code>) · برنامه‌ی متن‌باز مدیریت پیامک اندروید<br>
+  <b>قیچی</b> (<code>com.evergreen.gheychiapp</code> · گوگل‌پلی: <code>ir.whdyr.gheychiapp</code>) · برنامه‌ی متن‌باز مدیریت پیامک اندروید<br>
   تاریخ اجرا: ۱۴۰۵/۰۹/۰۶ (2026-11-27) · مجوز: GNU GPL-3.0
 </p>
 
