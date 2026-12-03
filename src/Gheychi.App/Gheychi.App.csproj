@@ -12,7 +12,6 @@
         <EnableAotAnalyzer>true</EnableAotAnalyzer>
 
         <ApplicationTitle>Gheychi</ApplicationTitle>
-        <ApplicationId>com.evergreen.gheychiapp</ApplicationId>
         <ApplicationDisplayVersion>1.0</ApplicationDisplayVersion>
         <ApplicationVersion>1</ApplicationVersion>
 
@@ -29,6 +28,9 @@
         <DefineConstants Condition="'$(GheychiSelfUpdate)' == 'true'">$(DefineConstants);SELF_UPDATE</DefineConstants>
         <GheychiGooglePlayBuild Condition="'$(GheychiGooglePlayBuild)' == ''">false</GheychiGooglePlayBuild>
         <DefineConstants Condition="'$(GheychiGooglePlayBuild)' == 'true'">$(DefineConstants);GOOGLE_PLAY</DefineConstants>
+        <!-- Google Play ships under its own package ID so it stays distinct from the standalone GitHub APK. -->
+        <ApplicationId Condition="'$(ApplicationId)' == '' and '$(GheychiGooglePlayBuild)' == 'true'">ir.whdyr.gheychiapp</ApplicationId>
+        <ApplicationId Condition="'$(ApplicationId)' == ''">com.evergreen.gheychiapp</ApplicationId>
     </PropertyGroup>
 
     <!-- Release builds run on Native AOT: the inbox opened in 273 ms against 830 ms on CoreCLR (arm64).
