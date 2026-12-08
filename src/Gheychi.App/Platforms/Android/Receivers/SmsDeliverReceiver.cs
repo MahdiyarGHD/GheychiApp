@@ -48,7 +48,7 @@ public class SmsDeliverReceiver : BroadcastReceiver
             }
             catch (Exception ex)
             {
-                System.Diagnostics.Debug.WriteLine($"SMS handling failed: {ex}");
+                global::Android.Util.Log.Error(Services.SmsSendTracker.LogTag, $"SMS handling failed: {ex}");
             }
             finally
             {
