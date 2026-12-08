@@ -1899,4 +1899,49 @@
   <data name="Scan_RestoreAllBody" xml:space="preserve">
     <value>این پیام‌ها به صندوق پیام برمی‌گردند و بررسی‌های بعدی آن‌ها را نادیده می‌گیرند.</value>
   </data>
+  <data name="Search_Frequent" xml:space="preserve">
+    <value>پرتکرار</value>
+  </data>
+  <data name="Search_RemoveFrequent" xml:space="preserve">
+    <value>حذف از پرتکرارها</value>
+  </data>
+  <data name="Wallpaper_Title" xml:space="preserve">
+    <value>پس‌زمینه گفتگو</value>
+  </data>
+  <data name="Wallpaper_Default" xml:space="preserve">
+    <value>پیش‌فرض</value>
+  </data>
+  <data name="Wallpaper_None" xml:space="preserve">
+    <value>هیچ</value>
+  </data>
+  <data name="Wallpaper_Photo" xml:space="preserve">
+    <value>عکس</value>
+  </data>
+  <data name="Wallpaper_ChoosePhoto" xml:space="preserve">
+    <value>انتخاب عکس…</value>
+  </data>
+  <data name="Wallpaper_Sand" xml:space="preserve">
+    <value>شنی</value>
+  </data>
+  <data name="Wallpaper_Mint" xml:space="preserve">
+    <value>نعنایی</value>
+  </data>
+  <data name="Wallpaper_Sky" xml:space="preserve">
+    <value>آسمانی</value>
+  </data>
+  <data name="Wallpaper_Lavender" xml:space="preserve">
+    <value>یاسی</value>
+  </data>
+  <data name="Wallpaper_Rose" xml:space="preserve">
+    <value>گلبهی</value>
+  </data>
+  <data name="Wallpaper_Dusk" xml:space="preserve">
+    <value>غروب</value>
+  </data>
+  <data name="Wallpaper_Ocean" xml:space="preserve">
+    <value>اقیانوس</value>
+  </data>
+  <data name="Wallpaper_Forest" xml:space="preserve">
+    <value>جنگل</value>
+  </data>
 </root>

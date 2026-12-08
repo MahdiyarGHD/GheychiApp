@@ -136,6 +136,15 @@ public static class AppPreferences
 #endif
 
     /// <summary>A bank's dynamic password (رمز پویا) goes to the clipboard as soon as its message arrives. Off until asked for.</summary>
+    private const string ChatWallpaperKey = "chat_wallpaper";
+
+    /// <summary>The wallpaper of every chat that has none of its own, as ChatWallpaper stores it.</summary>
+    public static string ChatWallpaper
+    {
+        get => Preferences.Default.Get(ChatWallpaperKey, string.Empty);
+        set => Preferences.Default.Set(ChatWallpaperKey, value);
+    }
+
     public static bool AutoCopyDynamicPassword
     {
         get => Preferences.Default.Get(AutoCopyDynamicKey, false);

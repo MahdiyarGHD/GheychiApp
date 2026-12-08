@@ -126,10 +126,39 @@ public partial class ProfileView : UserControl
         _starredLoaded = false;
 
         _ = LoadSimsAsync(version);
+        UpdateWallpaper();
 
         // Back from the system's notification settings the "Custom" tag may have changed.
         MainActivity.Resumed -= OnAppResumed;
         MainActivity.Resumed += OnAppResumed;
+        ChatWallpapers.Changed -= OnWallpaperChanged;
+        ChatWallpapers.Changed += OnWallpaperChanged;
+    }
+
+    private void UpdateWallpaper() =>
+        WallpaperValue.Text = WallpaperPicker.Describe(ChatWallpapers.Stored(_thread.ThreadId), global: false);
+
+    // A photo is saved after the sheet has closed: the label follows the change, not the sheet.
+    private void OnWallpaperChanged(long threadId)
+    {
+        if (threadId == _thread.ThreadId)
+            UpdateWallpaper();
+    }
+
+    private async void OnWallpaperTapped(object? sender, TappedEventArgs e)
+    {
+        // Thread 0 is the default for every chat: a conversation not stored yet has no wallpaper of its own.
+        if (_thread.ThreadId <= 0)
+            return;
+
+        try
+        {
+            await WallpaperPicker.ChooseAsync(_thread.ThreadId);
+        }
+        catch (Exception ex)
+        {
+            System.Diagnostics.Debug.WriteLine($"Choosing the wallpaper failed: {ex}");
+        }
     }
 
     /// <summary>Opens a list of the page at once, as if its row had been tapped; the back arrow then leaves the profile.</summary>
@@ -156,6 +185,7 @@ public partial class ProfileView : UserControl
         _spamItems = [];
         SpamList.ItemsSource = null;
         MainActivity.Resumed -= OnAppResumed;
+        ChatWallpapers.Changed -= OnWallpaperChanged;
     }
 
     // Returns true when it consumed the back press.

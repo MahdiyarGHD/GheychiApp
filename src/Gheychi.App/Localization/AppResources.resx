@@ -1899,4 +1899,49 @@
   <data name="Scan_RestoreAllBody" xml:space="preserve">
     <value>They go back to the inbox, and later scans leave them out.</value>
   </data>
+  <data name="Search_Frequent" xml:space="preserve">
+    <value>Frequent</value>
+  </data>
+  <data name="Search_RemoveFrequent" xml:space="preserve">
+    <value>Remove from frequent</value>
+  </data>
+  <data name="Wallpaper_Title" xml:space="preserve">
+    <value>Chat wallpaper</value>
+  </data>
+  <data name="Wallpaper_Default" xml:space="preserve">
+    <value>Use default</value>
+  </data>
+  <data name="Wallpaper_None" xml:space="preserve">
+    <value>None</value>
+  </data>
+  <data name="Wallpaper_Photo" xml:space="preserve">
+    <value>Photo</value>
+  </data>
+  <data name="Wallpaper_ChoosePhoto" xml:space="preserve">
+    <value>Choose a photo…</value>
+  </data>
+  <data name="Wallpaper_Sand" xml:space="preserve">
+    <value>Sand</value>
+  </data>
+  <data name="Wallpaper_Mint" xml:space="preserve">
+    <value>Mint</value>
+  </data>
+  <data name="Wallpaper_Sky" xml:space="preserve">
+    <value>Sky</value>
+  </data>
+  <data name="Wallpaper_Lavender" xml:space="preserve">
+    <value>Lavender</value>
+  </data>
+  <data name="Wallpaper_Rose" xml:space="preserve">
+    <value>Rose</value>
+  </data>
+  <data name="Wallpaper_Dusk" xml:space="preserve">
+    <value>Dusk</value>
+  </data>
+  <data name="Wallpaper_Ocean" xml:space="preserve">
+    <value>Ocean</value>
+  </data>
+  <data name="Wallpaper_Forest" xml:space="preserve">
+    <value>Forest</value>
+  </data>
 </root>

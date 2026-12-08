@@ -54,6 +54,8 @@ public partial class ChatView
 
         MainActivity.Resumed -= OnAppResumed;
         MainActivity.Resumed += OnAppResumed;
+        Services.ChatWallpapers.Changed -= OnWallpaperChanged;
+        Services.ChatWallpapers.Changed += OnWallpaperChanged;
     }
 
     // The panel may have kept the empty window it was given while the app had no surface: measure it again.
@@ -70,6 +72,7 @@ public partial class ChatView
             pane.StateChanged -= OnInputPaneChanged;
         _inputPane = null;
         MainActivity.Resumed -= OnAppResumed;
+        Services.ChatWallpapers.Changed -= OnWallpaperChanged;
         base.OnDetachedFromVisualTree(e);
     }
 

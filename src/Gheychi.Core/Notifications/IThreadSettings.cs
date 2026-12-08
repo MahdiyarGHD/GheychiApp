@@ -13,4 +13,9 @@ public interface IThreadSettings
     int GetPreferredSubId(long threadId);
 
     void SetPreferredSubId(long threadId, int subId);
+
+    /// <summary>This conversation's wallpaper as stored (see ChatWallpaper); empty when it follows the default.</summary>
+    string GetWallpaper(long threadId);
+
+    void SetWallpaper(long threadId, string value);
 }

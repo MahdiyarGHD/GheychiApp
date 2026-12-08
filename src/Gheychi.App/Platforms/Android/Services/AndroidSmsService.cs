@@ -2262,6 +2262,46 @@ public sealed class AndroidSmsService : ISmsService
         });
     }
 
+    public Task<IReadOnlyList<FrequentContact>> GetFrequentContactsAsync(IReadOnlyDictionary<string, long> removedAt, CancellationToken cancellationToken = default) =>
+        Task.Run<IReadOnlyList<FrequentContact>>(() =>
+        {
+            var context = Platform.AppContext;
+            var contactMap = LoadContacts(context);
+            if (contactMap.Count == 0 || Telephony.Sms.ContentUri is not { } smsUri)
+                return [];
+
+            var now = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+            var sent = new List<SentSms>();
+            try
+            {
+                using var cursor = context.ContentResolver?.Query(
+                    smsUri,
+                    [Telephony.Sms.InterfaceConsts.ThreadId, Telephony.Sms.InterfaceConsts.Address, Telephony.Sms.InterfaceConsts.Date],
+                    $"{Telephony.Sms.InterfaceConsts.Type} = {SmsStatusHelper.TypeSent} AND {Telephony.Sms.InterfaceConsts.Date} > ?",
+                    [(now - FrequentContacts.WindowMs).ToString(CultureInfo.InvariantCulture)],
+                    null);
+                while (cursor?.MoveToNext() == true)
+                {
+                    cancellationToken.ThrowIfCancellationRequested();
+                    var address = cursor.GetString(1) ?? string.Empty;
+                    var key = PhoneNumberNormalizer.ToLookupKey(address);
+                    if (key.Length > 0 && contactMap.TryGetValue(key, out var name))
+                        sent.Add(new SentSms(key, cursor.GetLong(0), address, name, cursor.GetLong(2)));
+                }
+            }
+            catch (System.OperationCanceledException)
+            {
+                throw;
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"Reading frequent contacts failed: {ex}");
+                return [];
+            }
+
+            return FrequentContacts.Rank(sent, removedAt, now);
+        }, cancellationToken);
+
     public Task<IReadOnlyList<ContactEntry>> GetContactsAsync(CancellationToken cancellationToken = default) =>
         Task.Run<IReadOnlyList<ContactEntry>>(() => LoadContactEntries(Platform.AppContext, cancellationToken), cancellationToken);
 

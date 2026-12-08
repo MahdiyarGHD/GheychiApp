@@ -42,6 +42,39 @@ public partial class AppearanceSettingsScreen : SettingsScreen
         SettingsUi.Select(_languages.Select(l => l.Segment), _languages.FirstOrDefault(l => l.Language == language).Segment);
         var calendar = AppPreferences.Calendar;
         SettingsUi.Select(_calendars.Select(c => c.Segment), _calendars.FirstOrDefault(c => c.Calendar == calendar).Segment);
+        UpdateWallpaper();
+    }
+
+    protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        base.OnAttachedToVisualTree(e);
+        ChatWallpapers.Changed += OnWallpaperChanged;
+    }
+
+    protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        ChatWallpapers.Changed -= OnWallpaperChanged;
+        base.OnDetachedFromVisualTree(e);
+    }
+
+    private void UpdateWallpaper() => WallpaperValue.Text = WallpaperPicker.Describe(ChatWallpapers.Stored(0), global: true);
+
+    private void OnWallpaperChanged(long threadId)
+    {
+        if (threadId == 0)
+            UpdateWallpaper();
+    }
+
+    private async void OnWallpaperTapped(object? sender, TappedEventArgs e)
+    {
+        try
+        {
+            await WallpaperPicker.ChooseAsync(0);
+        }
+        catch (Exception ex)
+        {
+            System.Diagnostics.Debug.WriteLine($"Choosing the wallpaper failed: {ex}");
+        }
     }
 
     private void BuildAccentPicker()

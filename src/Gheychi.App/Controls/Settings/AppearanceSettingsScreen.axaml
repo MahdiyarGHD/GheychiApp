@@ -69,6 +69,16 @@
                     </Grid>
                 </Border>
 
+                <TextBlock Text="{settings:UpperTranslate Wallpaper_Title}" Classes="sectionTitle" />
+                <Border Classes="card">
+                    <Border Classes="row" Tapped="OnWallpaperTapped">
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="14">
+                            <TextBlock Text="{loc:Translate Wallpaper_Title}" Classes="rowTitle" VerticalAlignment="Center" />
+                            <TextBlock x:Name="WallpaperValue" Grid.Column="1" Classes="rowSubtitle" VerticalAlignment="Center" />
+                        </Grid>
+                    </Border>
+                </Border>
+
                 <TextBlock Text="{settings:UpperTranslate Settings_SectionLanguage}" Classes="sectionTitle" />
                 <Border Classes="card" Padding="10">
                     <Grid ColumnDefinitions="*,*,*" ColumnSpacing="8">

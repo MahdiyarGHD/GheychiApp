@@ -14,6 +14,7 @@ using Avalonia.VisualTree;
 using Gheychi.App.Gestures;
 using Gheychi.App.Localization;
 using Gheychi.App.Platforms.Android.Notifications;
+using Gheychi.App.Platforms.Android.Services;
 using Gheychi.App.Services;
 using Gheychi.App.Ui;
 using Gheychi.App.ViewModels;
@@ -254,6 +255,7 @@ public partial class ChatView : UserControl
 
     public void Bind(ThreadItem thread)
     {
+        ApplyWallpaper(thread.ThreadId);
         if (PrepareForTransition(thread) is { } cached)
         {
             ApplyMessages(cached);
@@ -284,6 +286,32 @@ public partial class ChatView : UserControl
         DataContext = vm;
         RefreshBlocked();
         RefreshHeaderMute(vm.Thread.ThreadId);
+        ApplyWallpaper(vm.Thread.ThreadId);
+    }
+
+    private void ApplyWallpaper(long threadId)
+    {
+        var wallpaper = ChatWallpapers.For(threadId);
+        var photo = wallpaper.Kind == WallpaperKind.File ? WallpaperFiles.Load(wallpaper.Id) : null;
+        // A photo that cannot be read falls back to the default, then to none.
+        if (wallpaper.Kind == WallpaperKind.File && photo is null)
+        {
+            wallpaper = ChatWallpaper.Effective(string.Empty, AppPreferences.ChatWallpaper);
+            photo = wallpaper.Kind == WallpaperKind.File ? WallpaperFiles.Load(wallpaper.Id) : null;
+        }
+
+        var fill = wallpaper.Kind == WallpaperKind.Preset ? WallpaperPresets.Brush(wallpaper.Id) : null;
+        WallpaperFill.Background = fill;
+        WallpaperFill.IsVisible = fill is not null;
+        WallpaperImage.Source = photo;
+        WallpaperImage.IsVisible = photo is not null;
+        WallpaperScrim.IsVisible = photo is not null && ThemeState.IsDark;
+    }
+
+    private void OnWallpaperChanged(long threadId)
+    {
+        if (Vm is { } vm && (threadId == 0 || threadId == vm.Thread.ThreadId))
+            ApplyWallpaper(vm.Thread.ThreadId);
     }
 
     private void RefreshHeaderMute(long threadId)
