@@ -151,7 +151,7 @@ public sealed class AndroidSmsService : ISmsService
                         var recipCol = cursor.GetColumnIndex("recipient_ids");
                         var snippetCol = cursor.GetColumnIndex("snippet");
                         var simCol = cursor.GetColumnIndex("last_sim_id");
-                        var errorCol = cursor.GetColumnIndex("error");
+                        var failedThreads = ReadFailedThreads(context, cancellationToken);
                         var unreadCounts = unreadCol < 0 ? ReadUnreadCounts(context, cancellationToken) : null;
                         var newestSims = simCol < 0 ? ReadNewestSims(context, cursor.Count, cancellationToken) : null;
 
@@ -167,7 +167,7 @@ public sealed class AndroidSmsService : ISmsService
                             var msgCount = countCol >= 0 ? cursor.GetInt(countCol) : 0;
                             var recipRaw = recipCol >= 0 ? cursor.GetString(recipCol) : null;
                             var snippet = snippetCol >= 0 ? cursor.GetString(snippetCol) ?? string.Empty : string.Empty;
-                            var hasFailed = errorCol >= 0 && cursor.GetInt(errorCol) != 0;
+                            var hasFailed = failedThreads.Contains(threadId);
                             var unreadCount = unreadCol >= 0 ? cursor.GetInt(unreadCol) : unreadCounts!.GetValueOrDefault(threadId);
                             var subId = simCol >= 0
                                 ? (cursor.IsNull(simCol) ? 1 : cursor.GetInt(simCol))
@@ -223,6 +223,47 @@ public sealed class AndroidSmsService : ISmsService
 
             return GetThreadsLegacy(context, contactMap, cancellationToken);
         }, cancellationToken);
+
+    /// <summary>
+    /// The conversations holding a message that failed to send, by the same rule as the chat's bubbles. Not the threads
+    /// table's "error" column: on a Samsung A30s it was set where the chat showed no failure, and the preview turned red.
+    /// </summary>
+    private static HashSet<long> ReadFailedThreads(Context context, CancellationToken cancellationToken)
+    {
+        var threads = new HashSet<long>();
+        if (Telephony.Sms.ContentUri is not { } smsUri)
+            return threads;
+
+        try
+        {
+            using var cursor = context.ContentResolver?.Query(
+                smsUri,
+                [Telephony.Sms.InterfaceConsts.ThreadId],
+                $"{Telephony.Sms.InterfaceConsts.Type} = {SmsStatusHelper.TypeFailed} OR " +
+                $"({Telephony.Sms.InterfaceConsts.Status} = {SmsStatusHelper.StatusFailed} AND {Telephony.Sms.InterfaceConsts.Type} IN " +
+                $"({SmsStatusHelper.TypeSent}, {SmsStatusHelper.TypeOutbox}, {SmsStatusHelper.TypeQueued}))",
+                null,
+                null);
+            if (cursor == null)
+                return threads;
+
+            while (cursor.MoveToNext())
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                threads.Add(cursor.GetLong(0));
+            }
+        }
+        catch (System.OperationCanceledException)
+        {
+            throw;
+        }
+        catch (Exception ex)
+        {
+            System.Diagnostics.Debug.WriteLine($"Reading failed conversations failed: {ex}");
+        }
+
+        return threads;
+    }
 
     /// <summary>
     /// Per conversation, the unread incoming SMS: what the threads table of an AOSP provider lacks. Only the unread rows

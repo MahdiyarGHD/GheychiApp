@@ -13,6 +13,13 @@ public sealed class SmsStatusHelperTests
     }
 
     [Fact]
+    public void HasFailed_ReceivedWithFailedStatus_IsFalse()
+    {
+        Assert.False(SmsStatusHelper.HasFailed(SmsStatusHelper.TypeInbox, SmsStatusHelper.StatusFailed));
+        Assert.True(SmsStatusHelper.HasFailed(SmsStatusHelper.TypeSent, SmsStatusHelper.StatusFailed));
+    }
+
+    [Fact]
     public void IsDelivered_SentWithCompleteStatus_IsTrue()
     {
         Assert.True(SmsStatusHelper.IsDelivered(SmsStatusHelper.TypeSent, SmsStatusHelper.StatusComplete));
