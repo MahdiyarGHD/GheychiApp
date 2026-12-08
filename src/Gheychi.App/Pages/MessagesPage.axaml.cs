@@ -435,6 +435,8 @@ public partial class MessagesPage : UserControl, IPageSwipeClient
 
     // ---- Inbox list -----------------------------------------------------------------------------
 
+    private void OnTitleTapped(object? sender, TappedEventArgs e) => ScrollAnimator.ToTop(_threadsScroll);
+
     private void OnThreadsScrolled(object? sender, ScrollChangedEventArgs e)
     {
         _lastScrollTime = Environment.TickCount64;
