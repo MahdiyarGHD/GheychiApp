@@ -1944,4 +1944,16 @@
   <data name="Wallpaper_Forest" xml:space="preserve">
     <value>Forest</value>
   </data>
+  <data name="Settings_IconBubble" xml:space="preserve">
+    <value>Blue</value>
+  </data>
+  <data name="Settings_IconDots" xml:space="preserve">
+    <value>Green</value>
+  </data>
+  <data name="Settings_IconForum" xml:space="preserve">
+    <value>Purple</value>
+  </data>
+  <data name="Settings_IconLight" xml:space="preserve">
+    <value>Light</value>
+  </data>
 </root>

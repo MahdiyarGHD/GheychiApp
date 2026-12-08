@@ -149,15 +149,17 @@ public partial class AppearanceSettingsScreen : SettingsScreen
         }
     }
 
+    private Border[] IconSegments => [IconGheychi, IconStock, IconBubble, IconDots, IconForum, IconLight];
+
     private void ShowAppIcon(string icon) =>
-        SettingsUi.Select([IconGheychi, IconStock], icon == AppPreferences.IconStock ? IconStock : IconGheychi);
+        SettingsUi.Select(IconSegments, IconSegments.FirstOrDefault(s => (string?)s.Tag == icon) ?? IconGheychi);
 
     // Unlike the other choices here, no restart: the launcher alias is switched while the app keeps running.
     private void OnIconTapped(object? sender, TappedEventArgs e)
     {
         try
         {
-            var icon = sender == IconStock ? AppPreferences.IconStock : AppPreferences.IconGheychi;
+            var icon = (sender as Border)?.Tag as string ?? AppPreferences.IconGheychi;
             if (icon == AppIconSwitcher.Current())
                 return;
 

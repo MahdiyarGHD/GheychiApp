@@ -1944,4 +1944,16 @@
   <data name="Wallpaper_Forest" xml:space="preserve">
     <value>جنگل</value>
   </data>
+  <data name="Settings_IconBubble" xml:space="preserve">
+    <value>آبی</value>
+  </data>
+  <data name="Settings_IconDots" xml:space="preserve">
+    <value>سبز</value>
+  </data>
+  <data name="Settings_IconForum" xml:space="preserve">
+    <value>بنفش</value>
+  </data>
+  <data name="Settings_IconLight" xml:space="preserve">
+    <value>روشن</value>
+  </data>
 </root>
