@@ -522,6 +522,7 @@ public partial class ChatView : UserControl
             return;
 
         HideScrollToBottomButton();
+        MessagesList.StopFling();
         ScrollToEnd();
     }
 

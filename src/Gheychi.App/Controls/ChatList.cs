@@ -2,7 +2,10 @@ using System.Collections;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
+using Avalonia.Input;
+using Avalonia.Interactivity;
 using Avalonia.Layout;
+using Avalonia.Threading;
 using Gheychi.App.ViewModels;
 
 namespace Gheychi.App.Controls;
@@ -79,6 +82,42 @@ internal sealed class ChatList : ItemsControl
 
     protected override void ClearContainerForItemOverride(Control container)
     {
+    }
+
+    /// <summary>
+    /// Ends a fling that is still running: its next steps would carry on from wherever the list was put (a jump to the
+    /// end went straight back up). Only the current gesture is ended; a new touch or a quiet moment lets later ones be.
+    /// </summary>
+    public void StopFling()
+    {
+        if (Scroll is not { } scroll)
+            return;
+
+        var timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(300) };
+
+        void End(object? sender, ScrollGestureEventArgs e)
+        {
+            e.Handled = true;
+            e.ShouldEndScrollGesture = true;
+        }
+
+        void Release()
+        {
+            timer.Stop();
+            scroll.RemoveHandler(ScrollGestureEvent, End);
+            scroll.RemoveHandler(ScrollGestureEndedEvent, OnEnded);
+            scroll.RemoveHandler(PointerPressedEvent, OnFinger);
+        }
+
+        void OnEnded(object? sender, ScrollGestureEndedEventArgs e) => Release();
+        void OnFinger(object? sender, PointerPressedEventArgs e) => Release();
+
+        // The scroll viewer takes each step of the fling first; this ends it after that.
+        scroll.AddHandler(ScrollGestureEvent, End, RoutingStrategies.Bubble, handledEventsToo: true);
+        scroll.AddHandler(ScrollGestureEndedEvent, OnEnded, RoutingStrategies.Bubble, handledEventsToo: true);
+        scroll.AddHandler(PointerPressedEvent, OnFinger, RoutingStrategies.Tunnel, handledEventsToo: true);
+        timer.Tick += (_, _) => Release();
+        timer.Start();
     }
 
     /// <summary>Puts the end of the list in view. Bring the newest row into view first: the extent is only an estimate until it is realised.</summary>
