@@ -2126,8 +2126,17 @@ public sealed class AndroidSmsService : ISmsService
             {
             }
 
-            // GetSlotIndex returns 0-based slot index (0 = SIM 1, 1 = SIM 2, etc.)
-            var slotNumber = slotIndex >= 0 ? slotIndex + 1 : subId;
+            // GetSlotIndex returns 0-based slot index (0 = SIM 1, 1 = SIM 2, etc.). From Android 10 it knows every SIM in
+            // the phone, so an id it does not place is a removed SIM or a vendor's own number (Samsung stores some that
+            // look like 3425235): it got shown as "SIM 3425235", offered in the SIM switch, and given the default SIM's
+            // carrier. Before Android 10, ids 1 and 2 are taken to be slots 1 and 2.
+            int slotNumber;
+            if (slotIndex >= 0)
+                slotNumber = slotIndex + 1;
+            else if (!OperatingSystem.IsAndroidVersionAtLeast(29) && subId <= Math.Max(phoneCount, 2))
+                slotNumber = subId;
+            else
+                continue;
             slotMap[subId] = slotNumber;
 
             string? carrier = null;

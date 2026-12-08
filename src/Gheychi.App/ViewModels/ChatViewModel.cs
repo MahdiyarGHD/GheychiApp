@@ -663,6 +663,9 @@ public sealed class ChatViewModel : INotifyPropertyChanged
             return 1;
         if (map != null && map.TryGetValue(subId, out var slot))
             return slot;
+        // Not a SIM in the phone now (removed, or a vendor's own id): there is no slot to name.
+        if (map is { Count: > 0 })
+            return 0;
         return subId > 1 ? 2 : 1;
     }
 

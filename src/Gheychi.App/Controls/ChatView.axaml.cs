@@ -1192,7 +1192,7 @@ public partial class ChatView : UserControl
         InfoReasonRow.IsVisible = !string.IsNullOrEmpty(reason);
         InfoSimLabel.Text = !string.IsNullOrWhiteSpace(msg.CarrierName)
             ? $"{loc["Chat_InfoSim"]} {msg.SimSlot} ({msg.CarrierName})"
-            : $"{loc["Chat_InfoSim"]} {msg.SimSlot}";
+            : msg.SimSlot > 0 ? $"{loc["Chat_InfoSim"]} {msg.SimSlot}" : string.Empty;
 
         MessageInfoModal.IsVisible = true;
         MessageInfoModal.Opacity = 0;
