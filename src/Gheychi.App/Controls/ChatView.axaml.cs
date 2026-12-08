@@ -554,6 +554,12 @@ public partial class ChatView : UserControl
             return;
         }
 
+        // Android lays the app out at 1x1 px while its surface is gone (minimized, screen off). A list with no room for
+        // a row says nothing about where the reader is: it dropped the tail, showed the button, dated the pill by the
+        // first row and paged in the whole history, and the chat came back blank (#59).
+        if (MessagesList.Scroll is { } scroll && scroll.Viewport.Height <= scroll.Padding.Bottom)
+            return;
+
         // The page got shorter or taller (the keyboard): stay on the newest message.
         if (e.ViewportDelta.Y != 0 && _followTail)
             StickToBottomSoon();
