@@ -222,6 +222,7 @@ public partial class ChatView : UserControl
         vm.Thread = thread;
         RefreshBlocked();
         RefreshHeaderMute(thread.ThreadId);
+        ApplyWallpaper(thread.ThreadId);
         vm.SafeDispatcher = SafePrependItems;
         vm.Items.Clear();
         vm.Messages.Clear();
@@ -255,7 +256,6 @@ public partial class ChatView : UserControl
 
     public void Bind(ThreadItem thread)
     {
-        ApplyWallpaper(thread.ThreadId);
         if (PrepareForTransition(thread) is { } cached)
         {
             ApplyMessages(cached);

@@ -1944,6 +1944,24 @@
   <data name="Wallpaper_Forest" xml:space="preserve">
     <value>Forest</value>
   </data>
+  <data name="Wallpaper_Peach" xml:space="preserve">
+    <value>Peach</value>
+  </data>
+  <data name="Wallpaper_Graphite" xml:space="preserve">
+    <value>Graphite</value>
+  </data>
+  <data name="Wallpaper_Aurora" xml:space="preserve">
+    <value>Aurora</value>
+  </data>
+  <data name="Wallpaper_Apply" xml:space="preserve">
+    <value>Apply</value>
+  </data>
+  <data name="Wallpaper_Preview_In" xml:space="preserve">
+    <value>Hi! Free tonight?</value>
+  </data>
+  <data name="Wallpaper_Preview_Out" xml:space="preserve">
+    <value>Sure, see you at 8</value>
+  </data>
   <data name="Settings_IconBubble" xml:space="preserve">
     <value>Blue</value>
   </data>

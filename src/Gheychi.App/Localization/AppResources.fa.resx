@@ -1944,6 +1944,24 @@
   <data name="Wallpaper_Forest" xml:space="preserve">
     <value>جنگل</value>
   </data>
+  <data name="Wallpaper_Peach" xml:space="preserve">
+    <value>هلویی</value>
+  </data>
+  <data name="Wallpaper_Graphite" xml:space="preserve">
+    <value>خاکستری</value>
+  </data>
+  <data name="Wallpaper_Aurora" xml:space="preserve">
+    <value>شفق</value>
+  </data>
+  <data name="Wallpaper_Apply" xml:space="preserve">
+    <value>اعمال</value>
+  </data>
+  <data name="Wallpaper_Preview_In" xml:space="preserve">
+    <value>سلام! امشب وقت داری؟</value>
+  </data>
+  <data name="Wallpaper_Preview_Out" xml:space="preserve">
+    <value>آره، ساعت ۸ می‌بینمت</value>
+  </data>
   <data name="Settings_IconBubble" xml:space="preserve">
     <value>آبی</value>
   </data>
