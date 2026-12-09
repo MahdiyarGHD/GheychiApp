@@ -51,13 +51,28 @@ public partial class ChatView
             pane.StateChanged += OnInputPaneChanged;
             NoteKeyboard();
         }
+
+        MainActivity.Resumed -= OnAppResumed;
+        MainActivity.Resumed += OnAppResumed;
+        Services.ChatWallpapers.Changed -= OnWallpaperChanged;
+        Services.ChatWallpapers.Changed += OnWallpaperChanged;
     }
+
+    // The panel may have kept the empty window it was given while the app had no surface: measure it again.
+    private void OnAppResumed() => Dispatcher.UIThread.Post(() =>
+    {
+        MessagesList.Panel?.InvalidateMeasure();
+        if (_followTail)
+            StickToBottomSoon();
+    }, DispatcherPriority.Background);
 
     protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
     {
         if (_inputPane is { } pane)
             pane.StateChanged -= OnInputPaneChanged;
         _inputPane = null;
+        MainActivity.Resumed -= OnAppResumed;
+        Services.ChatWallpapers.Changed -= OnWallpaperChanged;
         base.OnDetachedFromVisualTree(e);
     }
 

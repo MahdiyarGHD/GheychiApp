@@ -1899,4 +1899,79 @@
   <data name="Scan_RestoreAllBody" xml:space="preserve">
     <value>این پیام‌ها به صندوق پیام برمی‌گردند و بررسی‌های بعدی آن‌ها را نادیده می‌گیرند.</value>
   </data>
+  <data name="Search_Frequent" xml:space="preserve">
+    <value>پرتکرار</value>
+  </data>
+  <data name="Search_RemoveFrequent" xml:space="preserve">
+    <value>حذف از پرتکرارها</value>
+  </data>
+  <data name="Wallpaper_Title" xml:space="preserve">
+    <value>پس‌زمینه گفتگو</value>
+  </data>
+  <data name="Wallpaper_Default" xml:space="preserve">
+    <value>پیش‌فرض</value>
+  </data>
+  <data name="Wallpaper_None" xml:space="preserve">
+    <value>هیچ</value>
+  </data>
+  <data name="Wallpaper_Photo" xml:space="preserve">
+    <value>عکس</value>
+  </data>
+  <data name="Wallpaper_ChoosePhoto" xml:space="preserve">
+    <value>انتخاب عکس…</value>
+  </data>
+  <data name="Wallpaper_Sand" xml:space="preserve">
+    <value>شنی</value>
+  </data>
+  <data name="Wallpaper_Mint" xml:space="preserve">
+    <value>نعنایی</value>
+  </data>
+  <data name="Wallpaper_Sky" xml:space="preserve">
+    <value>آسمانی</value>
+  </data>
+  <data name="Wallpaper_Lavender" xml:space="preserve">
+    <value>یاسی</value>
+  </data>
+  <data name="Wallpaper_Rose" xml:space="preserve">
+    <value>گلبهی</value>
+  </data>
+  <data name="Wallpaper_Dusk" xml:space="preserve">
+    <value>غروب</value>
+  </data>
+  <data name="Wallpaper_Ocean" xml:space="preserve">
+    <value>اقیانوس</value>
+  </data>
+  <data name="Wallpaper_Forest" xml:space="preserve">
+    <value>جنگل</value>
+  </data>
+  <data name="Wallpaper_Peach" xml:space="preserve">
+    <value>هلویی</value>
+  </data>
+  <data name="Wallpaper_Graphite" xml:space="preserve">
+    <value>خاکستری</value>
+  </data>
+  <data name="Wallpaper_Aurora" xml:space="preserve">
+    <value>شفق</value>
+  </data>
+  <data name="Wallpaper_Apply" xml:space="preserve">
+    <value>اعمال</value>
+  </data>
+  <data name="Wallpaper_Preview_In" xml:space="preserve">
+    <value>سلام! امشب وقت داری؟</value>
+  </data>
+  <data name="Wallpaper_Preview_Out" xml:space="preserve">
+    <value>آره، ساعت ۸ می‌بینمت</value>
+  </data>
+  <data name="Settings_IconBubble" xml:space="preserve">
+    <value>آبی</value>
+  </data>
+  <data name="Settings_IconDots" xml:space="preserve">
+    <value>سبز</value>
+  </data>
+  <data name="Settings_IconForum" xml:space="preserve">
+    <value>بنفش</value>
+  </data>
+  <data name="Settings_IconLight" xml:space="preserve">
+    <value>روشن</value>
+  </data>
 </root>

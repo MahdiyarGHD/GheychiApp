@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A white bubble with three dots on a blue gradient. One colour, for themed icons. Generated with the 108dp grid's 66dp safe zone in mind. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:fillType="evenOdd"
+        android:pathData="M46,30h16a17,17 0 0 1 17,17v7a17,17 0 0 1 -17,17h-16a17,17 0 0 1 -17,-17v-7a17,17 0 0 1 17,-17zM37.8,50.5a4.2,4.2 0 1,0 8.4,0a4.2,4.2 0 1,0 -8.4,0zM49.8,50.5a4.2,4.2 0 1,0 8.4,0a4.2,4.2 0 1,0 -8.4,0zM61.8,50.5a4.2,4.2 0 1,0 8.4,0a4.2,4.2 0 1,0 -8.4,0z" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M35,62L33,79L49,70z" />
+</vector>

@@ -76,6 +76,17 @@
         <AvaloniaResource Include="UiAssets\**" />
     </ItemGroup>
 
+    <!-- The "Messages" launcher alias (LauncherStock) shows the Google Messages icon in the GitHub build only; the Google
+         Play build keeps the stock icon and ships none of the Google art. -->
+    <PropertyGroup>
+        <AndroidManifestPlaceholders Condition="'$(GheychiGooglePlayBuild)' == 'true'">stockicon=appicon_stock</AndroidManifestPlaceholders>
+        <AndroidManifestPlaceholders Condition="'$(GheychiGooglePlayBuild)' != 'true'">stockicon=appicon_google</AndroidManifestPlaceholders>
+    </PropertyGroup>
+    <ItemGroup Condition="'$(GheychiGooglePlayBuild)' == 'true'">
+        <AndroidResource Remove="Resources\**\appicon_google*" />
+        <AvaloniaResource Remove="UiAssets\AppIconGitHub\**" />
+    </ItemGroup>
+
     <Import Project="..\..\build\SpamModel.targets" />
 
     <!-- A model fetched during this build missed the Assets glob, which was evaluated before it existed. -->

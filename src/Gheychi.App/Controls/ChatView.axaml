@@ -910,6 +910,11 @@
             </Grid>
 
             <Grid Grid.Row="1">
+                <!-- Wallpaper: a preset brush or a photo, under the messages -->
+                <Border x:Name="WallpaperFill" IsVisible="False" IsHitTestVisible="False" />
+                <Image x:Name="WallpaperImage" Stretch="UniformToFill" IsVisible="False" IsHitTestVisible="False" />
+                <Border x:Name="WallpaperScrim" Background="#59000000" IsVisible="False" IsHitTestVisible="False" />
+
                 <!--
                     Bottom-anchored: the list is as tall as its rows until they fill the page, so a short chat sits
                     on the composer. The newest row is last and the view scrolls the panel to it.

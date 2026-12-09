@@ -267,6 +267,13 @@
                     <TextBlock Classes="sectionTitle" Text="{loc:Translate Profile_SectionPreferences}" />
                     <Border Classes="card">
                         <StackPanel>
+                            <Border Classes="row" Padding="20,16" Tapped="OnWallpaperTapped">
+                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                                    <TextBlock Classes="rowTitle" Text="{loc:Translate Wallpaper_Title}" VerticalAlignment="Center" />
+                                    <TextBlock x:Name="WallpaperValue" Grid.Column="1" Classes="rowSubtitle" VerticalAlignment="Center" />
+                                </Grid>
+                            </Border>
+                            <Border Classes="divider" />
                             <Border Classes="row" Tapped="OnLinksTapped">
                                 <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="14">
                                     <Border Grid.Column="0" Classes="rowBadge">

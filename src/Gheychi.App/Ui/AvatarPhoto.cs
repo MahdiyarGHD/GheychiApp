@@ -87,7 +87,8 @@ public static class AvatarPhoto
                 border.Child = panel;
             }
 
-            overlay = new Ellipse { IsHitTestVisible = false };
+            // A shape under an RTL parent is drawn mirrored, and its ImageBrush with it: the photo came out flipped.
+            overlay = new Ellipse { IsHitTestVisible = false, FlowDirection = FlowDirection.LeftToRight };
             panel.Children.Add(overlay);
             border.SetValue(OverlayProperty, overlay);
         }

@@ -40,7 +40,8 @@ public static class OverlayAnimator
         }
     }
 
-    public static async Task FadeAsync(Control control, double from, double to, TimeSpan duration)
+    /// <param name="decelerate">Defaults to decelerating a fade-in and accelerating a fade-out.</param>
+    public static async Task FadeAsync(Control control, double from, double to, TimeSpan duration, bool? decelerate = null)
     {
         if (ElementComposition.GetElementVisual(control) is not { } visual)
         {
@@ -51,7 +52,7 @@ public static class OverlayAnimator
         var animation = visual.Compositor.CreateScalarKeyFrameAnimation();
         animation.Target = "Opacity";
         animation.InsertKeyFrame(0f, (float)from);
-        animation.InsertKeyFrame(1f, (float)to, to > from ? Decelerate : Accelerate);
+        animation.InsertKeyFrame(1f, (float)to, (decelerate ?? to > from) ? Decelerate : Accelerate);
         animation.Duration = duration;
         visual.StartAnimation("Opacity", animation);
 

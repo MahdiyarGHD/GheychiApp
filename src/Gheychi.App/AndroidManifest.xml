@@ -12,7 +12,31 @@
 				<category android:name="android.intent.category.LAUNCHER" />
 			</intent-filter>
 		</activity-alias>
-		<activity-alias android:name="com.evergreen.gheychiapp.LauncherStock" android:targetActivity="com.evergreen.gheychiapp.MainActivity" android:enabled="false" android:exported="true" android:icon="@mipmap/appicon_stock" android:roundIcon="@mipmap/appicon_stock_round" android:label="@string/app_name">
+		<activity-alias android:name="com.evergreen.gheychiapp.LauncherStock" android:targetActivity="com.evergreen.gheychiapp.MainActivity" android:enabled="false" android:exported="true" android:icon="@mipmap/${stockicon}" android:roundIcon="@mipmap/${stockicon}_round" android:label="@string/app_name">
+			<intent-filter>
+				<action android:name="android.intent.action.MAIN" />
+				<category android:name="android.intent.category.LAUNCHER" />
+			</intent-filter>
+		</activity-alias>
+		<activity-alias android:name="com.evergreen.gheychiapp.LauncherBubble" android:targetActivity="com.evergreen.gheychiapp.MainActivity" android:enabled="false" android:exported="true" android:icon="@mipmap/appicon_bubble" android:roundIcon="@mipmap/appicon_bubble_round" android:label="@string/app_name">
+			<intent-filter>
+				<action android:name="android.intent.action.MAIN" />
+				<category android:name="android.intent.category.LAUNCHER" />
+			</intent-filter>
+		</activity-alias>
+		<activity-alias android:name="com.evergreen.gheychiapp.LauncherDots" android:targetActivity="com.evergreen.gheychiapp.MainActivity" android:enabled="false" android:exported="true" android:icon="@mipmap/appicon_dots" android:roundIcon="@mipmap/appicon_dots_round" android:label="@string/app_name">
+			<intent-filter>
+				<action android:name="android.intent.action.MAIN" />
+				<category android:name="android.intent.category.LAUNCHER" />
+			</intent-filter>
+		</activity-alias>
+		<activity-alias android:name="com.evergreen.gheychiapp.LauncherForum" android:targetActivity="com.evergreen.gheychiapp.MainActivity" android:enabled="false" android:exported="true" android:icon="@mipmap/appicon_forum" android:roundIcon="@mipmap/appicon_forum_round" android:label="@string/app_name">
+			<intent-filter>
+				<action android:name="android.intent.action.MAIN" />
+				<category android:name="android.intent.category.LAUNCHER" />
+			</intent-filter>
+		</activity-alias>
+		<activity-alias android:name="com.evergreen.gheychiapp.LauncherLight" android:targetActivity="com.evergreen.gheychiapp.MainActivity" android:enabled="false" android:exported="true" android:icon="@mipmap/appicon_light" android:roundIcon="@mipmap/appicon_light_round" android:label="@string/app_name">
 			<intent-filter>
 				<action android:name="android.intent.action.MAIN" />
 				<category android:name="android.intent.category.LAUNCHER" />

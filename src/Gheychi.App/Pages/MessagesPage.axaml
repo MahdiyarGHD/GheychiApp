@@ -18,6 +18,9 @@
                         <TextBlock Grid.Column="0"
                                    Text="Gheychi"
                                    ui:TextDirection.KeepSide="True"
+                                   HorizontalAlignment="Left"
+                                   Background="Transparent"
+                                   Tapped="OnTitleTapped"
                                    FontSize="22"
                                    FontFamily="{x:Static app:AppFonts.Bold}"
                                    Foreground="{theme:ThemeBrush Light=#000000, Dark=#FFFFFF}"
@@ -163,7 +166,6 @@
                         Background="{theme:ThemeBrush Light=#FFFFFF, Dark=#1E1F22}">
                 <Panel x:Name="ThreadsHost">
                 <ItemsControl x:Name="ThreadsList"
-                              Margin="0,10,0,0"
                               ItemsSource="{Binding Threads}"
                               Tapped="OnThreadsTapped"
                               Holding="OnThreadsHolding">
@@ -175,7 +177,9 @@
                     <ItemsControl.Template>
                         <ControlTemplate>
                             <ScrollViewer x:Name="ThreadsScroll" VerticalScrollBarVisibility="Hidden" HorizontalScrollBarVisibility="Disabled">
-                                <ItemsPresenter ItemsPanel="{TemplateBinding ItemsPanel}" />
+                                <!-- The gap above the first row scrolls with the rows: as a margin outside the list it was a
+                                     flat band under the rounded top that cut the rows off in a straight line. -->
+                                <ItemsPresenter Margin="0,10,0,0" ItemsPanel="{TemplateBinding ItemsPanel}" />
                             </ScrollViewer>
                         </ControlTemplate>
                     </ItemsControl.Template>
@@ -305,6 +309,9 @@
                 <Panel x:Name="DefaultAppPromptHost" />
             </Panel>
         </Grid>
+
+        <!-- Darkens the inbox while a chat slides over it -->
+        <Border x:Name="ChatScrim" Background="Black" Opacity="0" IsVisible="False" IsHitTestVisible="False" />
 
         <!-- The menus of the three dots and of a folder tab (InboxMenus), built on first use -->
         <Panel x:Name="MenuHost" />

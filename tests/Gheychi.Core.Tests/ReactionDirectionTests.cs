@@ -24,6 +24,12 @@ public sealed class ReactionDirectionTests
     }
 
     [Fact]
+    public void MessageFromSimNoLongerInPhone_UsesSimSelectedInChat()
+    {
+        Assert.Equal(22, SimResolver.ResolveSendSubId(messageSubId: 3425235, selectedSubId: 22, selectedSlot: 2, SubToSlot));
+    }
+
+    [Fact]
     public void NothingKnown_FallsBackToSlotNumber()
     {
         Assert.Equal(2, SimResolver.ResolveSendSubId(-1, 0, 2, null));

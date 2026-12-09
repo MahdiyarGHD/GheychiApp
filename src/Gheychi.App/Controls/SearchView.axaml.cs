@@ -33,6 +33,7 @@ public partial class SearchView : UserControl
         TextInputOptions.SetReturnKeyType(SearchEntry, TextInputReturnKeyType.Search);
         FiltersHeader.Text = Upper("Search_Filters");
         RecentHeader.Text = Upper("Search_Recent");
+        FrequentHeader.Text = Upper("Search_Frequent");
 
         if (DataContext is not SearchViewModel)
             DataContext = ResolveViewModel();
@@ -369,6 +370,39 @@ public partial class SearchView : UserControl
         if (!string.IsNullOrWhiteSpace(Vm?.SearchText))
             Vm.AddRecentSearch(Vm.SearchText);
         SearchResultTapped?.Invoke(this, item);
+    }
+
+    private void OnFrequentTapped(object? sender, TappedEventArgs e)
+    {
+        if (ItemOf<FrequentContactItem>(sender) is not { } item)
+            return;
+
+        var contact = item.Contact;
+        SearchResultTapped?.Invoke(this, new SearchResultItem
+        {
+            ThreadId = contact.ThreadId,
+            Address = contact.Address,
+            DisplayName = contact.Name,
+            Initials = item.Initials
+        });
+    }
+
+    private async void OnFrequentHolding(object? sender, HoldingRoutedEventArgs e)
+    {
+        if (e.HoldingState != HoldingState.Started || ItemOf<FrequentContactItem>(sender) is not { } item)
+            return;
+
+        try
+        {
+            var loc = Localization.LocalizationManager.Instance;
+            var remove = loc["Search_RemoveFrequent"];
+            if (await Ui.Dialogs.ActionSheetAsync(item.Contact.Name, loc["Chat_Cancel"], null, remove) == remove)
+                Vm?.RemoveFrequent(item);
+        }
+        catch (Exception ex)
+        {
+            System.Diagnostics.Debug.WriteLine($"Removing a frequent contact failed: {ex}");
+        }
     }
 
     private void OnLinkRowTapped(object? sender, TappedEventArgs e)

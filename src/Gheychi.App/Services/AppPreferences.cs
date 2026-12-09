@@ -33,9 +33,13 @@ public static class AppPreferences
 
     public const string IconGheychi = "gheychi";
     public const string IconStock = "stock";
+    public const string IconBubble = "bubble";
+    public const string IconDots = "dots";
+    public const string IconForum = "forum";
+    public const string IconLight = "light";
 
     /// <summary>
-    /// The launcher icon picked in Appearance, <see cref="IconGheychi"/> or <see cref="IconStock"/>. A record of the
+    /// The launcher icon picked in Appearance, one of the Icon* ids. A record of the
     /// choice only: what the phone shows is the enabled launcher alias, which Appearance reads from the system.
     /// </summary>
     public static string AppIcon
@@ -136,6 +140,15 @@ public static class AppPreferences
 #endif
 
     /// <summary>A bank's dynamic password (رمز پویا) goes to the clipboard as soon as its message arrives. Off until asked for.</summary>
+    private const string ChatWallpaperKey = "chat_wallpaper";
+
+    /// <summary>The wallpaper of every chat that has none of its own, as ChatWallpaper stores it.</summary>
+    public static string ChatWallpaper
+    {
+        get => Preferences.Default.Get(ChatWallpaperKey, string.Empty);
+        set => Preferences.Default.Set(ChatWallpaperKey, value);
+    }
+
     public static bool AutoCopyDynamicPassword
     {
         get => Preferences.Default.Get(AutoCopyDynamicKey, false);

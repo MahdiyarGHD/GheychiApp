@@ -1,5 +1,6 @@
 using Android.Content;
 using Android.Provider;
+using Gheychi.App.Platforms.Android.Services;
 using Gheychi.App.Services;
 using Gheychi.Core.Notifications;
 using Gheychi.Core.Services;
@@ -7,7 +8,7 @@ using Gheychi.Core.Spam;
 
 namespace Gheychi.App.Platforms.Android.Notifications;
 
-/// <summary>What happens to a received SMS: drop it if the sender is blocked, quarantine it if it is spam; otherwise store it, tell the open screens, then notify if the rules allow.</summary>
+/// <summary>What happens to a received SMS: drop it if the sender is blocked; otherwise store it, move it to quarantine if it is spam, or tell the open screens and notify if the rules allow.</summary>
 internal static class IncomingSmsHandler
 {
     private static readonly TimeSpan SpamCheckBudget = TimeSpan.FromSeconds(4);
@@ -25,23 +26,45 @@ internal static class IncomingSmsHandler
         // put a new message before older ones and made the notification show an older message as the latest.
         var timestampMillis = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
 
-        if (IPlatformApplication.Current?.Services.GetService<IBlockedSenders>()?.IsBlocked(address) == true)
+        if (IsBlocked(address))
             return;
 
-        var code = TextLinker.FindOtp(body);
+        // Stored before anything slow or fallible: the system drops its own copy once the broadcast is handed over, so
+        // a process killed or frozen mid-way (the spam model loading on a cold start) lost the message for good (#58).
+        // Spam is taken back out of the inbox below; at worst it stays there.
+        var row = Insert(context, address, body, timestampMillis, subId, sentMillis: sentMillis);
+        if (row is null)
+            global::Android.Util.Log.Error(SmsSendTracker.LogTag, "A received SMS could not be stored.");
+
+        OtpCode? code = null;
+        try
+        {
+            code = TextLinker.FindOtp(body);
+        }
+        catch (Exception ex)
+        {
+            global::Android.Util.Log.Warn(SmsSendTracker.LogTag, $"Looking for a code failed: {ex}");
+        }
+
         var spam = await QuarantineIfSpamAsync(
             context, address, body, timestampMillis, subId, code is { IsConfident: true } ? CodeSpamCheckBudget : SpamCheckBudget);
-        if (spam is not null)
+        if (spam is not null && (row is null || Remove(context, row)))
         {
             MainThread.BeginInvokeOnMainThread(() => raiseSpamReceived(spam));
             return;
         }
 
-        // Before anything slower: the code is wanted the moment the phone lights up.
-        if (code is { Kind: OtpKind.DynamicPassword, IsConfident: true } dynamicPassword && AppPreferences.AutoCopyDynamicPassword)
-            OtpClipboard.CopyWithFeedback(context, dynamicPassword.Code);
+        try
+        {
+            if (code is { Kind: OtpKind.DynamicPassword, IsConfident: true } dynamicPassword && AppPreferences.AutoCopyDynamicPassword)
+                OtpClipboard.CopyWithFeedback(context, dynamicPassword.Code);
+        }
+        catch (Exception ex)
+        {
+            global::Android.Util.Log.Warn(SmsSendTracker.LogTag, $"Copying the code failed: {ex}");
+        }
 
-        var threadId = Store(context, address, body, timestampMillis, subId, sentMillis: sentMillis);
+        var threadId = row is null ? 0 : ConversationReader.ReadThreadId(context, row);
 
         MainThread.BeginInvokeOnMainThread(() => raiseReceived(threadId));
 
@@ -59,6 +82,33 @@ internal static class IncomingSmsHandler
         catch (Exception ex)
         {
             System.Diagnostics.Debug.WriteLine($"SMS notification failed: {ex}");
+        }
+    }
+
+    private static bool IsBlocked(string address)
+    {
+        try
+        {
+            return IPlatformApplication.Current?.Services.GetService<IBlockedSenders>()?.IsBlocked(address) == true;
+        }
+        catch (Exception ex)
+        {
+            global::Android.Util.Log.Warn(SmsSendTracker.LogTag, $"Checking blocked senders failed: {ex}");
+            return false;
+        }
+    }
+
+    /// <summary>Takes a quarantined message back out of the inbox. False when it is still there.</summary>
+    private static bool Remove(Context context, global::Android.Net.Uri row)
+    {
+        try
+        {
+            return context.ContentResolver?.Delete(row, null, null) > 0;
+        }
+        catch (Exception ex)
+        {
+            global::Android.Util.Log.Warn(SmsSendTracker.LogTag, $"Removing spam from the inbox failed: {ex}");
+            return false;
         }
     }
 
@@ -110,7 +160,10 @@ internal static class IncomingSmsHandler
     }
 
     /// <summary>Writes the message to the inbox and returns its thread id, or 0 when it could not be stored.</summary>
-    internal static long Store(Context context, string address, string body, long timestampMillis, int subId, bool read = false, long sentMillis = 0)
+    internal static long Store(Context context, string address, string body, long timestampMillis, int subId, bool read = false, long sentMillis = 0) =>
+        Insert(context, address, body, timestampMillis, subId, read, sentMillis) is { } row ? ConversationReader.ReadThreadId(context, row) : 0;
+
+    private static global::Android.Net.Uri? Insert(Context context, string address, string body, long timestampMillis, int subId, bool read = false, long sentMillis = 0)
     {
         var values = new ContentValues();
         values.Put(Telephony.Sms.InterfaceConsts.Address, address);
@@ -129,13 +182,12 @@ internal static class IncomingSmsHandler
         try
         {
             var inboxUri = Telephony.Sms.Inbox.ContentUri;
-            var row = inboxUri is null ? null : context.ContentResolver?.Insert(inboxUri, values);
-            return row is null ? 0 : ConversationReader.ReadThreadId(context, row);
+            return inboxUri is null ? null : context.ContentResolver?.Insert(inboxUri, values);
         }
         catch (Exception ex)
         {
-            System.Diagnostics.Debug.WriteLine($"SMS insert failed: {ex}");
-            return 0;
+            global::Android.Util.Log.Error(SmsSendTracker.LogTag, $"SMS insert failed: {ex}");
+            return null;
         }
     }
 }

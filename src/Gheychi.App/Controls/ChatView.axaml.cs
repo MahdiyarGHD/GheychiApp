@@ -14,6 +14,7 @@ using Avalonia.VisualTree;
 using Gheychi.App.Gestures;
 using Gheychi.App.Localization;
 using Gheychi.App.Platforms.Android.Notifications;
+using Gheychi.App.Platforms.Android.Services;
 using Gheychi.App.Services;
 using Gheychi.App.Ui;
 using Gheychi.App.ViewModels;
@@ -221,6 +222,7 @@ public partial class ChatView : UserControl
         vm.Thread = thread;
         RefreshBlocked();
         RefreshHeaderMute(thread.ThreadId);
+        ApplyWallpaper(thread.ThreadId);
         vm.SafeDispatcher = SafePrependItems;
         vm.Items.Clear();
         vm.Messages.Clear();
@@ -284,6 +286,32 @@ public partial class ChatView : UserControl
         DataContext = vm;
         RefreshBlocked();
         RefreshHeaderMute(vm.Thread.ThreadId);
+        ApplyWallpaper(vm.Thread.ThreadId);
+    }
+
+    private void ApplyWallpaper(long threadId)
+    {
+        var wallpaper = ChatWallpapers.For(threadId);
+        var photo = wallpaper.Kind == WallpaperKind.File ? WallpaperFiles.Load(wallpaper.Id) : null;
+        // A photo that cannot be read falls back to the default, then to none.
+        if (wallpaper.Kind == WallpaperKind.File && photo is null)
+        {
+            wallpaper = ChatWallpaper.Effective(string.Empty, AppPreferences.ChatWallpaper);
+            photo = wallpaper.Kind == WallpaperKind.File ? WallpaperFiles.Load(wallpaper.Id) : null;
+        }
+
+        var fill = wallpaper.Kind == WallpaperKind.Preset ? WallpaperPresets.Brush(wallpaper.Id) : null;
+        WallpaperFill.Background = fill;
+        WallpaperFill.IsVisible = fill is not null;
+        WallpaperImage.Source = photo;
+        WallpaperImage.IsVisible = photo is not null;
+        WallpaperScrim.IsVisible = photo is not null && ThemeState.IsDark;
+    }
+
+    private void OnWallpaperChanged(long threadId)
+    {
+        if (Vm is { } vm && (threadId == 0 || threadId == vm.Thread.ThreadId))
+            ApplyWallpaper(vm.Thread.ThreadId);
     }
 
     private void RefreshHeaderMute(long threadId)
@@ -494,6 +522,7 @@ public partial class ChatView : UserControl
             return;
 
         HideScrollToBottomButton();
+        MessagesList.StopFling();
         ScrollToEnd();
     }
 
@@ -553,6 +582,12 @@ public partial class ChatView : UserControl
             Dispatcher.UIThread.Post(() => ScrollToInitialPosition(unread));
             return;
         }
+
+        // Android lays the app out at 1x1 px while its surface is gone (minimized, screen off). A list with no room for
+        // a row says nothing about where the reader is: it dropped the tail, showed the button, dated the pill by the
+        // first row and paged in the whole history, and the chat came back blank (#59).
+        if (MessagesList.Scroll is { } scroll && scroll.Viewport.Height <= scroll.Padding.Bottom)
+            return;
 
         // The page got shorter or taller (the keyboard): stay on the newest message.
         if (e.ViewportDelta.Y != 0 && _followTail)
@@ -1192,7 +1227,7 @@ public partial class ChatView : UserControl
         InfoReasonRow.IsVisible = !string.IsNullOrEmpty(reason);
         InfoSimLabel.Text = !string.IsNullOrWhiteSpace(msg.CarrierName)
             ? $"{loc["Chat_InfoSim"]} {msg.SimSlot} ({msg.CarrierName})"
-            : $"{loc["Chat_InfoSim"]} {msg.SimSlot}";
+            : msg.SimSlot > 0 ? $"{loc["Chat_InfoSim"]} {msg.SimSlot}" : string.Empty;
 
         MessageInfoModal.IsVisible = true;
         MessageInfoModal.Opacity = 0;

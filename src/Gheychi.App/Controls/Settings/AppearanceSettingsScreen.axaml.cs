@@ -29,6 +29,15 @@ public partial class AppearanceSettingsScreen : SettingsScreen
         _calendars = [(CalendarLanguage, CalendarChoice.Language), (CalendarSolar, CalendarChoice.Solar), (CalendarGregorian, CalendarChoice.Gregorian)];
         _textSizes = [TextSizeSmall, TextSizeDefault, TextSizeLarge, TextSizeLargest];
         BuildAccentPicker();
+#if !GOOGLE_PLAY
+        // Same alias as the stock icon, with the Google Messages art (Gheychi.App.csproj).
+        IconStockArt.Background = Brushes.Transparent;
+        IconStockArt.Child = new Image
+        {
+            Source = new Avalonia.Media.Imaging.Bitmap(Avalonia.Platform.AssetLoader.Open(new Uri("avares://Gheychi.App/UiAssets/AppIconGitHub/google.png")))
+        };
+        IconStockLabel.Text = "Google";
+#endif
     }
 
     public override void OnShown()
@@ -42,6 +51,39 @@ public partial class AppearanceSettingsScreen : SettingsScreen
         SettingsUi.Select(_languages.Select(l => l.Segment), _languages.FirstOrDefault(l => l.Language == language).Segment);
         var calendar = AppPreferences.Calendar;
         SettingsUi.Select(_calendars.Select(c => c.Segment), _calendars.FirstOrDefault(c => c.Calendar == calendar).Segment);
+        UpdateWallpaper();
+    }
+
+    protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        base.OnAttachedToVisualTree(e);
+        ChatWallpapers.Changed += OnWallpaperChanged;
+    }
+
+    protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        ChatWallpapers.Changed -= OnWallpaperChanged;
+        base.OnDetachedFromVisualTree(e);
+    }
+
+    private void UpdateWallpaper() => WallpaperValue.Text = WallpaperPicker.Describe(ChatWallpapers.Stored(0), global: true);
+
+    private void OnWallpaperChanged(long threadId)
+    {
+        if (threadId == 0)
+            UpdateWallpaper();
+    }
+
+    private async void OnWallpaperTapped(object? sender, TappedEventArgs e)
+    {
+        try
+        {
+            await WallpaperPicker.ChooseAsync(0);
+        }
+        catch (Exception ex)
+        {
+            System.Diagnostics.Debug.WriteLine($"Choosing the wallpaper failed: {ex}");
+        }
     }
 
     private void BuildAccentPicker()
@@ -116,15 +158,17 @@ public partial class AppearanceSettingsScreen : SettingsScreen
         }
     }
 
+    private Border[] IconSegments => [IconGheychi, IconStock, IconBubble, IconDots, IconForum, IconLight];
+
     private void ShowAppIcon(string icon) =>
-        SettingsUi.Select([IconGheychi, IconStock], icon == AppPreferences.IconStock ? IconStock : IconGheychi);
+        SettingsUi.Select(IconSegments, IconSegments.FirstOrDefault(s => (string?)s.Tag == icon) ?? IconGheychi);
 
     // Unlike the other choices here, no restart: the launcher alias is switched while the app keeps running.
     private void OnIconTapped(object? sender, TappedEventArgs e)
     {
         try
         {
-            var icon = sender == IconStock ? AppPreferences.IconStock : AppPreferences.IconGheychi;
+            var icon = (sender as Border)?.Tag as string ?? AppPreferences.IconGheychi;
             if (icon == AppIconSwitcher.Current())
                 return;
 
