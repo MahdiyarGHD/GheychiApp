@@ -29,6 +29,15 @@ public partial class AppearanceSettingsScreen : SettingsScreen
         _calendars = [(CalendarLanguage, CalendarChoice.Language), (CalendarSolar, CalendarChoice.Solar), (CalendarGregorian, CalendarChoice.Gregorian)];
         _textSizes = [TextSizeSmall, TextSizeDefault, TextSizeLarge, TextSizeLargest];
         BuildAccentPicker();
+#if !GOOGLE_PLAY
+        // Same alias as the stock icon, with the Google Messages art (Gheychi.App.csproj).
+        IconStockArt.Background = Brushes.Transparent;
+        IconStockArt.Child = new Image
+        {
+            Source = new Avalonia.Media.Imaging.Bitmap(Avalonia.Platform.AssetLoader.Open(new Uri("avares://Gheychi.App/UiAssets/AppIconGitHub/google.png")))
+        };
+        IconStockLabel.Text = "Google";
+#endif
     }
 
     public override void OnShown()
