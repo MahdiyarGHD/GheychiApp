@@ -2,7 +2,7 @@
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
     <item>
         <shape android:shape="oval">
-            <solid android:color="@color/appicon_dots_background" />
+            <gradient android:angle="315" android:startColor="#6EE7A0" android:endColor="#12A150" />
         </shape>
     </item>
     <item

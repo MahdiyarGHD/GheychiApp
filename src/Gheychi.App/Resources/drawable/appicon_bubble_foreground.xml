@@ -1,17 +1,25 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- A white rounded bubble with three dots on blue. Inside the 66dp safe zone of the 108dp canvas. -->
+<!-- A white bubble with three dots on a blue gradient. Generated with the 108dp grid's 66dp safe zone in mind. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
+    <group android:translateY="3">
+        <path
+            android:fillColor="#33002B8C"
+            android:pathData="M46,30h16a17,17 0 0 1 17,17v7a17,17 0 0 1 -17,17h-16a17,17 0 0 1 -17,-17v-7a17,17 0 0 1 17,-17z" />
+        <path
+            android:fillColor="#33002B8C"
+            android:pathData="M35,62L33,79L49,70z" />
+    </group>
     <path
         android:fillColor="#FFFFFFFF"
-        android:pathData="M46,31h16a16,16 0 0 1 16,16v8a16,16 0 0 1 -16,16h-16a16,16 0 0 1 -16,-16v-8a16,16 0 0 1 16,-16z" />
+        android:pathData="M46,30h16a17,17 0 0 1 17,17v7a17,17 0 0 1 -17,17h-16a17,17 0 0 1 -17,-17v-7a17,17 0 0 1 17,-17z" />
     <path
         android:fillColor="#FFFFFFFF"
-        android:pathData="M33,62L30,80L47,70z" />
+        android:pathData="M35,62L33,79L49,70z" />
     <path
-        android:fillColor="#FF3E82F7"
-        android:pathData="M38,51a4,4 0 1,0 8,0a4,4 0 1,0 -8,0zM50,51a4,4 0 1,0 8,0a4,4 0 1,0 -8,0zM62,51a4,4 0 1,0 8,0a4,4 0 1,0 -8,0z" />
+        android:fillColor="#FF3C74F0"
+        android:pathData="M37.8,50.5a4.2,4.2 0 1,0 8.4,0a4.2,4.2 0 1,0 -8.4,0zM49.8,50.5a4.2,4.2 0 1,0 8.4,0a4.2,4.2 0 1,0 -8.4,0zM61.8,50.5a4.2,4.2 0 1,0 8.4,0a4.2,4.2 0 1,0 -8.4,0z" />
 </vector>
