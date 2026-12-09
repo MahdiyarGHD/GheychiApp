@@ -310,6 +310,9 @@
             </Panel>
         </Grid>
 
+        <!-- Darkens the inbox while a chat slides over it -->
+        <Border x:Name="ChatScrim" Background="Black" Opacity="0" IsVisible="False" IsHitTestVisible="False" />
+
         <!-- The menus of the three dots and of a folder tab (InboxMenus), built on first use -->
         <Panel x:Name="MenuHost" />
 

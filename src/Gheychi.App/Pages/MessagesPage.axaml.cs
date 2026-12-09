@@ -1197,8 +1197,34 @@ public partial class MessagesPage : UserControl, IPageSwipeClient
 
     // ---- Chat -----------------------------------------------------------------------------------
 
-    private static readonly TimeSpan ChatOpenDuration = TimeSpan.FromMilliseconds(140);
-    private static readonly TimeSpan ChatCloseDuration = TimeSpan.FromMilliseconds(115);
+    private static readonly TimeSpan ChatOpenDuration = TimeSpan.FromMilliseconds(125);
+    private static readonly TimeSpan ChatCloseDuration = TimeSpan.FromMilliseconds(110);
+    private const double ChatScrimOpacity = 0.25;
+
+    // Set while the inbox sits shifted and dimmed under an open chat.
+    private bool _inboxShifted;
+
+    // Only the bare inbox moves under a chat: the archive and the full overlays keep their place.
+    private bool IsInboxUnderChat => !_archiveOpen && !HasFullOverlayUnderChat && InboxLayer.IsVisible;
+
+    private Task ShiftInboxAsync(bool shift, TimeSpan duration)
+    {
+        var shifted = -PageWidth * InboxParallax;
+        ChatScrim.IsVisible = true;
+        return Task.WhenAll(
+            OverlayAnimator.SlideXAsync(InboxLayer, shift ? 0 : shifted, shift ? shifted : 0, duration, decelerate: true),
+            OverlayAnimator.FadeAsync(ChatScrim, shift ? 0 : ChatScrimOpacity, shift ? ChatScrimOpacity : 0, duration, decelerate: true));
+    }
+
+    private void ResetInboxShift()
+    {
+        if (!_inboxShifted)
+            return;
+        _inboxShifted = false;
+        OverlayAnimator.SetTranslation(InboxLayer, 0, 0);
+        ChatScrim.IsVisible = false;
+        ChatScrim.Opacity = 0;
+    }
 
     private double OverlayDistance =>
         MainView.Current is { Bounds.Height: > 0 } main ? main.Bounds.Height + 50 : 850;
@@ -1246,7 +1272,11 @@ public partial class MessagesPage : UserControl, IPageSwipeClient
             if (animate)
             {
                 await OverlayAnimator.SettleAsync();
-                await OverlayAnimator.SlideXAsync(chat, width, 0, ChatOpenDuration, decelerate: true);
+                var shiftInbox = IsInboxUnderChat;
+                _inboxShifted |= shiftInbox;
+                await Task.WhenAll(
+                    OverlayAnimator.SlideXAsync(chat, width, 0, ChatOpenDuration, decelerate: true),
+                    shiftInbox ? ShiftInboxAsync(true, ChatOpenDuration) : Task.CompletedTask);
             }
 
             CoverInbox();
@@ -1303,7 +1333,9 @@ public partial class MessagesPage : UserControl, IPageSwipeClient
             if (!HasFullOverlayUnderChat)
                 UncoverInbox();
 
-            await OverlayAnimator.SlideXAsync(ChatOverlay, 0, PageWidth, ChatCloseDuration, decelerate: false);
+            await Task.WhenAll(
+                OverlayAnimator.SlideXAsync(ChatOverlay, 0, PageWidth, ChatCloseDuration, decelerate: true),
+                _inboxShifted && InboxLayer.IsVisible ? ShiftInboxAsync(false, ChatCloseDuration) : Task.CompletedTask);
             ParkChatOverlay();
 
             // Replies sent, messages read or deleted inside the chat are not in the list yet.
@@ -1330,6 +1362,7 @@ public partial class MessagesPage : UserControl, IPageSwipeClient
     {
         ChatPresence.ChatClosed();
         Park(ChatOverlay);
+        ResetInboxShift();
         ChatOverlay.ResetAfterClose();
     }
 
