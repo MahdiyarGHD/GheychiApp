@@ -8,7 +8,8 @@ public static class TextScale
 {
     public const int DefaultStep = 1;
 
-    public static readonly double[] Steps = [0.9, 1, 1.12, 1.25];
+    // Stored as an index: a step keeps its place when its size changes.
+    public static readonly double[] Steps = [0.82, 0.9, 1.12, 1.25];
 
     public static double Current { get; private set; } = Steps[DefaultStep];
 

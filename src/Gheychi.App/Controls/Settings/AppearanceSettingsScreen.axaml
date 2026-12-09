@@ -51,13 +51,21 @@
                         <!-- The same art as Resources/drawable/appicon_*_foreground.xml, cropped to its 72dp visible area. -->
                         <Border x:Name="IconBubble" Tag="bubble" Classes="segment" Tapped="OnIconTapped">
                             <StackPanel Spacing="8">
-                                <Border Width="56" Height="56" CornerRadius="16" ClipToBounds="True" Background="#3E82F7">
+                                <Border Width="56" Height="56" CornerRadius="16" ClipToBounds="True">
+                                    <Border.Background>
+                                        <LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,100%">
+                                            <GradientStop Color="#5AA2FF" Offset="0" />
+                                            <GradientStop Color="#2257E8" Offset="1" />
+                                        </LinearGradientBrush>
+                                    </Border.Background>
                                     <Viewbox Width="56" Height="56">
                                         <Canvas Width="72" Height="72">
                                             <Canvas.RenderTransform><TranslateTransform X="-18" Y="-18" /></Canvas.RenderTransform>
-                                            <Path Fill="White" Data="M46,31h16a16,16 0 0 1 16,16v8a16,16 0 0 1 -16,16h-16a16,16 0 0 1 -16,-16v-8a16,16 0 0 1 16,-16z" />
-                                            <Path Fill="White" Data="M33,62L30,80L47,70z" />
-                                            <Path Fill="#3E82F7" Data="M38,51a4,4 0 1,0 8,0a4,4 0 1,0 -8,0zM50,51a4,4 0 1,0 8,0a4,4 0 1,0 -8,0zM62,51a4,4 0 1,0 8,0a4,4 0 1,0 -8,0z" />
+                                            <Path Fill="#33002B8C" Data="M46,30h16a17,17 0 0 1 17,17v7a17,17 0 0 1 -17,17h-16a17,17 0 0 1 -17,-17v-7a17,17 0 0 1 17,-17z"><Path.RenderTransform><TranslateTransform Y="3" /></Path.RenderTransform></Path>
+                                            <Path Fill="#33002B8C" Data="M35,62L33,79L49,70z"><Path.RenderTransform><TranslateTransform Y="3" /></Path.RenderTransform></Path>
+                                            <Path Fill="#FFFFFFFF" Data="M46,30h16a17,17 0 0 1 17,17v7a17,17 0 0 1 -17,17h-16a17,17 0 0 1 -17,-17v-7a17,17 0 0 1 17,-17z" />
+                                            <Path Fill="#FFFFFFFF" Data="M35,62L33,79L49,70z" />
+                                            <Path Fill="#FF3C74F0" Data="M37.8,50.5a4.2,4.2 0 1,0 8.4,0a4.2,4.2 0 1,0 -8.4,0zM49.8,50.5a4.2,4.2 0 1,0 8.4,0a4.2,4.2 0 1,0 -8.4,0zM61.8,50.5a4.2,4.2 0 1,0 8.4,0a4.2,4.2 0 1,0 -8.4,0z" />
                                         </Canvas>
                                     </Viewbox>
                                 </Border>
@@ -66,12 +74,20 @@
                         </Border>
                         <Border x:Name="IconDots" Tag="dots" Classes="segment" Tapped="OnIconTapped">
                             <StackPanel Spacing="8">
-                                <Border Width="56" Height="56" CornerRadius="16" ClipToBounds="True" Background="#34C759">
+                                <Border Width="56" Height="56" CornerRadius="16" ClipToBounds="True">
+                                    <Border.Background>
+                                        <LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,100%">
+                                            <GradientStop Color="#6EE7A0" Offset="0" />
+                                            <GradientStop Color="#12A150" Offset="1" />
+                                        </LinearGradientBrush>
+                                    </Border.Background>
                                     <Viewbox Width="56" Height="56">
                                         <Canvas Width="72" Height="72">
                                             <Canvas.RenderTransform><TranslateTransform X="-18" Y="-18" /></Canvas.RenderTransform>
-                                            <Path Fill="White" Data="M28,51a26,21 0 1,0 52,0a26,21 0 1,0 -52,0z" />
-                                            <Path Fill="White" Data="M34,61Q34,72 25,77Q39,78 46,70z" />
+                                            <Path Fill="#33005A28" Data="M28,51a26,21 0 1,0 52,0a26,21 0 1,0 -52,0z"><Path.RenderTransform><TranslateTransform Y="3" /></Path.RenderTransform></Path>
+                                            <Path Fill="#33005A28" Data="M34,61Q34,71 27,75Q39,77 46,70z"><Path.RenderTransform><TranslateTransform Y="3" /></Path.RenderTransform></Path>
+                                            <Path Fill="#FFFFFFFF" Data="M28,51a26,21 0 1,0 52,0a26,21 0 1,0 -52,0z" />
+                                            <Path Fill="#FFFFFFFF" Data="M34,61Q34,71 27,75Q39,77 46,70z" />
                                         </Canvas>
                                     </Viewbox>
                                 </Border>
@@ -80,21 +96,44 @@
                         </Border>
                         <Border x:Name="IconForum" Tag="forum" Classes="segment" Tapped="OnIconTapped">
                             <StackPanel Spacing="8">
-                                <Border Width="56" Height="56" CornerRadius="16" Background="#7E57C2">
-                                    <Path Width="24" Height="24" Stretch="Uniform" Fill="White"
-                                          Data="M21,6h-2v9H6v2c0,0.55 0.45,1 1,1h11l4,4V7c0,-0.55 -0.45,-1 -1,-1zM17,12V3c0,-0.55 -0.45,-1 -1,-1H3c-0.55,0 -1,0.45 -1,1v14l4,-4h10c0.55,0 1,-0.45 1,-1z" />
+                                <Border Width="56" Height="56" CornerRadius="16" ClipToBounds="True">
+                                    <Border.Background>
+                                        <LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,100%">
+                                            <GradientStop Color="#B79CFF" Offset="0" />
+                                            <GradientStop Color="#6236E0" Offset="1" />
+                                        </LinearGradientBrush>
+                                    </Border.Background>
+                                    <Viewbox Width="56" Height="56">
+                                        <Canvas Width="72" Height="72">
+                                            <Canvas.RenderTransform><TranslateTransform X="-18" Y="-18" /></Canvas.RenderTransform>
+                                            <Path Fill="#3324008C" Data="M43,40h13a14,14 0 0 1 14,14v5a14,14 0 0 1 -14,14h-13a14,14 0 0 1 -14,-14v-5a14,14 0 0 1 14,-14z"><Path.RenderTransform><TranslateTransform Y="3" /></Path.RenderTransform></Path>
+                                            <Path Fill="#3324008C" Data="M34,67L32,79L47,72z"><Path.RenderTransform><TranslateTransform Y="3" /></Path.RenderTransform></Path>
+                                            <Path Fill="#99FFFFFF" Data="M57,28h10a12,12 0 0 1 12,12v6a12,12 0 0 1 -12,12h-10a12,12 0 0 1 -12,-12v-6a12,12 0 0 1 12,-12z" />
+                                            <Path Fill="#99FFFFFF" Data="M72,54L79,65L64,57z" />
+                                            <Path Fill="#FFFFFFFF" Data="M43,40h13a14,14 0 0 1 14,14v5a14,14 0 0 1 -14,14h-13a14,14 0 0 1 -14,-14v-5a14,14 0 0 1 14,-14z" />
+                                            <Path Fill="#FFFFFFFF" Data="M34,67L32,79L47,72z" />
+                                            <Path Fill="#FF6E45E2" Data="M40.5,49.5h18a2.5,2.5 0 0 1 0,5h-18a2.5,2.5 0 0 1 0,-5zM40.5,59h9a2.5,2.5 0 0 1 0,5h-9a2.5,2.5 0 0 1 0,-5z" />
+                                        </Canvas>
+                                    </Viewbox>
                                 </Border>
                                 <TextBlock Text="{loc:Translate Settings_IconForum}" Classes="segmentTitle" />
                             </StackPanel>
                         </Border>
                         <Border x:Name="IconLight" Tag="light" Classes="segment" Tapped="OnIconTapped">
                             <StackPanel Spacing="8">
-                                <Border Width="56" Height="56" CornerRadius="16" ClipToBounds="True" Background="White" BorderBrush="#DADCE0" BorderThickness="1">
+                                <Border Width="56" Height="56" CornerRadius="16" ClipToBounds="True" BorderBrush="#DADCE0" BorderThickness="1">
+                                    <Border.Background>
+                                        <LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,100%">
+                                            <GradientStop Color="#FFFFFF" Offset="0" />
+                                            <GradientStop Color="#E6ECF6" Offset="1" />
+                                        </LinearGradientBrush>
+                                    </Border.Background>
                                     <Viewbox Width="56" Height="56">
                                         <Canvas Width="72" Height="72">
                                             <Canvas.RenderTransform><TranslateTransform X="-18" Y="-18" /></Canvas.RenderTransform>
-                                            <Path Fill="#1A73E8" Data="M44,31h20a14,14 0 0 1 14,14v12a14,14 0 0 1 -14,14h-20l-14,11v-37a14,14 0 0 1 14,-14z" />
-                                            <Path Fill="White" Data="M42.5,43h23a2.5,2.5 0 0 1 0,5h-23a2.5,2.5 0 0 1 0,-5zM42.5,54h15a2.5,2.5 0 0 1 0,5h-15a2.5,2.5 0 0 1 0,-5z" />
+                                            <Path Fill="#402F6BFF" Data="M46,30h18a14,14 0 0 1 14,14v12a14,14 0 0 1 -14,14h-18l-14,9v-35a14,14 0 0 1 14,-14z"><Path.RenderTransform><TranslateTransform Y="3" /></Path.RenderTransform></Path>
+                                            <Path Fill="#FF2F6BFF" Data="M46,30h18a14,14 0 0 1 14,14v12a14,14 0 0 1 -14,14h-18l-14,9v-35a14,14 0 0 1 14,-14z" />
+                                            <Path Fill="#FFFFFFFF" Data="M44.5,42h21a2.5,2.5 0 0 1 0,5h-21a2.5,2.5 0 0 1 0,-5zM44.5,53h13a2.5,2.5 0 0 1 0,5h-13a2.5,2.5 0 0 1 0,-5z" />
                                         </Canvas>
                                     </Viewbox>
                                 </Border>

@@ -1,14 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- A blue speech bubble with two lines of text on white. Inside the 66dp safe zone of the 108dp canvas. -->
+<!-- A blue bubble with two lines of text on a pale gradient. Generated with the 108dp grid's 66dp safe zone in mind. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
+    <group android:translateY="3">
+        <path
+            android:fillColor="#402F6BFF"
+            android:pathData="M46,30h18a14,14 0 0 1 14,14v12a14,14 0 0 1 -14,14h-18l-14,9v-35a14,14 0 0 1 14,-14z" />
+    </group>
     <path
-        android:fillColor="#FF1A73E8"
-        android:pathData="M44,31h20a14,14 0 0 1 14,14v12a14,14 0 0 1 -14,14h-20l-14,11v-37a14,14 0 0 1 14,-14z" />
+        android:fillColor="#FF2F6BFF"
+        android:pathData="M46,30h18a14,14 0 0 1 14,14v12a14,14 0 0 1 -14,14h-18l-14,9v-35a14,14 0 0 1 14,-14z" />
     <path
         android:fillColor="#FFFFFFFF"
-        android:pathData="M42.5,43h23a2.5,2.5 0 0 1 0,5h-23a2.5,2.5 0 0 1 0,-5zM42.5,54h15a2.5,2.5 0 0 1 0,5h-15a2.5,2.5 0 0 1 0,-5z" />
+        android:pathData="M44.5,42h21a2.5,2.5 0 0 1 0,5h-21a2.5,2.5 0 0 1 0,-5zM44.5,53h13a2.5,2.5 0 0 1 0,5h-13a2.5,2.5 0 0 1 0,-5z" />
 </vector>

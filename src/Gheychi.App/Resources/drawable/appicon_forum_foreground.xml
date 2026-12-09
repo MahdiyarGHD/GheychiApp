@@ -1,17 +1,31 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Material Icons "forum" (Apache-2.0), placed as appicon_stock_foreground: inside the 66dp safe zone. -->
+<!-- Two overlapping bubbles on a violet gradient. Generated with the 108dp grid's 66dp safe zone in mind. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <group
-        android:scaleX="2.1"
-        android:scaleY="2.1"
-        android:translateX="28.8"
-        android:translateY="28.8">
+    <group android:translateY="3">
         <path
-            android:fillColor="#FFFFFFFF"
-            android:pathData="M21,6h-2v9H6v2c0,0.55 0.45,1 1,1h11l4,4V7c0,-0.55 -0.45,-1 -1,-1zM17,12V3c0,-0.55 -0.45,-1 -1,-1H3c-0.55,0 -1,0.45 -1,1v14l4,-4h10c0.55,0 1,-0.45 1,-1z" />
+            android:fillColor="#3324008C"
+            android:pathData="M43,40h13a14,14 0 0 1 14,14v5a14,14 0 0 1 -14,14h-13a14,14 0 0 1 -14,-14v-5a14,14 0 0 1 14,-14z" />
+        <path
+            android:fillColor="#3324008C"
+            android:pathData="M34,67L32,79L47,72z" />
     </group>
+    <path
+        android:fillColor="#99FFFFFF"
+        android:pathData="M57,28h10a12,12 0 0 1 12,12v6a12,12 0 0 1 -12,12h-10a12,12 0 0 1 -12,-12v-6a12,12 0 0 1 12,-12z" />
+    <path
+        android:fillColor="#99FFFFFF"
+        android:pathData="M72,54L79,65L64,57z" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M43,40h13a14,14 0 0 1 14,14v5a14,14 0 0 1 -14,14h-13a14,14 0 0 1 -14,-14v-5a14,14 0 0 1 14,-14z" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M34,67L32,79L47,72z" />
+    <path
+        android:fillColor="#FF6E45E2"
+        android:pathData="M40.5,49.5h18a2.5,2.5 0 0 1 0,5h-18a2.5,2.5 0 0 1 0,-5zM40.5,59h9a2.5,2.5 0 0 1 0,5h-9a2.5,2.5 0 0 1 0,-5z" />
 </vector>
