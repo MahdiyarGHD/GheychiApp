@@ -62,6 +62,32 @@ public class AndroidApp : AvaloniaAndroidApplication<App>
         _ = Task.Run(WarmUpInboxServices);
 
         _ = ScheduleAlarmsAsync();
+        WatchSimChanges();
+    }
+
+    // A SIM inserted, removed or switched off while the process lives must not keep the SIMs found before.
+    private void WatchSimChanges()
+    {
+        try
+        {
+            if (GetSystemService(TelephonySubscriptionService) is not global::Android.Telephony.SubscriptionManager manager)
+                return;
+            if (OperatingSystem.IsAndroidVersionAtLeast(30))
+                manager.AddOnSubscriptionsChangedListener(MainExecutor!, new SimChangeListener());
+            else
+#pragma warning disable CA1422
+                // Built on the main thread: the listener posts to the looper of the thread that makes it.
+                manager.AddOnSubscriptionsChangedListener(new SimChangeListener());
+#pragma warning restore CA1422
+        }
+        catch
+        {
+        }
+    }
+
+    private sealed class SimChangeListener : global::Android.Telephony.SubscriptionManager.OnSubscriptionsChangedListener
+    {
+        public override void OnSubscriptionsChanged() => Platforms.Android.Services.AndroidSmsService.InvalidateSimInfo();
     }
 
     // Native set-up Avalonia's setup otherwise does on the UI thread: loading Skia and its Android font manager (which

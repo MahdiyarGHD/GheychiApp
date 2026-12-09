@@ -2050,11 +2050,11 @@ public sealed class AndroidSmsService : ISmsService
         return null;
     }
 
-    // 1-based slot -> subscription id of the SIM in it. Needs no permission, but only exists on Android 11+.
+    // 1-based slot -> subscription id of the SIM in it. Needs no permission, but only exists on Android 10+.
     private static Dictionary<int, int> ActiveSubscriptionsBySlot(Context context, int slotCount)
     {
         var bySlot = new Dictionary<int, int>();
-        if (!OperatingSystem.IsAndroidVersionAtLeast(30) ||
+        if (!OperatingSystem.IsAndroidVersionAtLeast(29) ||
             context.GetSystemService(Context.TelephonySubscriptionService) is not SubscriptionManager manager)
             return bySlot;
 
@@ -2075,39 +2075,82 @@ public sealed class AndroidSmsService : ISmsService
         return bySlot;
     }
 
-    private static void EnsureSimInfoInternal()
+    private static readonly object SimDiscoveryLock = new();
+    private static Java.Lang.Reflect.Method? _hiddenSlotLookup;
+    private static bool _hiddenSlotLookupMissing;
+
+    /// <summary>Forgets the SIMs found so the next request asks the phone again, after a SIM is inserted, removed or switched.</summary>
+    public static void InvalidateSimInfo()
     {
         lock (SimLock)
         {
-            if (_cachedSimList != null && _cachedSimSlotMap != null && _cachedSimCarrierMap != null && _cachedIsDualSim.HasValue)
-                return;
+            _cachedSimList = null;
+            _cachedSimSlotMap = null;
+            _cachedSimCarrierMap = null;
+            _cachedIsDualSim = null;
         }
+    }
 
+    private static int? SlotIndexOf(int subId)
+    {
+        try
+        {
+            if (OperatingSystem.IsAndroidVersionAtLeast(29))
+                return global::Android.Telephony.SubscriptionManager.GetSlotIndex(subId);
+
+            if (_hiddenSlotLookupMissing)
+                return null;
+            try
+            {
+                // Public only from Android 10, but there since 7 (as getSlotId before 8), needing no permission.
+                _hiddenSlotLookup ??= Java.Lang.Class.FromType(typeof(global::Android.Telephony.SubscriptionManager))
+                    .GetMethod(OperatingSystem.IsAndroidVersionAtLeast(26) ? "getSlotIndex" : "getSlotId", Java.Lang.Integer.Type!);
+            }
+            catch
+            {
+                _hiddenSlotLookupMissing = true;
+                return null;
+            }
+
+            using var arg = Java.Lang.Integer.ValueOf(subId);
+            using var index = _hiddenSlotLookup.Invoke(null, arg) as Java.Lang.Integer;
+            return index?.IntValue();
+        }
+        catch
+        {
+            return null;
+        }
+    }
+
+    private static bool HasSimInfo()
+    {
+        lock (SimLock)
+            return _cachedSimList != null && _cachedSimSlotMap != null && _cachedSimCarrierMap != null && _cachedIsDualSim.HasValue;
+    }
+
+    private static void EnsureSimInfoInternal()
+    {
+        if (HasSimInfo())
+            return;
+
+        // One discovery at a time: before Android 10 it can ask the phone about hundreds of ids.
+        lock (SimDiscoveryLock)
+        {
+            if (!HasSimInfo())
+                DiscoverSims();
+        }
+    }
+
+    private static void DiscoverSims()
+    {
         var context = Platform.AppContext;
-        var simList = new List<SimCardInfo>();
-        var slotMap = new Dictionary<int, int>();
-        var carrierMap = new Dictionary<int, string>();
-        var isDualSim = false;
 
-        // 1. Get operator names from system properties without any permissions
         var simOperators = GetSystemProperty("gsm.sim.operator.alpha");
         if (string.IsNullOrWhiteSpace(simOperators))
             simOperators = GetSystemProperty("gsm.operator.alpha");
-
-        var multiSimConfig = GetSystemProperty("persist.radio.multisim.config");
-        if (multiSimConfig is "dsds" or "dsda" or "tsts")
-        {
-            isDualSim = true;
-        }
-
         var operatorNames = !string.IsNullOrWhiteSpace(simOperators)
             ? simOperators.Split(',', StringSplitOptions.TrimEntries)
             : Array.Empty<string>();
-
-        if (operatorNames.Length >= 2)
-        {
-            isDualSim = true;
-        }
 
         var telephony = context.GetSystemService(Context.TelephonyService) as TelephonyManager;
 #pragma warning disable CA1422
@@ -2115,32 +2158,18 @@ public sealed class AndroidSmsService : ISmsService
             ? telephony?.ActiveModemCount ?? 1
             : telephony?.PhoneCount ?? 1;
 #pragma warning restore CA1422
-        if (phoneCount >= 2)
-            isDualSim = true;
 
-        // 2. Discover subscription IDs from SMS messages and standard slots
-        var knownSubIds = new HashSet<int>();
+        var historySubIds = new HashSet<int>();
         try
         {
-            var smsUri = Telephony.Sms.ContentUri;
-            if (smsUri != null)
+            if (Telephony.Sms.ContentUri is { } smsUri)
             {
-                using var cursor = context.ContentResolver?.Query(
-                    smsUri,
-                    ["sub_id"],
-                    "sub_id > 0",
-                    null,
-                    "date DESC LIMIT 100");
-
+                using var cursor = context.ContentResolver?.Query(smsUri, ["sub_id"], "sub_id > 0", null, "date DESC LIMIT 100");
                 if (cursor != null)
                 {
                     var col = cursor.GetColumnIndex("sub_id");
                     while (cursor.MoveToNext())
-                    {
-                        var sId = cursor.GetInt(col);
-                        if (sId > 0)
-                            knownSubIds.Add(sId);
-                    }
+                        historySubIds.Add(cursor.GetInt(col));
                 }
             }
         }
@@ -2148,102 +2177,54 @@ public sealed class AndroidSmsService : ISmsService
         {
         }
 
-        // Guessing subscriptions from SMS history and ids 1/2 can point a slot at a removed SIM's subscription, and
-        // SmsManager then quietly sends from the default SIM: the system's own slot -> subscription mapping wins.
-        var activeSubBySlot = ActiveSubscriptionsBySlot(context, phoneCount);
-        knownSubIds.UnionWith(activeSubBySlot.Values);
-        knownSubIds.Add(1);
-        knownSubIds.Add(2);
-
-        // Map each subId to its real slot index and carrier name
-        foreach (var subId in knownSubIds)
+        var defaultSubIds = new HashSet<int>();
+        foreach (var read in new Func<int>[]
+                 {
+                     () => global::Android.Telephony.SubscriptionManager.DefaultSmsSubscriptionId,
+                     () => global::Android.Telephony.SubscriptionManager.DefaultSubscriptionId,
+                     () => global::Android.Telephony.SubscriptionManager.DefaultVoiceSubscriptionId,
+                     () => global::Android.Telephony.SubscriptionManager.DefaultDataSubscriptionId,
+                 })
         {
-            var slotIndex = -1;
             try
             {
-                slotIndex = global::Android.Telephony.SubscriptionManager.GetSlotIndex(subId);
+                defaultSubIds.Add(read());
             }
             catch
             {
             }
-
-            // GetSlotIndex returns 0-based slot index (0 = SIM 1, 1 = SIM 2, etc.). From Android 10 it knows every SIM in
-            // the phone, so an id it does not place is a removed SIM or a vendor's own number (Samsung stores some that
-            // look like 3425235): it got shown as "SIM 3425235", offered in the SIM switch, and given the default SIM's
-            // carrier. Before Android 10, ids 1 and 2 are taken to be slots 1 and 2.
-            int slotNumber;
-            if (slotIndex >= 0)
-                slotNumber = slotIndex + 1;
-            else if (!OperatingSystem.IsAndroidVersionAtLeast(29) && subId <= Math.Max(phoneCount, 2))
-                slotNumber = subId;
-            else
-                continue;
-            slotMap[subId] = slotNumber;
-
-            string? carrier = null;
-            try
-            {
-                var pinnedTelephony = telephony?.CreateForSubscriptionId(subId);
-                carrier = pinnedTelephony?.SimOperatorName;
-                if (string.IsNullOrWhiteSpace(carrier))
-                    carrier = pinnedTelephony?.NetworkOperatorName;
-            }
-            catch
-            {
-            }
-
-            if (string.IsNullOrWhiteSpace(carrier) && slotNumber - 1 >= 0 && slotNumber - 1 < operatorNames.Length)
-            {
-                carrier = operatorNames[slotNumber - 1];
-            }
-
-            if (!string.IsNullOrWhiteSpace(carrier))
-            {
-                carrierMap[subId] = carrier;
-            }
         }
 
-        // 3. Build simList for all active slots
-        var distinctSlots = slotMap.Values.Distinct().OrderBy(s => s).ToList();
-        if (distinctSlots.Count < operatorNames.Length)
-        {
-            for (var i = 1; i <= operatorNames.Length; i++)
+        var result = SimDiscovery.Discover(new SimFacts(
+            PhoneCount: phoneCount,
+            OperatorNames: operatorNames,
+            MultiSimConfig: GetSystemProperty("persist.radio.multisim.config") is "dsds" or "dsda" or "tsts",
+            HistorySubIds: historySubIds,
+            DefaultSubIds: defaultSubIds,
+            // Guessing subscriptions from SMS history and ids 1/2 can point a slot at a removed SIM's subscription, and
+            // SmsManager then quietly sends from the default SIM: the system's own slot -> subscription mapping wins.
+            ActiveSubBySlot: ActiveSubscriptionsBySlot(context, phoneCount),
+            SlotIndexOf: SlotIndexOf,
+            CarrierOf: subId =>
             {
-                if (!distinctSlots.Contains(i))
-                    distinctSlots.Add(i);
-            }
-            distinctSlots.Sort();
-        }
-
-        foreach (var slot in distinctSlots)
-        {
-            var matchingSubId = activeSubBySlot.TryGetValue(slot, out var activeSub)
-                ? activeSub
-                : slotMap.FirstOrDefault(kvp => kvp.Value == slot).Key;
-            if (matchingSubId <= 0)
-                matchingSubId = slot;
-
-            string? name = null;
-            if (carrierMap.TryGetValue(matchingSubId, out var cName) && !string.IsNullOrWhiteSpace(cName))
-                name = cName;
-            else if (slot - 1 >= 0 && slot - 1 < operatorNames.Length && !string.IsNullOrWhiteSpace(operatorNames[slot - 1]))
-                name = operatorNames[slot - 1];
-
-            if (!string.IsNullOrWhiteSpace(name))
-            {
-                simList.Add(new SimCardInfo(slot, matchingSubId, name));
-            }
-        }
-
-        if (simList.Count >= 2)
-            isDualSim = true;
+                try
+                {
+                    var pinned = telephony?.CreateForSubscriptionId(subId);
+                    var carrier = pinned?.SimOperatorName;
+                    return string.IsNullOrWhiteSpace(carrier) ? pinned?.NetworkOperatorName : carrier;
+                }
+                catch
+                {
+                    return null;
+                }
+            }));
 
         lock (SimLock)
         {
-            _cachedIsDualSim = isDualSim;
-            _cachedSimList = simList;
-            _cachedSimSlotMap = slotMap;
-            _cachedSimCarrierMap = carrierMap;
+            _cachedIsDualSim = result.IsDualSim;
+            _cachedSimList = result.Sims;
+            _cachedSimSlotMap = result.SlotBySub;
+            _cachedSimCarrierMap = result.CarrierBySub;
         }
     }
 

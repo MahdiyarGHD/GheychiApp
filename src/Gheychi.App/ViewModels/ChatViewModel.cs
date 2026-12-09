@@ -449,7 +449,7 @@ public sealed class ChatViewModel : INotifyPropertyChanged
 
             var timeStr = _dateFormatter.FormatMessageTime(msg.Timestamp, culture);
             var slot = ResolveSlot(msg.SubId, slotMap);
-            var carrier = ResolveCarrier(msg.SubId, slot, carrierMap);
+            var carrier = ResolveCarrier(msg.SubId, carrierMap);
 
             // A code is only offered while it is fresh, on a message that came in.
             var links = TextLinker.Find(msg.Body);
@@ -647,7 +647,7 @@ public sealed class ChatViewModel : INotifyPropertyChanged
                 msg.IsDualSim = isDual;
                 var slot = ResolveSlot(msg.SubId, slotMap);
                 msg.SimSlot = slot;
-                var carrier = ResolveCarrier(msg.SubId, slot, carrierMap);
+                var carrier = ResolveCarrier(msg.SubId, carrierMap);
                 if (!string.IsNullOrWhiteSpace(carrier))
                     msg.CarrierName = carrier;
             }
@@ -659,8 +659,9 @@ public sealed class ChatViewModel : INotifyPropertyChanged
 
     private static int ResolveSlot(int subId, IReadOnlyDictionary<int, int>? map)
     {
+        // No sub id recorded: the message could have come through either SIM.
         if (subId <= 0)
-            return 1;
+            return 0;
         if (map != null && map.TryGetValue(subId, out var slot))
             return slot;
         // Not a SIM in the phone now (removed, or a vendor's own id): there is no slot to name.
@@ -669,14 +670,13 @@ public sealed class ChatViewModel : INotifyPropertyChanged
         return subId > 1 ? 2 : 1;
     }
 
-    private static string? ResolveCarrier(int subId, int slot, IReadOnlyDictionary<int, string>? carrierMap)
+    private static string? ResolveCarrier(int subId, IReadOnlyDictionary<int, string>? carrierMap)
     {
         if (carrierMap == null || carrierMap.Count == 0)
             return null;
+        // Keyed by sub id: looking up the slot number would name whichever SIM has that id.
         if (subId > 0 && carrierMap.TryGetValue(subId, out var carrier) && !string.IsNullOrWhiteSpace(carrier))
             return carrier;
-        if (carrierMap.TryGetValue(slot, out var bySlot) && !string.IsNullOrWhiteSpace(bySlot))
-            return bySlot;
         return null;
     }
 
@@ -710,7 +710,7 @@ public sealed class ChatViewModel : INotifyPropertyChanged
                 msg.IsDualSim = isDual;
                 var slot = ResolveSlot(msg.SubId, slotMap);
                 msg.SimSlot = slot;
-                var carrier = ResolveCarrier(msg.SubId, slot, carrierMap);
+                var carrier = ResolveCarrier(msg.SubId, carrierMap);
                 if (!string.IsNullOrWhiteSpace(carrier))
                     msg.CarrierName = carrier;
             }

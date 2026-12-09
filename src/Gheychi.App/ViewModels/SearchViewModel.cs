@@ -708,7 +708,8 @@ public sealed class SearchViewModel : INotifyPropertyChanged
                         : PhoneNumberNormalizer.FormatDisplay(r.Address);
 
                 var initials = ThreadItem.GenerateInitials(displayName);
-                var slot = _simSlotMap.TryGetValue(r.SubId, out var mappedSlot) ? mappedSlot : 1;
+                // No sub id, or one in no slot (a removed SIM, or a vendor's own id), has no SIM to name, as in the chat.
+                var slot = _simSlotMap.TryGetValue(r.SubId, out var mappedSlot) ? mappedSlot : _simSlotMap.Count > 0 || r.SubId <= 0 ? 0 : 1;
 
 
                 items.Add(new SearchResultItem
@@ -720,7 +721,7 @@ public sealed class SearchViewModel : INotifyPropertyChanged
                     Initials = initials,
                     SubId = r.SubId,
                     SimSlot = slot,
-                    ShowSimBadge = _isDualSim,
+                    ShowSimBadge = _isDualSim && slot > 0,
                     Time = _dateFormatter.FormatThreadTime(r.Timestamp, now, culture),
                     IsUnread = !r.IsRead,
                     IsStarred = r.IsStarred,
