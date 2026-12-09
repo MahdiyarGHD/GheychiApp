@@ -14,6 +14,8 @@ public class ThreadProfileTests
         public void SetSnoozedUntil(long threadId, long untilMillis) => Until = untilMillis;
         public int GetPreferredSubId(long threadId) => 0;
         public void SetPreferredSubId(long threadId, int subId) { }
+        public string GetWallpaper(long threadId) => string.Empty;
+        public void SetWallpaper(long threadId, string value) { }
     }
 
     private sealed class FixedTime(DateTimeOffset now) : TimeProvider

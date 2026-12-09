@@ -14,6 +14,20 @@ namespace Gheychi.App.ViewModels;
 /// <summary>One piece of a search-result snippet: the matched text is bold and highlighted, the rest plain.</summary>
 public sealed record SnippetRun(string Text, bool IsMatch, IBrush Foreground);
 
+/// <summary>A person on Search's frequent row.</summary>
+public sealed class FrequentContactItem
+{
+    private (IBrush Background, IBrush Foreground)? _colors;
+
+    public required FrequentContact Contact { get; init; }
+    public string FirstName => Contact.Name.Split(' ', StringSplitOptions.RemoveEmptyEntries).FirstOrDefault() ?? Contact.Name;
+    public string Initials => ThreadItem.GenerateInitials(Contact.Name);
+    public string PhotoAddress => Contact.Address;
+    private (IBrush Background, IBrush Foreground) Colors => _colors ??= AvatarPalette.For(Contact.Address, Contact.Name);
+    public IBrush AvatarBgColor => Colors.Background;
+    public IBrush AvatarTextColor => Colors.Foreground;
+}
+
 public sealed class RecentSearchItem
 {
     public string Query { get; set; } = string.Empty;
@@ -394,6 +408,8 @@ public sealed class SearchViewModel : INotifyPropertyChanged
     public ObservableCollection<CategoryTabItem> CategoryTabs { get; } = [];
     public FastObservableCollection<SearchResultItem> SearchResultItems { get; } = [];
 
+    public ObservableCollection<FrequentContactItem> FrequentContacts { get; } = [];
+    public bool HasFrequentContacts => FrequentContacts.Count > 0;
     public bool HasRecentSearches => RecentSearches.Count > 0;
     public bool HasNoRecentSearches => RecentSearches.Count == 0;
     public bool HasResults => SearchResultItems.Count > 0;
@@ -429,7 +445,36 @@ public sealed class SearchViewModel : INotifyPropertyChanged
 
     private Task? _initializeTask;
 
-    public Task InitializeAsync() => _initializeTask ??= LoadSimFiltersAsync();
+    public Task InitializeAsync() => _initializeTask ??= Task.WhenAll(LoadSimFiltersAsync(), LoadFrequentContactsAsync());
+
+    private async Task LoadFrequentContactsAsync()
+    {
+        if (_smsService is null)
+            return;
+
+        try
+        {
+            var contacts = await _smsService.GetFrequentContactsAsync(FrequentContactRemovals.GetAll());
+            MainThread.BeginInvokeOnMainThread(() =>
+            {
+                FrequentContacts.Clear();
+                foreach (var contact in contacts)
+                    FrequentContacts.Add(new FrequentContactItem { Contact = contact });
+                OnPropertyChanged(nameof(HasFrequentContacts));
+            });
+        }
+        catch (Exception ex)
+        {
+            System.Diagnostics.Debug.WriteLine($"Loading frequent contacts failed: {ex}");
+        }
+    }
+
+    public void RemoveFrequent(FrequentContactItem item)
+    {
+        FrequentContactRemovals.Remove(item.Contact.Address);
+        FrequentContacts.Remove(item);
+        OnPropertyChanged(nameof(HasFrequentContacts));
+    }
 
     /// <summary>Raised when the saved queries were wiped from outside the search page.</summary>
     public static event Action? RecentSearchesCleared;
@@ -663,7 +708,8 @@ public sealed class SearchViewModel : INotifyPropertyChanged
                         : PhoneNumberNormalizer.FormatDisplay(r.Address);
 
                 var initials = ThreadItem.GenerateInitials(displayName);
-                var slot = _simSlotMap.TryGetValue(r.SubId, out var mappedSlot) ? mappedSlot : 1;
+                // No sub id, or one in no slot (a removed SIM, or a vendor's own id), has no SIM to name, as in the chat.
+                var slot = _simSlotMap.TryGetValue(r.SubId, out var mappedSlot) ? mappedSlot : _simSlotMap.Count > 0 || r.SubId <= 0 ? 0 : 1;
 
 
                 items.Add(new SearchResultItem
@@ -675,7 +721,7 @@ public sealed class SearchViewModel : INotifyPropertyChanged
                     Initials = initials,
                     SubId = r.SubId,
                     SimSlot = slot,
-                    ShowSimBadge = _isDualSim,
+                    ShowSimBadge = _isDualSim && slot > 0,
                     Time = _dateFormatter.FormatThreadTime(r.Timestamp, now, culture),
                     IsUnread = !r.IsRead,
                     IsStarred = r.IsStarred,

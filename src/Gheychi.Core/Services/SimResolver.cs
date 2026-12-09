@@ -15,7 +15,8 @@ public static class SimResolver
         int selectedSlot,
         IReadOnlyDictionary<int, int>? subToSlot = null)
     {
-        if (messageSubId > 0)
+        // A subscription the phone no longer has (a removed SIM, a vendor's own id) cannot send: use the chat's SIM.
+        if (messageSubId > 0 && (subToSlot is null || subToSlot.ContainsKey(messageSubId)))
             return messageSubId;
 
         if (selectedSubId > 0)

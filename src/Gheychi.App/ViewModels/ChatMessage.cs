@@ -316,7 +316,7 @@ public sealed class ChatMessage : INotifyPropertyChanged
         }
     }
 
-    public bool SimTagVisible => !IsOutgoing && (_isTagRevealed || (_isLastMessage && IsDualSim && !string.IsNullOrWhiteSpace(CarrierName)));
+    public bool SimTagVisible => !IsOutgoing && (SimSlot > 0 || !string.IsNullOrWhiteSpace(CarrierName)) && (_isTagRevealed || (_isLastMessage && IsDualSim && !string.IsNullOrWhiteSpace(CarrierName)));
 
     public string SimTagText => !string.IsNullOrWhiteSpace(CarrierName) ? CarrierName : $"SIM {SimSlot}";
 

@@ -176,6 +176,52 @@
                       IsVisible="{Binding IsInitialSearchMode}">
             <StackPanel Spacing="28" Margin="20,18,20,32">
 
+                <!-- Frequent contacts: the people written to most, newest sends weighing most -->
+                <StackPanel Spacing="12" IsVisible="{Binding HasFrequentContacts}">
+                    <TextBlock x:Name="FrequentHeader"
+                               FontSize="12"
+                               FontFamily="{x:Static app:AppFonts.Bold}"
+                               Foreground="{theme:ThemeBrush Light=#595C61, Dark=#8A8F98}"
+                               LetterSpacing="1.2" />
+                    <ScrollViewer HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Disabled" Margin="-20,0">
+                        <ItemsControl ItemsSource="{Binding FrequentContacts}" Margin="14,0">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <StackPanel Orientation="Horizontal" />
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="vm:FrequentContactItem">
+                                    <StackPanel Width="72"
+                                                Spacing="6"
+                                                Background="Transparent"
+                                                Tapped="OnFrequentTapped"
+                                                Holding="OnFrequentHolding">
+                                        <Border Width="54"
+                                                Height="54"
+                                                CornerRadius="27"
+                                                HorizontalAlignment="Center"
+                                                ui:AvatarPhoto.Address="{Binding PhotoAddress}"
+                                                Background="{Binding AvatarBgColor}">
+                                            <ui:AvatarText Text="{Binding Initials}"
+                                                           Foreground="{Binding AvatarTextColor}"
+                                                           FontSize="21"
+                                                           FontFamily="{x:Static app:AppFonts.Bold}"
+                                                           HorizontalAlignment="Center"
+                                                           VerticalAlignment="Center" />
+                                        </Border>
+                                        <TextBlock Text="{Binding FirstName}"
+                                                   FontSize="12"
+                                                   TextAlignment="Center"
+                                                   TextTrimming="CharacterEllipsis"
+                                                   Foreground="{theme:ThemeBrush Light=#2E3032, Dark=#E8EAED}" />
+                                    </StackPanel>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </ScrollViewer>
+                </StackPanel>
+
                 <!-- Quick filters -->
                 <StackPanel Spacing="12">
                     <TextBlock x:Name="FiltersHeader"
