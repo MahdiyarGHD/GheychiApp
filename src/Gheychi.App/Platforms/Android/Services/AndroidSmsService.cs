@@ -225,8 +225,9 @@ public sealed class AndroidSmsService : ISmsService
         }, cancellationToken);
 
     /// <summary>
-    /// The conversations holding a message that failed to send, by the same rule as the chat's bubbles. Not the threads
-    /// table's "error" column: on a Samsung A30s it was set where the chat showed no failure, and the preview turned red.
+    /// The conversations whose newest message failed to send, by the same rule as the chat's bubbles. An older failure
+    /// followed by a reply or a later send no longer marks the conversation. Not the threads table's "error" column: on
+    /// a Samsung A30s it was set where the chat showed no failure, and the preview turned red.
     /// </summary>
     private static HashSet<long> ReadFailedThreads(Context context, CancellationToken cancellationToken)
     {
@@ -236,21 +237,47 @@ public sealed class AndroidSmsService : ISmsService
 
         try
         {
-            using var cursor = context.ContentResolver?.Query(
+            var candidates = new HashSet<long>();
+            using (var cursor = context.ContentResolver?.Query(
                 smsUri,
                 [Telephony.Sms.InterfaceConsts.ThreadId],
                 $"{Telephony.Sms.InterfaceConsts.Type} = {SmsStatusHelper.TypeFailed} OR " +
                 $"({Telephony.Sms.InterfaceConsts.Status} = {SmsStatusHelper.StatusFailed} AND {Telephony.Sms.InterfaceConsts.Type} IN " +
                 $"({SmsStatusHelper.TypeSent}, {SmsStatusHelper.TypeOutbox}, {SmsStatusHelper.TypeQueued}))",
                 null,
-                null);
-            if (cursor == null)
+                null))
+            {
+                if (cursor == null)
+                    return threads;
+                while (cursor.MoveToNext())
+                {
+                    cancellationToken.ThrowIfCancellationRequested();
+                    candidates.Add(cursor.GetLong(0));
+                }
+            }
+
+            if (candidates.Count == 0)
                 return threads;
 
-            while (cursor.MoveToNext())
+            // Only the threads holding a failure are walked, newest first, and each is judged by its first row.
+            using var newest = context.ContentResolver?.Query(
+                smsUri,
+                [Telephony.Sms.InterfaceConsts.ThreadId, Telephony.Sms.InterfaceConsts.Type, Telephony.Sms.InterfaceConsts.Status],
+                $"{Telephony.Sms.InterfaceConsts.ThreadId} IN ({string.Join(",", candidates)}) AND " +
+                $"{Telephony.Sms.InterfaceConsts.Type} <> {SmsStatusHelper.TypeDraft}",
+                null,
+                NewestFirst);
+            if (newest == null)
+                return threads;
+
+            var seen = new HashSet<long>();
+            while (seen.Count < candidates.Count && newest.MoveToNext())
             {
                 cancellationToken.ThrowIfCancellationRequested();
-                threads.Add(cursor.GetLong(0));
+                var threadId = newest.GetLong(0);
+                var status = newest.IsNull(2) ? SmsStatusHelper.StatusNone : newest.GetInt(2);
+                if (seen.Add(threadId) && SmsStatusHelper.HasFailed(newest.GetInt(1), status))
+                    threads.Add(threadId);
             }
         }
         catch (System.OperationCanceledException)
@@ -412,8 +439,6 @@ public sealed class AndroidSmsService : ISmsService
                     builder.TotalCount++;
                     if (read == 0 && type == (int)SmsMessageType.Inbox)
                         builder.UnreadCount++;
-                    if (SmsStatusHelper.HasFailed(type, status))
-                        builder.HasFailed = true;
                 }
             }
         }
