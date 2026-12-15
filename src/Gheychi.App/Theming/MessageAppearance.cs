@@ -25,7 +25,8 @@ public static class MessageAppearance
     public static TextWrapping PreviewWrapping => OneUi ? TextWrapping.Wrap : TextWrapping.NoWrap;
     public static Thickness ListMargin => OneUi ? new(12, 0, 12, 0) : default;
     public static CornerRadius ListRadius => OneUi ? default : new(28, 28, 0, 0);
-    public static IBrush Canvas => OneUi ? Palette.Pick("#F4F4F4", "#080808") : Palette.Pick("#F1F3F4", "#121212");
+    public static string CanvasHex => OneUi ? (ThemeState.IsDark ? "#080808" : "#F4F4F4") : (ThemeState.IsDark ? "#121212" : "#F1F3F4");
+    public static IBrush Canvas => Palette.Brush(CanvasHex);
     public static IBrush Surface => OneUi ? Palette.Pick("#FFFFFF", "#1C1C1E") : Palette.Pick("#FFFFFF", "#1E1F22");
     public static IBrush ListBackground => OneUi ? Palette.Transparent : Surface;
     public static IBrush Separator => Palette.Pick("#E2E2E5", "#38383A");

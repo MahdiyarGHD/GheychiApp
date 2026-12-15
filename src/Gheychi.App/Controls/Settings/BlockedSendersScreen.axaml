@@ -15,7 +15,7 @@
         <Border Grid.Row="2"
                 CornerRadius="28,28,0,0"
                 ClipToBounds="True"
-                Background="{theme:ThemeBrush Light=#FFFFFF, Dark=#1E1F22}">
+                Background="{x:Static theme:MessageAppearance.Surface}">
         <ScrollViewer Margin="0,8,0,0" VerticalScrollBarVisibility="Hidden">
             <ItemsControl x:Name="BlockedList">
                 <ItemsControl.ItemsPanel>
@@ -32,10 +32,10 @@
                                     <ui:Icon IsVisible="{Binding HasNoInitials}" Data="{StaticResource Icon.Person}"
                                              Width="23" Height="23" CenterGeometry="True"
                                              HorizontalAlignment="Center" VerticalAlignment="Center"
-                                             Foreground="{theme:ThemeBrush Light=#FFFFFF, Dark=#1E1F22}" />
+                                             Foreground="{x:Static theme:MessageAppearance.Surface}" />
                                     <ui:AvatarText Text="{Binding Initials}" FontSize="19"
                                                    FontFamily="{x:Static app:AppFonts.Bold}"
-                                                   Foreground="{theme:ThemeBrush Light=#FFFFFF, Dark=#1E1F22}" />
+                                                   Foreground="{x:Static theme:MessageAppearance.Surface}" />
                                 </Panel>
                             </Border>
                             <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">

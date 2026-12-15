@@ -31,7 +31,7 @@
     <Grid x:Name="Root"
           RowDefinitions="Auto,*"
           Focusable="True"
-          Background="{theme:ThemeBrush Light=#F1F3F4, Dark=#121212}">
+          Background="{x:Static theme:MessageAppearance.Canvas}">
 
         <!-- Top header bar -->
         <Border Grid.Row="0"
@@ -167,7 +167,7 @@
         <Border Grid.Row="1"
                 CornerRadius="28,28,0,0"
                 ClipToBounds="True"
-                Background="{theme:ThemeBrush Light=#FFFFFF, Dark=#1E1F22}">
+                Background="{x:Static theme:MessageAppearance.Surface}">
         <Panel>
 
         <!-- 1. Initial state: quick filters and recent searches -->
@@ -352,7 +352,7 @@
                     Padding="16,12,16,9"
                     BorderThickness="0,0,0,1"
                     BorderBrush="{theme:ThemeBrush Light=#EEF0F2, Dark=#2A2C30}"
-                    Background="{theme:ThemeBrush Light=#FFFFFF, Dark=#1E1F22}">
+                    Background="{x:Static theme:MessageAppearance.Surface}">
                 <Grid ColumnDefinitions="*,Auto" VerticalAlignment="Center">
 
                     <ScrollViewer Grid.Column="0"
@@ -605,7 +605,7 @@
                     Padding="16,10,16,9"
                     BorderThickness="0,0,0,1"
                     BorderBrush="{theme:ThemeBrush Light=#EEF0F2, Dark=#2A2C30}"
-                    Background="{theme:ThemeBrush Light=#FFFFFF, Dark=#1E1F22}">
+                    Background="{x:Static theme:MessageAppearance.Surface}">
                 <TextBlock Text="{Binding FoundCountText}"
                            FontSize="12"
                            Foreground="{theme:ThemeBrush Light=#74787D, Dark=#8A8F98}"
@@ -714,7 +714,7 @@
              The rows are created the first time they are needed (SearchView.EnsureSkeletonRows). -->
         <Grid x:Name="SkeletonOverlay"
               IsVisible="{Binding ShowSkeleton}"
-              Background="{theme:ThemeBrush Light=#FFFFFF, Dark=#1E1F22}">
+              Background="{x:Static theme:MessageAppearance.Surface}">
             <Panel x:Name="SkeletonRowsHost" VerticalAlignment="Top">
 
                 <!-- Chat results: avatar + two lines -->

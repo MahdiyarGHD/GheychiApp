@@ -197,98 +197,98 @@
                     <ItemsControl.ItemTemplate>
                         <DataTemplate x:DataType="vm:ThreadItem">
                             <Border Margin="{Binding SectionMargin}" CornerRadius="{Binding SectionRadius}" Background="{Binding SectionFill}" ClipToBounds="True">
-                            <Grid Height="{x:Static theme:MessageAppearance.RowHeight}"
-                                  ColumnDefinitions="Auto,*,Auto"
-                                  ColumnSpacing="{x:Static theme:MessageAppearance.ColumnSpacing}"
-                                  Background="{Binding RowBackgroundColor}">
-                                <Border Grid.Column="0"
-                                        Width="{x:Static theme:MessageAppearance.AvatarSize}"
-                                        Height="{x:Static theme:MessageAppearance.AvatarSize}"
-                                        Margin="{x:Static theme:MessageAppearance.AvatarMargin}"
-                                        CornerRadius="25"
-                                        VerticalAlignment="Center"
-                                        IsHitTestVisible="False"
-                                        ui:AvatarPhoto.Address="{Binding PhotoAddress}"
-                                        ui:AvatarPhoto.Hidden="{Binding IsSelected}"
-                                        Background="{Binding AvatarBgColor}">
-                                    <Panel>
-                                        <ui:Icon IsVisible="{Binding ShowIcon}"
-                                                 Data="{Binding IconFile, Converter={x:Static ui:IconFileConverter.Instance}}"
-                                                 Width="27"
-                                                 Height="27"
-                                                 CenterGeometry="True"
-                                                 Foreground="{Binding AvatarTextColor}"
-                                                 HorizontalAlignment="Center"
-                                                 VerticalAlignment="Center" />
-                                        <ui:AvatarText Text="{Binding Initials}"
-                                                       IsVisible="{Binding ShowInitials}"
-                                                       Foreground="{Binding AvatarTextColor}"
-                                                       FontSize="21"
-                                                       FontFamily="{x:Static app:AppFonts.Bold}" />
-                                        <ui:Icon IsVisible="{Binding IsSelected}"
-                                                 Data="{StaticResource Icon.Check}"
-                                                 Width="25"
-                                                 Height="25"
-                                                 CenterGeometry="True"
-                                                 Foreground="{Binding SelectionCheckColor}"
-                                                 HorizontalAlignment="Center"
-                                                 VerticalAlignment="Center" />
-                                    </Panel>
-                                </Border>
+                                <Grid Height="{x:Static theme:MessageAppearance.RowHeight}"
+                                      ColumnDefinitions="Auto,*,Auto"
+                                      ColumnSpacing="{x:Static theme:MessageAppearance.ColumnSpacing}"
+                                      Background="{Binding RowBackgroundColor}">
+                                    <Border Grid.Column="0"
+                                            Width="{x:Static theme:MessageAppearance.AvatarSize}"
+                                            Height="{x:Static theme:MessageAppearance.AvatarSize}"
+                                            Margin="{x:Static theme:MessageAppearance.AvatarMargin}"
+                                            CornerRadius="25"
+                                            VerticalAlignment="Center"
+                                            IsHitTestVisible="False"
+                                            ui:AvatarPhoto.Address="{Binding PhotoAddress}"
+                                            ui:AvatarPhoto.Hidden="{Binding IsSelected}"
+                                            Background="{Binding AvatarBgColor}">
+                                        <Panel>
+                                            <ui:Icon IsVisible="{Binding ShowIcon}"
+                                                     Data="{Binding IconFile, Converter={x:Static ui:IconFileConverter.Instance}}"
+                                                     Width="27"
+                                                     Height="27"
+                                                     CenterGeometry="True"
+                                                     Foreground="{Binding AvatarTextColor}"
+                                                     HorizontalAlignment="Center"
+                                                     VerticalAlignment="Center" />
+                                            <ui:AvatarText Text="{Binding Initials}"
+                                                           IsVisible="{Binding ShowInitials}"
+                                                           Foreground="{Binding AvatarTextColor}"
+                                                           FontSize="21"
+                                                           FontFamily="{x:Static app:AppFonts.Bold}" />
+                                            <ui:Icon IsVisible="{Binding IsSelected}"
+                                                     Data="{StaticResource Icon.Check}"
+                                                     Width="25"
+                                                     Height="25"
+                                                     CenterGeometry="True"
+                                                     Foreground="{Binding SelectionCheckColor}"
+                                                     HorizontalAlignment="Center"
+                                                     VerticalAlignment="Center" />
+                                        </Panel>
+                                    </Border>
 
-                                <StackPanel Grid.Column="1" Spacing="{x:Static theme:MessageAppearance.RowTextSpacing}" VerticalAlignment="Center" IsHitTestVisible="False">
-                                    <TextBlock Text="{Binding Name}"
-                                               ui:TextDirection.KeepSide="True"
-                                               Foreground="{Binding NameColor}"
-                                               FontSize="{x:Static theme:MessageAppearance.NameSize}"
-                                               FontFamily="{Binding NameFont}"
-                                               TextTrimming="CharacterEllipsis"
-                                               MaxLines="1" />
-                                    <TextBlock Text="{Binding Preview}"
-                                               ui:TextDirection.KeepSide="True"
-                                               Foreground="{Binding PreviewColor}"
-                                               FontFamily="{Binding PreviewFont}"
-                                               FontSize="{x:Static theme:MessageAppearance.PreviewSize}"
-                                               TextWrapping="{x:Static theme:MessageAppearance.PreviewWrapping}"
-                                               TextTrimming="CharacterEllipsis"
-                                               MaxLines="{x:Static theme:MessageAppearance.PreviewLines}" />
-                                </StackPanel>
-
-                                <StackPanel Grid.Column="2" Spacing="6" Margin="{x:Static theme:MessageAppearance.TimeMargin}" VerticalAlignment="Center" HorizontalAlignment="Right" IsHitTestVisible="False">
-                                    <TextBlock Text="{Binding Time}"
-                                               FontSize="{x:Static theme:MessageAppearance.MetaSize}"
-                                               FontFamily="{Binding PreviewFont}"
-                                               Foreground="{Binding TimeColor}"
-                                               HorizontalAlignment="Right" />
-                                    <StackPanel IsVisible="{Binding ShowBadgeRow}" Orientation="Horizontal" Spacing="6" HorizontalAlignment="Right">
-                                        <ui:Icon IsVisible="{Binding IsMuted}"
-                                                 Data="{StaticResource Icon.NotificationsOff}"
-                                                 Width="15"
-                                                 Height="15"
-                                                 Foreground="{Binding TimeColor}"
-                                                 VerticalAlignment="Center" />
-                                        <ui:Icon IsVisible="{Binding IsPinned}"
-                                                 Data="{StaticResource Icon.Pin}"
-                                                 Width="15"
-                                                 Height="15"
-                                                 Foreground="{Binding TimeColor}"
-                                                 VerticalAlignment="Center" />
-                                        <Border IsVisible="{Binding IsUnread}"
-                                                Padding="8,2"
-                                                CornerRadius="11"
-                                                Background="{StaticResource PrimaryBrush}">
-                                            <TextBlock Text="{Binding CountText}"
-                                                       FontSize="{x:Static theme:MessageAppearance.MetaSize}"
-                                                       FontFamily="{x:Static app:AppFonts.Bold}"
-                                                       Foreground="White"
-                                                       HorizontalAlignment="Center"
-                                                       VerticalAlignment="Center" />
-                                        </Border>
+                                    <StackPanel Grid.Column="1" Spacing="{x:Static theme:MessageAppearance.RowTextSpacing}" VerticalAlignment="Center" IsHitTestVisible="False">
+                                        <TextBlock Text="{Binding Name}"
+                                                   ui:TextDirection.KeepSide="True"
+                                                   Foreground="{Binding NameColor}"
+                                                   FontSize="{x:Static theme:MessageAppearance.NameSize}"
+                                                   FontFamily="{Binding NameFont}"
+                                                   TextTrimming="CharacterEllipsis"
+                                                   MaxLines="1" />
+                                        <TextBlock Text="{Binding Preview}"
+                                                   ui:TextDirection.KeepSide="True"
+                                                   Foreground="{Binding PreviewColor}"
+                                                   FontFamily="{Binding PreviewFont}"
+                                                   FontSize="{x:Static theme:MessageAppearance.PreviewSize}"
+                                                   TextWrapping="{x:Static theme:MessageAppearance.PreviewWrapping}"
+                                                   TextTrimming="CharacterEllipsis"
+                                                   MaxLines="{x:Static theme:MessageAppearance.PreviewLines}" />
                                     </StackPanel>
-                                </StackPanel>
-                                <Border Grid.Column="1" Grid.ColumnSpan="2" Height="1" Margin="0,0,16,0" VerticalAlignment="Bottom"
-                                        Background="{x:Static theme:MessageAppearance.Separator}" IsVisible="{Binding ShowSeparator}" IsHitTestVisible="False" />
-                            </Grid>
+
+                                    <StackPanel Grid.Column="2" Spacing="6" Margin="{x:Static theme:MessageAppearance.TimeMargin}" VerticalAlignment="Center" HorizontalAlignment="Right" IsHitTestVisible="False">
+                                        <TextBlock Text="{Binding Time}"
+                                                   FontSize="{x:Static theme:MessageAppearance.MetaSize}"
+                                                   FontFamily="{Binding PreviewFont}"
+                                                   Foreground="{Binding TimeColor}"
+                                                   HorizontalAlignment="Right" />
+                                        <StackPanel IsVisible="{Binding ShowBadgeRow}" Orientation="Horizontal" Spacing="6" HorizontalAlignment="Right">
+                                            <ui:Icon IsVisible="{Binding IsMuted}"
+                                                     Data="{StaticResource Icon.NotificationsOff}"
+                                                     Width="15"
+                                                     Height="15"
+                                                     Foreground="{Binding TimeColor}"
+                                                     VerticalAlignment="Center" />
+                                            <ui:Icon IsVisible="{Binding IsPinned}"
+                                                     Data="{StaticResource Icon.Pin}"
+                                                     Width="15"
+                                                     Height="15"
+                                                     Foreground="{Binding TimeColor}"
+                                                     VerticalAlignment="Center" />
+                                            <Border IsVisible="{Binding IsUnread}"
+                                                    Padding="8,2"
+                                                    CornerRadius="11"
+                                                    Background="{StaticResource PrimaryBrush}">
+                                                <TextBlock Text="{Binding CountText}"
+                                                           FontSize="{x:Static theme:MessageAppearance.MetaSize}"
+                                                           FontFamily="{x:Static app:AppFonts.Bold}"
+                                                           Foreground="White"
+                                                           HorizontalAlignment="Center"
+                                                           VerticalAlignment="Center" />
+                                            </Border>
+                                        </StackPanel>
+                                    </StackPanel>
+                                    <Border Grid.Column="1" Grid.ColumnSpan="2" Height="1" Margin="0,0,16,0" VerticalAlignment="Bottom"
+                                            Background="{x:Static theme:MessageAppearance.Separator}" IsVisible="{Binding ShowSeparator}" IsHitTestVisible="False" />
+                                </Grid>
                             </Border>
                         </DataTemplate>
                     </ItemsControl.ItemTemplate>

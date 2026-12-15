@@ -7,7 +7,7 @@
              x:Class="Gheychi.App.Controls.DefaultAppPrompt">
 
     <!-- Not the default SMS app: Android keeps the inbox from working properly, so it is not shown. Built only then. -->
-    <Panel Background="{theme:ThemeBrush Light=#F1F3F4, Dark=#121212}">
+    <Panel Background="{x:Static theme:MessageAppearance.Canvas}">
         <StackPanel Margin="32,0" Spacing="10" VerticalAlignment="Center">
             <Border Width="64"
                     Height="64"

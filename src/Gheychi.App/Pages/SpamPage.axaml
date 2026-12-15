@@ -82,7 +82,7 @@
                 Grid.RowSpan="2"
                 CornerRadius="28,28,0,0"
                 ClipToBounds="True"
-                Background="{theme:ThemeBrush Light=#FFFFFF, Dark=#1E1F22}">
+                Background="{x:Static theme:MessageAppearance.Surface}">
         <Grid RowDefinitions="Auto,*">
             <Grid Grid.Row="0" Margin="22,20,10,6" ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto,Auto">
                 <TextBlock Grid.Row="0"
