@@ -31,6 +31,13 @@ public static class AppPreferences
     public const string LanguageEnglish = "en";
     public const string LanguagePersian = "fa";
 
+    /// <summary>Independent of light/dark mode. Existing installations keep the original layout.</summary>
+    public static bool UseOneUi
+    {
+        get => Committed.GetBoolean("one_ui_style_v1", false);
+        set => Committed.Edit()!.PutBoolean("one_ui_style_v1", value)!.Commit();
+    }
+
     public const string IconGheychi = "gheychi";
     public const string IconStock = "stock";
     public const string IconBubble = "bubble";

@@ -9,12 +9,12 @@
              x:DataType="vm:MessagesViewModel">
 
     <Panel>
-        <Grid x:Name="InboxLayer" RowDefinitions="Auto,*">
+        <Grid Background="{x:Static theme:MessageAppearance.Canvas}" x:Name="InboxLayer" RowDefinitions="Auto,*">
 
             <!-- Header: the normal one (as the Spam tab's) or the one shown while threads are selected -->
             <StackPanel Grid.Row="0">
-                <Panel Height="62">
-                    <Grid IsVisible="{Binding IsNotSelectionMode}" Margin="22,10,10,12" ColumnDefinitions="*,Auto,Auto,Auto">
+                <Panel Height="{x:Static theme:MessageAppearance.HeaderHeight}">
+                    <Grid IsVisible="{Binding IsNotSelectionMode}" Margin="{x:Static theme:MessageAppearance.HeaderMargin}" ColumnSpacing="{x:Static theme:MessageAppearance.HeaderSpacing}" ColumnDefinitions="*,Auto,Auto,Auto">
                         <TextBlock Grid.Column="0"
                                    Text="Gheychi"
                                    ui:TextDirection.KeepSide="True"
@@ -26,8 +26,8 @@
                                    Foreground="{theme:ThemeBrush Light=#000000, Dark=#FFFFFF}"
                                    VerticalAlignment="Center" />
                         <Border Grid.Column="1"
-                                Width="40"
-                                Height="40"
+                                Width="{x:Static theme:MessageAppearance.HeaderTarget}"
+                                Height="{x:Static theme:MessageAppearance.HeaderTarget}"
                                 CornerRadius="20"
                                 Background="Transparent"
                                 VerticalAlignment="Center"
@@ -46,8 +46,8 @@
                             </Panel>
                         </Border>
                         <Border Grid.Column="2"
-                                Width="40"
-                                Height="40"
+                                Width="{x:Static theme:MessageAppearance.HeaderTarget}"
+                                Height="{x:Static theme:MessageAppearance.HeaderTarget}"
                                 CornerRadius="20"
                                 Background="Transparent"
                                 VerticalAlignment="Center"
@@ -67,12 +67,13 @@
                         </Border>
                         <Border Grid.Column="3"
                                 x:Name="SearchButton"
-                                Width="40"
-                                Height="40"
+                                Width="{x:Static theme:MessageAppearance.HeaderTarget}"
+                                Height="{x:Static theme:MessageAppearance.HeaderTarget}"
                                 CornerRadius="20"
                                 Background="Transparent"
                                 VerticalAlignment="Center"
-                                Tapped="OnSearchBarTapped">
+                                Tapped="OnSearchBarTapped"
+                                AutomationProperties.Name="{loc:Translate Search}">
                             <ui:Icon Data="{StaticResource Icon.Search}" Width="20" Height="20" Foreground="{theme:ThemeBrush Light=#2E3032, Dark=#E8EAED}" HorizontalAlignment="Center" VerticalAlignment="Center" />
                         </Border>
                     </Grid>
@@ -107,6 +108,11 @@
                     </Border>
                 </Grid>
                 </Panel>
+                    <Border IsVisible="{Binding HasUnreadBadge}" Margin="24,0,24,16" Padding="12,6" CornerRadius="16"
+                            Background="{theme:AccentBrush Role=Wash}" HorizontalAlignment="Left">
+                        <TextBlock Text="{Binding UnreadBadgeText}" FontSize="12" FontFamily="{x:Static app:AppFonts.Bold}"
+                                   Foreground="{theme:AccentBrush Role=Text}" ui:TextDirection.KeepSide="True" />
+                    </Border>
                     <!-- The folder tabs: nothing here until the user makes a folder -->
                     <ui:DragScroll x:Name="FolderScroll"
                                    IsVisible="{Binding FolderBar.IsVisible}"
@@ -146,7 +152,7 @@
                                                     Background="{Binding BadgeFill}"
                                                     VerticalAlignment="Center">
                                                 <TextBlock Text="{Binding UnreadText}"
-                                                           FontSize="11.5"
+                                                           FontSize="{x:Static theme:MessageAppearance.MetaSize}"
                                                            FontFamily="{x:Static app:AppFonts.Bold}"
                                                            Foreground="White"
                                                            HorizontalAlignment="Center"
@@ -161,9 +167,9 @@
             </StackPanel>
 
             <Panel Grid.Row="1">
-                <Border CornerRadius="28,28,0,0"
+                <Border CornerRadius="{x:Static theme:MessageAppearance.ListRadius}" Margin="{x:Static theme:MessageAppearance.ListMargin}"
                         ClipToBounds="True"
-                        Background="{theme:ThemeBrush Light=#FFFFFF, Dark=#1E1F22}">
+                        Background="{x:Static theme:MessageAppearance.ListBackground}">
                 <Panel x:Name="ThreadsHost">
                 <ItemsControl x:Name="ThreadsList"
                               ItemsSource="{Binding Threads}"
@@ -190,14 +196,15 @@
                     </ItemsControl.ItemsPanel>
                     <ItemsControl.ItemTemplate>
                         <DataTemplate x:DataType="vm:ThreadItem">
-                            <Grid Height="76"
+                            <Border Margin="{Binding SectionMargin}" CornerRadius="{Binding SectionRadius}" Background="{Binding SectionFill}" ClipToBounds="True">
+                            <Grid Height="{x:Static theme:MessageAppearance.RowHeight}"
                                   ColumnDefinitions="Auto,*,Auto"
-                                  ColumnSpacing="15"
+                                  ColumnSpacing="{x:Static theme:MessageAppearance.ColumnSpacing}"
                                   Background="{Binding RowBackgroundColor}">
                                 <Border Grid.Column="0"
-                                        Width="50"
-                                        Height="50"
-                                        Margin="15,0,0,0"
+                                        Width="{x:Static theme:MessageAppearance.AvatarSize}"
+                                        Height="{x:Static theme:MessageAppearance.AvatarSize}"
+                                        Margin="{x:Static theme:MessageAppearance.AvatarMargin}"
                                         CornerRadius="25"
                                         VerticalAlignment="Center"
                                         IsHitTestVisible="False"
@@ -229,11 +236,11 @@
                                     </Panel>
                                 </Border>
 
-                                <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center" IsHitTestVisible="False">
+                                <StackPanel Grid.Column="1" Spacing="{x:Static theme:MessageAppearance.RowTextSpacing}" VerticalAlignment="Center" IsHitTestVisible="False">
                                     <TextBlock Text="{Binding Name}"
                                                ui:TextDirection.KeepSide="True"
                                                Foreground="{Binding NameColor}"
-                                               FontSize="15"
+                                               FontSize="{x:Static theme:MessageAppearance.NameSize}"
                                                FontFamily="{Binding NameFont}"
                                                TextTrimming="CharacterEllipsis"
                                                MaxLines="1" />
@@ -241,14 +248,15 @@
                                                ui:TextDirection.KeepSide="True"
                                                Foreground="{Binding PreviewColor}"
                                                FontFamily="{Binding PreviewFont}"
-                                               FontSize="13.5"
+                                               FontSize="{x:Static theme:MessageAppearance.PreviewSize}"
+                                               TextWrapping="{x:Static theme:MessageAppearance.PreviewWrapping}"
                                                TextTrimming="CharacterEllipsis"
-                                               MaxLines="1" />
+                                               MaxLines="{x:Static theme:MessageAppearance.PreviewLines}" />
                                 </StackPanel>
 
-                                <StackPanel Grid.Column="2" Spacing="6" Margin="0,0,17,0" VerticalAlignment="Center" HorizontalAlignment="Right" IsHitTestVisible="False">
+                                <StackPanel Grid.Column="2" Spacing="6" Margin="{x:Static theme:MessageAppearance.TimeMargin}" VerticalAlignment="Center" HorizontalAlignment="Right" IsHitTestVisible="False">
                                     <TextBlock Text="{Binding Time}"
-                                               FontSize="11.5"
+                                               FontSize="{x:Static theme:MessageAppearance.MetaSize}"
                                                FontFamily="{Binding PreviewFont}"
                                                Foreground="{Binding TimeColor}"
                                                HorizontalAlignment="Right" />
@@ -270,7 +278,7 @@
                                                 CornerRadius="11"
                                                 Background="{StaticResource PrimaryBrush}">
                                             <TextBlock Text="{Binding CountText}"
-                                                       FontSize="11.5"
+                                                       FontSize="{x:Static theme:MessageAppearance.MetaSize}"
                                                        FontFamily="{x:Static app:AppFonts.Bold}"
                                                        Foreground="White"
                                                        HorizontalAlignment="Center"
@@ -278,7 +286,10 @@
                                         </Border>
                                     </StackPanel>
                                 </StackPanel>
+                                <Border Grid.Column="1" Grid.ColumnSpan="2" Height="1" Margin="0,0,16,0" VerticalAlignment="Bottom"
+                                        Background="{x:Static theme:MessageAppearance.Separator}" IsVisible="{Binding ShowSeparator}" IsHitTestVisible="False" />
                             </Grid>
+                            </Border>
                         </DataTemplate>
                     </ItemsControl.ItemTemplate>
                 </ItemsControl>
@@ -302,7 +313,8 @@
                         HorizontalAlignment="Right"
                         VerticalAlignment="Bottom"
                         IsVisible="{Binding IsNotSelectionMode}"
-                        Tapped="OnComposeTapped">
+                        Tapped="OnComposeTapped"
+                        AutomationProperties.Name="{loc:Translate Compose_Title}">
                     <ui:Icon Data="{StaticResource Icon.Compose}" Width="24" Height="24" Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center" />
                 </Border>
 

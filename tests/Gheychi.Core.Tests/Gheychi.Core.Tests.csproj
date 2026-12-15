@@ -20,6 +20,10 @@
     </ItemGroup>
 
     <ItemGroup>
+        <Compile Include="../../src/Gheychi.App/Theming/InboxSections.cs" Link="Presentation/InboxSections.cs" />
+    </ItemGroup>
+
+    <ItemGroup>
         <ProjectReference Include="..\..\src\Gheychi.Core\Gheychi.Core.csproj" />
     </ItemGroup>
 

@@ -59,7 +59,7 @@
                         <Border Tag="reaction"
                                 IsVisible="{Binding HasReaction}"
                                 BorderThickness="1"
-                                BorderBrush="{theme:ThemeBrush Light=#F1F3F4, Dark=#121212}"
+                                BorderBrush="{x:Static theme:MessageAppearance.Canvas}"
                                 CornerRadius="12"
                                 Background="{theme:ThemeBrush Light=#FFFFFF, Dark=#323840}"
                                 Padding="6,2"
@@ -142,7 +142,7 @@
                         <Border Tag="reaction"
                                 IsVisible="{Binding HasReaction}"
                                 BorderThickness="1"
-                                BorderBrush="{theme:ThemeBrush Light=#F1F3F4, Dark=#121212}"
+                                BorderBrush="{x:Static theme:MessageAppearance.Canvas}"
                                 CornerRadius="12"
                                 Background="{theme:ThemeBrush Light=#FFFFFF, Dark=#323840}"
                                 Padding="6,2"
@@ -283,7 +283,7 @@
                         <Border Tag="reaction"
                                 IsVisible="{Binding HasReaction}"
                                 BorderThickness="1"
-                                BorderBrush="{theme:ThemeBrush Light=#F1F3F4, Dark=#121212}"
+                                BorderBrush="{x:Static theme:MessageAppearance.Canvas}"
                                 CornerRadius="12"
                                 Background="{theme:ThemeBrush Light=#FFFFFF, Dark=#323840}"
                                 Padding="6,2"
@@ -390,7 +390,7 @@
                         <Border Tag="reaction"
                                 IsVisible="{Binding HasReaction}"
                                 BorderThickness="1"
-                                BorderBrush="{theme:ThemeBrush Light=#F1F3F4, Dark=#121212}"
+                                BorderBrush="{x:Static theme:MessageAppearance.Canvas}"
                                 CornerRadius="12"
                                 Background="{theme:ThemeBrush Light=#FFFFFF, Dark=#323840}"
                                 Padding="6,2"
@@ -464,7 +464,7 @@
                         <Border Tag="reaction"
                                 IsVisible="{Binding HasReaction}"
                                 BorderThickness="1"
-                                BorderBrush="{theme:ThemeBrush Light=#F1F3F4, Dark=#121212}"
+                                BorderBrush="{x:Static theme:MessageAppearance.Canvas}"
                                 CornerRadius="12"
                                 Background="{theme:ThemeBrush Light=#FFFFFF, Dark=#323840}"
                                 Padding="6,2"
@@ -544,7 +544,7 @@
                         <Border Tag="reaction"
                                 IsVisible="{Binding HasReaction}"
                                 BorderThickness="1"
-                                BorderBrush="{theme:ThemeBrush Light=#F1F3F4, Dark=#121212}"
+                                BorderBrush="{x:Static theme:MessageAppearance.Canvas}"
                                 CornerRadius="12"
                                 Background="{theme:ThemeBrush Light=#FFFFFF, Dark=#323840}"
                                 Padding="6,2"
@@ -654,7 +654,7 @@
         <Grid x:Name="PageContent"
               Focusable="True"
               RowDefinitions="Auto,*,Auto"
-              Background="{theme:ThemeBrush Light=#F1F3F4, Dark=#121212}">
+              Background="{x:Static theme:MessageAppearance.Canvas}">
 
             <!-- Row 0: Dual Header (Normal vs Selection Contextual Header) -->
             <Grid Grid.Row="0">
@@ -750,7 +750,7 @@
                 <!-- Selection Contextual Header -->
                 <Border IsVisible="{Binding IsSelectionMode}"
                         Padding="12,10"
-                        Background="{theme:ThemeBrush Light=#F1F3F4, Dark=#121212}">
+                        Background="{x:Static theme:MessageAppearance.Canvas}">
                     <Grid ColumnDefinitions="Auto,*,Auto,Auto,Auto,Auto"
                           ColumnSpacing="14">
                         <Panel Grid.Column="0"
@@ -825,7 +825,7 @@
                 <Border x:Name="SearchHeader"
                         IsVisible="False"
                         Padding="8,8,10,8"
-                        Background="{theme:ThemeBrush Light=#F1F3F4, Dark=#121212}">
+                        Background="{x:Static theme:MessageAppearance.Canvas}">
                     <Grid ColumnDefinitions="Auto,*,Auto,Auto"
                           ColumnSpacing="4">
                         <Panel Grid.Column="0"

@@ -20,7 +20,7 @@ namespace Gheychi.App.Pages;
 
 public partial class MessagesPage : UserControl, IPageSwipeClient
 {
-    private const double RowHeight = 76;
+    private static double RowHeight => Theming.MessageAppearance.RowHeight;
     private const int PreloadBuffer = 3;
     private const int RecentSuggestionCount = 5;
 
@@ -103,7 +103,13 @@ public partial class MessagesPage : UserControl, IPageSwipeClient
         viewModel.PreloadTargets = VisibleThreads;
         viewModel.FolderSwitching += () => ThreadsList.Opacity = 0;
         viewModel.FolderSwitched += OnFolderSwitched;
-        viewModel.Threads.CollectionChanged += (_, _) => KeepInboxAtTop();
+        viewModel.Threads.CollectionChanged += (_, _) =>
+        {
+            UpdateSections(viewModel);
+            KeepInboxAtTop();
+        };
+        UpdateSections(viewModel);
+        viewModel.PinOrderChanged += () => UpdateSections(viewModel);
         Ui.RowPressEffect.Attach(ThreadsList, ThreadsHost);
 
         // The pinned rows at the top of the list are moved by holding one and dragging it.
@@ -146,6 +152,18 @@ public partial class MessagesPage : UserControl, IPageSwipeClient
         }
 
         Services.StartupTiming.Mark("messagespage.end");
+    }
+
+    private static void UpdateSections(MessagesViewModel vm)
+    {
+        if (!Theming.MessageAppearance.OneUi)
+            return;
+        var pinned = vm.Threads.Select(t => t.IsPinned).ToArray();
+        for (var i = 0; i < vm.Threads.Count; i++)
+        {
+            var section = Theming.InboxSections.At(pinned, i);
+            vm.Threads[i].SetSection(section.First, section.Last, section.Gap);
+        }
     }
 
     // ---- Overlay creation -----------------------------------------------------------------------
@@ -491,8 +509,10 @@ public partial class MessagesPage : UserControl, IPageSwipeClient
         if (Vm is not { } vm || vm.Threads.Count == 0 || _threadsScroll is not { Viewport.Height: > 0 } scroll)
             return null;
 
-        var first = (int)(scroll.Offset.Y / RowHeight);
-        var last = (int)((scroll.Offset.Y + scroll.Viewport.Height) / RowHeight);
+        int IndexAt(double y) => Theming.InboxSections.IndexAt(y, RowHeight, vm.PinnedCount,
+            vm.Threads.Count, Theming.MessageAppearance.OneUi);
+        var first = IndexAt(scroll.Offset.Y);
+        var last = IndexAt(scroll.Offset.Y + scroll.Viewport.Height);
         var start = Math.Max(0, first - PreloadBuffer);
         var end = Math.Min(vm.Threads.Count - 1, last + PreloadBuffer);
         if (end < start)

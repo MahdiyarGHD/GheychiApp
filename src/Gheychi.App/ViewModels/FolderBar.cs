@@ -141,6 +141,8 @@ public sealed class FolderBar : INotifyPropertyChanged
     /// </summary>
     public void Show(IReadOnlyList<Folder> folders, string activeId, IReadOnlyDictionary<string, int> unread, bool showCounts, bool barOn)
     {
+        if (MessageAppearance.OneUi)
+            folders = folders.Where(f => f.Smart != SmartFolder.Unread).ToList();
         var wanted = folders.Count == 0
             ? []
             : new[] { new Folder(Folder.AllId, string.Empty, FolderRules.DefaultIcon) }.Concat(folders).ToList();
