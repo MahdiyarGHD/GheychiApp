@@ -42,6 +42,12 @@
 				<category android:name="android.intent.category.LAUNCHER" />
 			</intent-filter>
 		</activity-alias>
+        <activity-alias android:name="com.evergreen.gheychiapp.LauncherSamsung" android:targetActivity="com.evergreen.gheychiapp.MainActivity" android:enabled="false" android:exported="true" android:icon="@mipmap/appicon_samsung" android:roundIcon="@mipmap/appicon_samsung_round" android:label="@string/app_name">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
 	</application>
 	<uses-permission android:name="android.permission.READ_SMS" />
 	<uses-permission android:name="android.permission.RECEIVE_SMS" />

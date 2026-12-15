@@ -1974,4 +1974,5 @@
   <data name="Settings_IconLight" xml:space="preserve">
     <value>Light</value>
   </data>
+  <data name="Settings_IconSamsung" xml:space="preserve"><value>Samsung</value></data>
 </root>

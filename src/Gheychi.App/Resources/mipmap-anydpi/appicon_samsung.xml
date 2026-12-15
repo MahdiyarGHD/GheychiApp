@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item><shape android:shape="rectangle"><corners android:radius="16dp" /><solid android:color="#1877F2" /></shape></item>
+    <item android:drawable="@drawable/appicon_samsung_foreground" android:top="-12dp" android:bottom="-12dp" android:left="-12dp" android:right="-12dp" />
+</layer-list>
