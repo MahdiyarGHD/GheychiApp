@@ -22,7 +22,7 @@ internal static class MessageNotifier
     private const int MinConversationsForSummary = 2;
 
     internal static readonly int AccentColor = global::Android.Graphics.Color.ParseColor(ThemeState.Accent.Hex(AccentRole.Solid, false)).ToArgb();
-    private static int _smallIcon;
+
 
     /// <summary>A new message arrived: alert, unless <paramref name="silent"/>.</summary>
     public static void Show(Context context, IncomingMessage message, bool silent) =>
@@ -143,6 +143,8 @@ internal static class MessageNotifier
         conversations.Add(id);
 
         manager.Notify(id, notification);
+        if (incoming is not null && !silent && !onlyAlertOnce)
+            NotificationScreenWake.TryWake(context, address);
         if (conversations.Count >= MinConversationsForSummary)
             manager.Notify(NotificationIds.SummaryId, BuildSummary(context, conversations.Count));
     }
@@ -280,9 +282,14 @@ internal static class MessageNotifier
 
     internal static int SmallIcon(Context context)
     {
-        if (_smallIcon == 0)
-            _smallIcon = context.Resources?.GetIdentifier("ic_stat_message", "drawable", context.PackageName) ?? 0;
-
-        return _smallIcon != 0 ? _smallIcon : context.ApplicationInfo?.Icon ?? 0;
+        // Read the preference for each post: changing the icon does not require a restart.
+        var name = Services.AppPreferences.NotificationIcon switch
+        {
+            "samsung" => "ic_stat_samsung",
+            "bubble" => "ic_stat_bubble",
+            _ => "ic_stat_message"
+        };
+        var icon = context.Resources?.GetIdentifier(name, "drawable", context.PackageName) ?? 0;
+        return icon != 0 ? icon : context.ApplicationInfo?.Icon ?? 0;
     }
 }

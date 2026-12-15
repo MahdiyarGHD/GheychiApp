@@ -1974,4 +1974,9 @@
   <data name="Settings_IconLight" xml:space="preserve">
     <value>روشن</value>
   </data>
+  <data name="Settings_NotificationIcon" xml:space="preserve"><value>آیکون اعلان</value></data>
+  <data name="Settings_WakeScreen" xml:space="preserve"><value>روشن شدن صفحه با پیام جدید</value></data>
+  <data name="Settings_WakeScreenHint" xml:space="preserve"><value>صفحهٔ قفل برای پیام جدید کوتاه روشن می‌شود. مزاحم نشوید و کانال‌های بی‌صدا رعایت می‌شوند. اندروید ۱۵ به بعد یا سازندهٔ گوشی ممکن است این قابلیت را محدود کند؛ در صورت نیاز روشن شدن صفحه را در تنظیمات اعلان گوشی فعال کنید.</value></data>
+  <data name="Settings_NotificationIconOriginal" xml:space="preserve"><value>اصلی</value></data>
+  <data name="Settings_NotificationIconSamsung" xml:space="preserve"><value>سامسونگ</value></data>
 </root>

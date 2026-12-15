@@ -19,7 +19,30 @@ public partial class NotificationSettingsScreen : SettingsScreen
         _binding = true;
         LockScreenSwitch.IsChecked = AppPreferences.ShowContentOnLockScreen;
         DeliverySwitch.IsChecked = AppPreferences.DeliveryNotifications;
+        WakeScreenSwitch.IsChecked = AppPreferences.WakeScreenOnMessage;
+        ShowNotificationIcon();
         _binding = false;
+    }
+
+    private void ShowNotificationIcon()
+    {
+        var segments = new[] { NotificationMessage, NotificationSamsung, NotificationBubble };
+        SettingsUi.Select(segments, segments.FirstOrDefault(s => (string?)s.Tag == AppPreferences.NotificationIcon) ?? NotificationMessage);
+    }
+
+    private void OnNotificationIconTapped(object? sender, TappedEventArgs e)
+    {
+        if (sender is Avalonia.Controls.Border { Tag: string icon })
+        {
+            AppPreferences.NotificationIcon = icon;
+            ShowNotificationIcon();
+        }
+    }
+
+    private void OnWakeScreenToggled(object? sender, RoutedEventArgs e)
+    {
+        if (!_binding)
+            AppPreferences.WakeScreenOnMessage = WakeScreenSwitch.IsChecked == true;
     }
 
     private void OnLockScreenToggled(object? sender, RoutedEventArgs e)
