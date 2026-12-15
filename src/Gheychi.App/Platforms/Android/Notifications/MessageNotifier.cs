@@ -283,7 +283,7 @@ internal static class MessageNotifier
     internal static int SmallIcon(Context context)
     {
         // Read the preference for each post: changing the icon does not require a restart.
-        var name = Services.AppPreferences.NotificationIcon switch
+        var name = Gheychi.App.Services.AppPreferences.NotificationIcon switch
         {
             "samsung" => "ic_stat_samsung",
             "bubble" => "ic_stat_bubble",
