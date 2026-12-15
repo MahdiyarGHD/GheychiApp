@@ -879,6 +879,21 @@
   <data name="Settings_SpamSilentHint" xml:space="preserve">
     <value>Messages sent to Spam never notify you</value>
   </data>
+  <data name="Settings_InterfaceStyle" xml:space="preserve">
+    <value>Interface style</value>
+  </data>
+  <data name="Settings_StyleOriginal" xml:space="preserve">
+    <value>Original</value>
+  </data>
+  <data name="Settings_StyleOneUi" xml:space="preserve">
+    <value>One UI</value>
+  </data>
+  <data name="Settings_StyleOneUiHint" xml:space="preserve">
+    <value>A spacious inbox with separate pinned conversations, subtle dividers and an unread badge. Works in light and dark mode.</value>
+  </data>
+  <data name="Messages_UnreadBadge" xml:space="preserve">
+    <value>{0} unread conversations</value>
+  </data>
   <data name="Settings_SectionTheme" xml:space="preserve">
     <value>Theme</value>
   </data>
@@ -1973,20 +1988,5 @@
   </data>
   <data name="Settings_IconLight" xml:space="preserve">
     <value>Light</value>
-  </data>
-  <data name="Settings_InterfaceStyle" xml:space="preserve">
-    <value>Interface style</value>
-  </data>
-  <data name="Settings_StyleOriginal" xml:space="preserve">
-    <value>Original</value>
-  </data>
-  <data name="Settings_StyleOneUi" xml:space="preserve">
-    <value>One UI</value>
-  </data>
-  <data name="Settings_StyleOneUiHint" xml:space="preserve">
-    <value>A spacious inbox with separate pinned conversations, subtle dividers and an unread badge. Works in light and dark mode.</value>
-  </data>
-  <data name="Messages_UnreadBadge" xml:space="preserve">
-    <value>{0} unread conversations</value>
   </data>
 </root>

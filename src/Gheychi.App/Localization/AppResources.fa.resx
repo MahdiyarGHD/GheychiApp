@@ -879,6 +879,21 @@
   <data name="Settings_SpamSilentHint" xml:space="preserve">
     <value>پیام‌هایی که به هرزنامه می‌روند اعلان نمی‌دهند</value>
   </data>
+  <data name="Settings_InterfaceStyle" xml:space="preserve">
+    <value>سبک رابط کاربری</value>
+  </data>
+  <data name="Settings_StyleOriginal" xml:space="preserve">
+    <value>اصلی</value>
+  </data>
+  <data name="Settings_StyleOneUi" xml:space="preserve">
+    <value>وان یوآی</value>
+  </data>
+  <data name="Settings_StyleOneUiHint" xml:space="preserve">
+    <value>صندوق پیام خلوت با قاب جداگانه برای گفتگوهای سنجاق‌شده، جداکننده‌های ظریف و نشان خوانده‌نشده. قابل استفاده در حالت روشن و تاریک.</value>
+  </data>
+  <data name="Messages_UnreadBadge" xml:space="preserve">
+    <value>{0} گفتگوی خوانده‌نشده</value>
+  </data>
   <data name="Settings_SectionTheme" xml:space="preserve">
     <value>پوسته</value>
   </data>
@@ -1973,20 +1988,5 @@
   </data>
   <data name="Settings_IconLight" xml:space="preserve">
     <value>روشن</value>
-  </data>
-  <data name="Settings_InterfaceStyle" xml:space="preserve">
-    <value>سبک رابط کاربری</value>
-  </data>
-  <data name="Settings_StyleOriginal" xml:space="preserve">
-    <value>اصلی</value>
-  </data>
-  <data name="Settings_StyleOneUi" xml:space="preserve">
-    <value>وان یوآی</value>
-  </data>
-  <data name="Settings_StyleOneUiHint" xml:space="preserve">
-    <value>صندوق پیام خلوت با قاب جداگانه برای گفتگوهای سنجاق‌شده، جداکننده‌های ظریف و نشان خوانده‌نشده. قابل استفاده در حالت روشن و تاریک.</value>
-  </data>
-  <data name="Messages_UnreadBadge" xml:space="preserve">
-    <value>{0} گفتگوی خوانده‌نشده</value>
   </data>
 </root>
