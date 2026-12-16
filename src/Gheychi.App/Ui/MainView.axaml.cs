@@ -103,7 +103,7 @@ public partial class MainView : UserControl
                 insets.DisplayEdgeToEdgePreference = true;
 
             // Below Android 15 the bars have a colour of their own, which would show against the other theme.
-            insets.SystemBarColor = Color.Parse(ThemeState.IsDark ? "#121212" : "#F1F3F4");
+            insets.SystemBarColor = Color.Parse(Theming.MessageAppearance.CanvasHex);
             ColorSystemBars();
             insets.SafeAreaChanged += OnInsetsChanged;
         }
@@ -151,8 +151,8 @@ public partial class MainView : UserControl
         if (Platform.CurrentActivity?.Window is not { } window)
             return;
 
-        window.SetStatusBarColor(global::Android.Graphics.Color.ParseColor(ThemeState.IsDark ? "#121212" : "#F1F3F4"));
-        window.SetNavigationBarColor(global::Android.Graphics.Color.ParseColor(ThemeState.IsDark ? "#121212" : "#F1F3F4"));
+        window.SetStatusBarColor(global::Android.Graphics.Color.ParseColor(Theming.MessageAppearance.CanvasHex));
+        window.SetNavigationBarColor(global::Android.Graphics.Color.ParseColor(Theming.MessageAppearance.CanvasHex));
     }
 
     private void OnAppResumed()

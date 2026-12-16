@@ -879,6 +879,39 @@
   <data name="Settings_SpamSilentHint" xml:space="preserve">
     <value>پیام‌هایی که به هرزنامه می‌روند اعلان نمی‌دهند</value>
   </data>
+  <data name="Samsung_Schedule" xml:space="preserve">
+    <value>زمان‌بندی پیام</value>
+  </data>
+  <data name="Samsung_Dictate" xml:space="preserve">
+    <value>ورودی صوتی</value>
+  </data>
+  <data name="Samsung_DictationUnavailable" xml:space="preserve">
+    <value>ورودی صوتی در این دستگاه در دسترس نیست.</value>
+  </data>
+  <data name="Samsung_Conversations" xml:space="preserve">
+    <value>گفتگوها</value>
+  </data>
+  <data name="Samsung_Contacts" xml:space="preserve">
+    <value>مخاطبین</value>
+  </data>
+  <data name="Samsung_ScrollTop" xml:space="preserve">
+    <value>رفتن به ابتدای فهرست</value>
+  </data>
+  <data name="Settings_InterfaceStyle" xml:space="preserve">
+    <value>سبک رابط کاربری</value>
+  </data>
+  <data name="Settings_StyleOriginal" xml:space="preserve">
+    <value>اصلی</value>
+  </data>
+  <data name="Settings_StyleOneUi" xml:space="preserve">
+    <value>وان یوآی</value>
+  </data>
+  <data name="Settings_StyleOneUiHint" xml:space="preserve">
+    <value>صندوق پیام خلوت با قاب جداگانه برای گفتگوهای سنجاق‌شده، جداکننده‌های ظریف و نشان خوانده‌نشده. قابل استفاده در حالت روشن و تاریک.</value>
+  </data>
+  <data name="Messages_UnreadBadge" xml:space="preserve">
+    <value>{0} گفتگوی خوانده‌نشده</value>
+  </data>
   <data name="Settings_SectionTheme" xml:space="preserve">
     <value>پوسته</value>
   </data>

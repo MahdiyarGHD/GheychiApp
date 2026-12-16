@@ -25,6 +25,25 @@ public sealed class ThreadItem : INotifyPropertyChanged
 
     public static IBrush IconTintColor => IconTintBrush;
 
+    private bool _sectionFirst;
+    private bool _sectionLast;
+    private bool _sectionGap;
+    public CornerRadius SectionRadius => !MessageAppearance.OneUi ? default :
+        new(_sectionFirst ? 24 : 0, _sectionFirst ? 24 : 0, _sectionLast ? 24 : 0, _sectionLast ? 24 : 0);
+    public Thickness SectionMargin => new(0, 0, 0, _sectionGap ? 16 : 0);
+    public bool ShowSeparator => MessageAppearance.OneUi && !_sectionLast;
+    public IBrush SectionFill => MessageAppearance.OneUi ? MessageAppearance.Surface : Palette.Transparent;
+
+    public void SetSection(bool first, bool last, bool gap)
+    {
+        if ((_sectionFirst, _sectionLast, _sectionGap) == (first, last, gap))
+            return;
+        (_sectionFirst, _sectionLast, _sectionGap) = (first, last, gap);
+        OnPropertyChanged(nameof(SectionRadius));
+        OnPropertyChanged(nameof(SectionMargin));
+        OnPropertyChanged(nameof(ShowSeparator));
+    }
+
     public long ThreadId { get; init; }
     public int SubId { get; init; }
     public required string Name { get; init; }
@@ -64,6 +83,7 @@ public sealed class ThreadItem : INotifyPropertyChanged
             _isPinned = value;
             OnPropertyChanged();
             OnPropertyChanged(nameof(ShowBadgeRow));
+            OnPropertyChanged(nameof(SamsungPreviewMargin));
         }
     }
 
@@ -77,6 +97,7 @@ public sealed class ThreadItem : INotifyPropertyChanged
             _isMuted = value;
             OnPropertyChanged();
             OnPropertyChanged(nameof(ShowBadgeRow));
+            OnPropertyChanged(nameof(SamsungPreviewMargin));
         }
     }
 
@@ -112,6 +133,7 @@ public sealed class ThreadItem : INotifyPropertyChanged
             OnPropertyChanged(nameof(PreviewFont));
             OnPropertyChanged(nameof(TimeColor));
             OnPropertyChanged(nameof(ShowBadgeRow));
+            OnPropertyChanged(nameof(SamsungPreviewMargin));
         }
     }
 
@@ -128,6 +150,8 @@ public sealed class ThreadItem : INotifyPropertyChanged
             OnPropertyChanged(nameof(AvatarBgColor));
             OnPropertyChanged(nameof(ShowIcon));
             OnPropertyChanged(nameof(ShowInitials));
+            OnPropertyChanged(nameof(SamsungShowPerson));
+            OnPropertyChanged(nameof(SamsungShowInitials));
             OnPropertyChanged(nameof(RowBackgroundColor));
         }
     }
@@ -135,6 +159,10 @@ public sealed class ThreadItem : INotifyPropertyChanged
     public bool IsNotSelected => !IsSelected;
 
     // Row visuals as plain bindings: a trigger per row (each with its own theme binding) was the costly way to do this.
+    public bool SamsungShowPerson => !IsContact && !IsSelected;
+    public bool SamsungShowInitials => IsContact && !IsSelected;
+    public Thickness SamsungPreviewMargin => new(0, 2, ShowBadgeRow ? 18 : 0, 0);
+    public string SamsungInitials => string.Concat(Name.Split(' ', StringSplitOptions.RemoveEmptyEntries).Take(2).Select(GenerateInitials));
     public bool ShowIcon => HasIcon && !_isSelected;
     public bool ShowInitials => HasNoIcon && !_isSelected;
     public IBrush RowBackgroundColor => _isSelected ? SelectedRowBrush : Palette.Transparent;
@@ -150,16 +178,18 @@ public sealed class ThreadItem : INotifyPropertyChanged
     public bool CanCall => Gheychi.Core.Services.ThreadProfileActions.CanCall(Gheychi.Core.Services.PhoneNumberNormalizer.ToSendAddress(Phone));
 
     // Unread threads are brighter and bolder than read ones.
-    public IBrush NameColor => _isUnread ? NameUnreadBrush : NameReadBrush;
+    public IBrush NameColor => MessageAppearance.OneUi ? MessageAppearance.Name : _isUnread ? NameUnreadBrush : NameReadBrush;
     public FontFamily NameFont => _isUnread ? AppFonts.Bold : AppFonts.Regular;
-    public FontFamily PreviewFont => _isUnread ? AppFonts.Bold : AppFonts.Regular;
-    public IBrush TimeColor => HasFailed ? DangerBrush : _isUnread ? TimeUnreadBrush : TimeNormalBrush;
+    public FontFamily PreviewFont => !MessageAppearance.OneUi && _isUnread ? AppFonts.Bold : AppFonts.Regular;
+    public IBrush TimeColor => HasFailed ? DangerBrush : MessageAppearance.OneUi ? MessageAppearance.Secondary : _isUnread ? TimeUnreadBrush : TimeNormalBrush;
     private (IBrush Bg, IBrush Fg)? _avatarColors;
     private (IBrush Bg, IBrush Fg) AvatarColors => _avatarColors ??= AvatarPalette.For(Phone, Name);
 
-    public IBrush PreviewColor => HasFailed ? DangerBrush : _isUnread ? PreviewUnreadBrush : PreviewBrush;
-    public IBrush AvatarBgColor => IsSelected ? AvatarBgSelectedBrush : AvatarColors.Bg;
-    public IBrush AvatarTextColor => AvatarColors.Fg;
+    public IBrush PreviewColor => HasFailed ? DangerBrush : MessageAppearance.OneUi ? MessageAppearance.Secondary : _isUnread ? PreviewUnreadBrush : PreviewBrush;
+    public IBrush AvatarBgColor => IsSelected ? AvatarBgSelectedBrush : MessageAppearance.OneUi ? SamsungAvatarColors.Bg : AvatarColors.Bg;
+    public IBrush AvatarTextColor => MessageAppearance.OneUi ? SamsungAvatarColors.Fg : AvatarColors.Fg;
+    private (IBrush Bg, IBrush Fg)? _samsungAvatarColors;
+    private (IBrush Bg, IBrush Fg) SamsungAvatarColors => _samsungAvatarColors ??= AvatarPalette.ForSamsung(Phone, Name, IsContact);
     public IBrush SelectionCheckColor => AvatarPalette.CutoutForeground;
 
     public bool HasSameContent(ThreadItem other) =>

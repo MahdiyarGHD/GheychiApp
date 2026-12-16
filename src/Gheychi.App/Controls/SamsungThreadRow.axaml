@@ -1,0 +1,43 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="clr-namespace:Gheychi.App.ViewModels"
+             xmlns:theme="clr-namespace:Gheychi.App.Theming"
+             xmlns:ui="clr-namespace:Gheychi.App.Ui"
+             x:Class="Gheychi.App.Controls.SamsungThreadRow" x:DataType="vm:ThreadItem">
+    <Border Margin="{Binding SectionMargin}" CornerRadius="{Binding SectionRadius}" Background="{Binding SectionFill}" ClipToBounds="True">
+        <Grid Background="{Binding RowBackgroundColor}" MinHeight="64">
+            <Grid Margin="16,12" ColumnDefinitions="30,*" ColumnSpacing="12">
+                <Border Width="30" Height="30" CornerRadius="15" VerticalAlignment="Center"
+                        Background="{Binding AvatarBgColor}" ui:AvatarPhoto.Address="{Binding PhotoAddress}" ui:AvatarPhoto.Hidden="{Binding IsSelected}">
+                    <Panel>
+                        <ui:Icon IsVisible="{Binding SamsungShowPerson}" Data="{StaticResource Icon.Person}" Width="18" Height="18"
+                                 Foreground="{Binding AvatarTextColor}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        <ui:AvatarText IsVisible="{Binding SamsungShowInitials}" Text="{Binding SamsungInitials}" FontFamily="{x:Static theme:MessageAppearance.Font}"
+                                       FontSize="16" Foreground="White" />
+                        <ui:Icon IsVisible="{Binding IsSelected}" Data="{StaticResource Icon.Check}" Width="20" Height="20"
+                                 Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    </Panel>
+                </Border>
+                <Grid Grid.Column="1" RowDefinitions="Auto,Auto" VerticalAlignment="Center">
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                        <TextBlock Text="{Binding Name}" ui:TextDirection.KeepSide="True" FontFamily="{x:Static theme:MessageAppearance.Font}" FontWeight="Bold"
+                                   FontSize="14" LineHeight="18" Foreground="{x:Static theme:MessageAppearance.Name}" MaxLines="1" TextTrimming="CharacterEllipsis" />
+                        <TextBlock Grid.Column="1" Text="{Binding Time}" FontFamily="{x:Static theme:MessageAppearance.Font}" FontSize="12" FontWeight="SemiBold"
+                                   Foreground="{Binding TimeColor}" VerticalAlignment="Center" />
+                    </Grid>
+                    <TextBlock Grid.Row="1" Text="{Binding Preview}" ui:TextDirection.KeepSide="True" FontFamily="{x:Static theme:MessageAppearance.Font}"
+                               FontSize="12" FontWeight="Medium" LineHeight="19" MaxLines="2" TextWrapping="Wrap" TextTrimming="CharacterEllipsis"
+                               Margin="{Binding SamsungPreviewMargin}" Foreground="{x:Static theme:MessageAppearance.Secondary}" />
+                    <StackPanel Grid.Row="1" IsVisible="{Binding ShowBadgeRow}" Orientation="Horizontal" Spacing="4" HorizontalAlignment="Right" VerticalAlignment="Bottom">
+                        <ui:Icon IsVisible="{Binding IsMuted}" Data="{StaticResource Icon.NotificationsOff}" Width="12" Height="12" Foreground="{Binding TimeColor}" />
+                        <ui:Icon IsVisible="{Binding IsPinned}" Data="{StaticResource Icon.Pin}" Width="13" Height="13" Foreground="{Binding TimeColor}" />
+                        <Border IsVisible="{Binding IsUnread}" Background="{x:Static theme:MessageAppearance.Unread}" MinWidth="16" Height="16" CornerRadius="8" Padding="4,0">
+                            <TextBlock Text="{Binding CountText}" FontFamily="{x:Static theme:MessageAppearance.Font}" FontWeight="Bold" FontSize="11" Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                    </StackPanel>
+                </Grid>
+            </Grid>
+            <Border IsVisible="{Binding ShowSeparator}" Height="1" Margin="58,0,16,0" VerticalAlignment="Bottom" Background="{x:Static theme:MessageAppearance.Separator}" IsHitTestVisible="False" />
+        </Grid>
+    </Border>
+</UserControl>

@@ -27,6 +27,11 @@ public partial class ChatView
         TriggerHaptic(global::Android.Views.FeedbackConstants.LongPress);
         CloseEmojiPanel();
 
+        await ScheduleSamsungOrOriginalDraftAsync(vm);
+    }
+
+    private async Task ScheduleSamsungOrOriginalDraftAsync(ChatViewModel vm)
+    {
         var loc = LocalizationManager.Instance;
         if (string.IsNullOrWhiteSpace(vm.Draft))
         {

@@ -1,0 +1,109 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="clr-namespace:Gheychi.App.ViewModels" xmlns:theme="clr-namespace:Gheychi.App.Theming"
+             xmlns:loc="clr-namespace:Gheychi.App.Localization" xmlns:ui="clr-namespace:Gheychi.App.Ui"
+             xmlns:c="clr-namespace:Gheychi.App.Controls"
+             x:Class="Gheychi.App.Controls.SamsungInboxChrome" x:DataType="vm:MessagesViewModel">
+    <UserControl.Styles>
+        <Style Selector="Path.chromeIcon">
+            <Setter Property="Stroke" Value="{x:Static theme:MessageAppearance.ChromeText}" />
+            <Setter Property="StrokeThickness" Value="1.4" />
+            <Setter Property="StrokeLineCap" Value="Round" />
+            <Setter Property="StrokeJoin" Value="Round" />
+            <Setter Property="Width" Value="16" /><Setter Property="Height" Value="16" />
+            <Setter Property="Stretch" Value="Uniform" />
+            <Setter Property="HorizontalAlignment" Value="Center" /><Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+        <Style Selector="Border.chromeButton">
+            <Setter Property="Width" Value="36" /><Setter Property="Height" Value="44" />
+            <Setter Property="Background" Value="Transparent" /><Setter Property="CornerRadius" Value="22" />
+        </Style>
+    </UserControl.Styles>
+    <Panel>
+        <Panel x:Name="ContactsSurface" IsVisible="False" Background="{x:Static theme:MessageAppearance.Canvas}">
+            <ScrollViewer Margin="9,80,9,64" VerticalScrollBarVisibility="Auto">
+                <ItemsControl x:Name="ContactsList">
+                    <ItemsControl.ItemsPanel><ItemsPanelTemplate><VirtualizingStackPanel /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate><DataTemplate x:DataType="vm:ThreadItem"><c:SamsungThreadRow /></DataTemplate></ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </ScrollViewer>
+            <TextBlock x:Name="ContactsStatus" HorizontalAlignment="Center" VerticalAlignment="Center" TextWrapping="Wrap" Margin="32"
+                       FontFamily="{x:Static theme:MessageAppearance.Font}" FontSize="14" Foreground="{x:Static theme:MessageAppearance.Secondary}" />
+        </Panel>
+        <TextBlock x:Name="HeroTitle" Text="{loc:Translate Tab_Messages}" Margin="0,80,0,0" Height="44" VerticalAlignment="Top"
+                   HorizontalAlignment="Center" FontFamily="{x:Static theme:MessageAppearance.Font}" FontSize="28" FontWeight="Bold"
+                   Foreground="{x:Static theme:MessageAppearance.ChromeText}" IsHitTestVisible="False" />
+        <Border x:Name="TopFade" Height="76" VerticalAlignment="Top" IsHitTestVisible="False" IsVisible="False">
+            <Border.Background><LinearGradientBrush StartPoint="0%,0%" EndPoint="0%,100%">
+                <GradientStop Color="{theme:ThemeColor Light=#F0F0F2, Dark=#000000}" Offset="0" />
+                <GradientStop Color="{theme:ThemeColor Light=#00F0F0F2, Dark=#00000000}" Offset="1" />
+            </LinearGradientBrush></Border.Background>
+        </Border>
+        <Grid x:Name="Toolbar" Margin="9,190,9,0" VerticalAlignment="Top" Height="44" ColumnDefinitions="*,32,112" IsVisible="{Binding IsNotSelectionMode}">
+            <Border x:Name="FolderCapsule" CornerRadius="24">
+                <Grid ColumnDefinitions="*,32">
+                    <ui:DragScroll VerticalAlignment="Center">
+                        <ItemsControl ItemsSource="{Binding FolderBar.Pills}">
+                            <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate><DataTemplate x:DataType="vm:FolderPill">
+                                <Border Height="36" MinWidth="44" Padding="12,0" CornerRadius="20" Background="{Binding Fill}" Tapped="OnFolderTapped" Holding="OnFolderHolding">
+                                    <TextBlock Text="{Binding Title}" FontFamily="{x:Static theme:MessageAppearance.Font}" FontSize="13" FontWeight="Bold"
+                                               Foreground="{Binding TextBrush}" VerticalAlignment="Center" HorizontalAlignment="Center" MaxLines="1" />
+                                </Border>
+                            </DataTemplate></ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </ui:DragScroll>
+                    <Border Grid.Column="1" Width="32" Height="44" Background="Transparent" Tapped="OnAddFolderTapped" AutomationProperties.Name="{loc:Translate Folder_New}">
+                        <Path Classes="chromeIcon" Width="14" Height="14" Data="M12,3V21M3,12H21" />
+                    </Border>
+                </Grid>
+            </Border>
+            <Border x:Name="ActionsCapsule" Grid.Column="2" CornerRadius="24">
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+                    <Border Classes="chromeButton" Tapped="OnFilterTapped" AutomationProperties.Name="{loc:Translate Search_Filters}"><Path Classes="chromeIcon" Data="M3,5H21M3,12H11M3,19H9M15,11H22L19,15V21" /></Border>
+                    <Border Classes="chromeButton" Tapped="OnSearchTapped" AutomationProperties.Name="{loc:Translate Search}"><Path Classes="chromeIcon" Data="M19,10A8,8 0 1 1 3,10A8,8 0 1 1 19,10M16.7,16L23,22.5" /></Border>
+                    <Border Classes="chromeButton" Tapped="OnMoreTapped" AutomationProperties.Name="{loc:Translate Chat_MoreOptions}">
+                        <StackPanel Spacing="3.5" VerticalAlignment="Center" HorizontalAlignment="Center">
+                            <Ellipse Width="2.5" Height="2.5" Fill="{x:Static theme:MessageAppearance.ChromeText}" /><Ellipse Width="2.5" Height="2.5" Fill="{x:Static theme:MessageAppearance.ChromeText}" /><Ellipse Width="2.5" Height="2.5" Fill="{x:Static theme:MessageAppearance.ChromeText}" />
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+            </Border>
+        </Grid>
+        <Border Height="80" VerticalAlignment="Bottom" IsHitTestVisible="False">
+            <Border.Background><LinearGradientBrush StartPoint="0%,0%" EndPoint="0%,100%">
+                <GradientStop Color="{theme:ThemeColor Light=#00F0F0F2, Dark=#00000000}" Offset="0" />
+                <GradientStop Color="{theme:ThemeColor Light=#E6F0F0F2, Dark=#E6000000}" Offset="1" />
+            </LinearGradientBrush></Border.Background>
+        </Border>
+        <Border x:Name="ScrollTopButton" Width="36" Height="36" CornerRadius="18" Margin="0,0,0,56" HorizontalAlignment="Center" VerticalAlignment="Bottom"
+                Background="{x:Static theme:MessageAppearance.ChromeFill}" IsVisible="False" Tapped="OnTopTapped" AutomationProperties.Name="{loc:Translate Samsung_ScrollTop}">
+            <Path Classes="chromeIcon" Width="14" Height="14" Data="M3,4H21M4,18L12,10L20,18" />
+        </Border>
+        <Border x:Name="ComposeButton" Width="50" Height="50" CornerRadius="25" Margin="0,0,12,56" HorizontalAlignment="Right" VerticalAlignment="Bottom"
+                Background="{x:Static theme:MessageAppearance.ChromeFill}" Tapped="OnComposeTapped" IsVisible="{Binding IsNotSelectionMode}" AutomationProperties.Name="{loc:Translate Compose_Title}">
+            <Path Classes="chromeIcon" Width="22" Height="22" Data="M17,19H10L5,23V18C2,16 2,12 2,9C2,4 5,2 11,2C18,2 21,4 21,10V13M20,16V23M16.5,19.5H23.5" />
+        </Border>
+        <Border Width="180" Height="48" CornerRadius="26" Margin="0,0,0,4" Padding="3" HorizontalAlignment="Center" VerticalAlignment="Bottom"
+                Background="{x:Static theme:MessageAppearance.ChromeFill}" IsVisible="{Binding IsNotSelectionMode}" BoxShadow="0 1 5 0 #18000000">
+            <Grid ColumnDefinitions="*,*">
+                <Border x:Name="ConversationsTab" CornerRadius="23" Background="{x:Static theme:MessageAppearance.BottomSelection}" Tapped="OnConversationsTapped" AutomationProperties.Name="{loc:Translate Samsung_Conversations}">
+                    <StackPanel Spacing="2" VerticalAlignment="Center">
+                        <Panel Width="30" Height="21" HorizontalAlignment="Center">
+                            <Path Fill="{x:Static theme:MessageAppearance.ChromeText}" Width="16" Height="16" Stretch="Uniform" HorizontalAlignment="Center" VerticalAlignment="Center" Data="M7,2H17Q22,2 22,8V13Q22,19 16,19H10L4,23V18Q2,17 2,12V8Q2,2 7,2Z" />
+                            <Border IsVisible="{Binding HasUnreadBadge}" Background="{x:Static theme:MessageAppearance.Unread}" Height="16" MinWidth="16" Padding="3,0" CornerRadius="8" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,-3,-5,0">
+                                <TextBlock Text="{Binding UnreadConversationCountText}" FontFamily="{x:Static theme:MessageAppearance.Font}" FontSize="11" FontWeight="Bold" Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                            </Border>
+                        </Panel>
+                        <TextBlock Text="{loc:Translate Samsung_Conversations}" FontFamily="{x:Static theme:MessageAppearance.Font}" FontWeight="Bold" FontSize="8.5" Foreground="{x:Static theme:MessageAppearance.ChromeText}" HorizontalAlignment="Center" />
+                    </StackPanel>
+                </Border>
+                <Border x:Name="ContactsTab" Grid.Column="1" CornerRadius="23" Background="Transparent" Tapped="OnContactsTapped" AutomationProperties.Name="{loc:Translate Samsung_Contacts}">
+                    <StackPanel Spacing="2" VerticalAlignment="Center">
+                        <Path Classes="chromeIcon" Width="14" Height="17" Data="M16,6A4,4 0 1 1 8,6A4,4 0 1 1 16,6M3,23V20Q3,14 12,14Q21,14 21,20V23Z" />
+                        <TextBlock Text="{loc:Translate Samsung_Contacts}" FontFamily="{x:Static theme:MessageAppearance.Font}" FontWeight="Bold" FontSize="8.5" Foreground="{x:Static theme:MessageAppearance.ChromeText}" HorizontalAlignment="Center" />
+                    </StackPanel>
+                </Border>
+            </Grid>
+        </Border>
+    </Panel>
+</UserControl>

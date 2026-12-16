@@ -23,6 +23,21 @@
                     </Grid>
                 </Border>
 
+                <TextBlock Text="{settings:UpperTranslate Settings_InterfaceStyle}" Classes="sectionTitle" />
+                <Border Classes="card" Padding="10">
+                    <StackPanel Spacing="8">
+                        <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
+                            <Border x:Name="StyleOriginal" Classes="segment" MinHeight="48" Tapped="OnStyleTapped" Tag="original">
+                                <TextBlock Text="{loc:Translate Settings_StyleOriginal}" Classes="segmentTitle" />
+                            </Border>
+                            <Border x:Name="StyleOneUi" Grid.Column="1" Classes="segment" MinHeight="48" Tapped="OnStyleTapped" Tag="oneui">
+                                <TextBlock Text="{loc:Translate Settings_StyleOneUi}" Classes="segmentTitle" />
+                            </Border>
+                        </Grid>
+                        <TextBlock Text="{loc:Translate Settings_StyleOneUiHint}" Classes="rowSubtitle" Margin="8" />
+                    </StackPanel>
+                </Border>
+
                 <TextBlock Text="{settings:UpperTranslate Settings_SectionAccent}" Classes="sectionTitle" />
                 <Border Classes="card" Padding="6,14,6,6">
                     <UniformGrid x:Name="AccentGrid" Columns="5" />

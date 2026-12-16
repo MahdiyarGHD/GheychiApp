@@ -56,6 +56,12 @@ public sealed class ChatMessage : INotifyPropertyChanged
     public static IBrush MessageTextColor => TextBrush;
     public static IBrush MessageTimeColor => TimeBrush;
 
+    public Avalonia.Layout.HorizontalAlignment SamsungAlignment => IsOutgoing ? Avalonia.Layout.HorizontalAlignment.Right : Avalonia.Layout.HorizontalAlignment.Left;
+    public int SamsungBubbleColumn => IsOutgoing ? 1 : 0;
+    public int SamsungTimeColumn => IsOutgoing ? 0 : 1;
+    public IBrush SamsungBubbleFill => IsOutgoing ? MessageAppearance.OutgoingBubble : MessageAppearance.IncomingBubble;
+    public IBrush SamsungTextFill => IsOutgoing ? MessageAppearance.OutgoingText : MessageAppearance.IncomingText;
+
     public long Id { get; set; }
 
     /// <summary>Typed and shown, but still waiting out the send delay: nothing is stored yet, so there is no row to act on.</summary>

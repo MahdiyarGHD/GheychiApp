@@ -26,6 +26,10 @@ public sealed class RowReorder
 
     private readonly ItemsControl _list;
     private readonly double _rowHeight;
+    private readonly bool _variableHeights;
+    private double[] _tops = [];
+    private double[] _heights = [];
+    private int[] _candidates = [];
     private readonly Func<int> _movableCount;
     private readonly Action _began;
     private readonly Action<int, int> _dropped;
@@ -56,10 +60,11 @@ public sealed class RowReorder
     /// <param name="began">A drag started: whatever rebuilds the list should wait.</param>
     /// <param name="dropped">The row at the first index was dropped at the second.</param>
     /// <param name="ended">The drag is over and the rows are back in place.</param>
-    public RowReorder(ItemsControl list, double rowHeight, Func<int> movableCount, Action began, Action<int, int> dropped, Action ended)
+    public RowReorder(ItemsControl list, double rowHeight, Func<int> movableCount, Action began, Action<int, int> dropped, Action ended, bool variableHeights = false)
     {
         _list = list;
         _rowHeight = rowHeight;
+        _variableHeights = variableHeights;
         _movableCount = movableCount;
         _began = began;
         _dropped = dropped;
@@ -139,6 +144,21 @@ public sealed class RowReorder
             return false;
 
         _from = _to = _armed;
+        if (_variableHeights)
+        {
+            _tops = new double[_count];
+            _heights = new double[_count];
+            var candidates = new List<int>();
+            for (var i = 0; i < _count; i++)
+            {
+                var container = _list.ContainerFromIndex(i);
+                _tops[i] = container?.Bounds.Y ?? i * _rowHeight;
+                _heights[i] = container?.Bounds.Height ?? _rowHeight;
+                if (i == _count - 1 && _list.ItemCount > _count) _heights[i] -= 16;
+                if (container is not null) candidates.Add(i);
+            }
+            _candidates = candidates.ToArray();
+        }
         _offset = 0;
         _dragged = row;
         _shifts.Clear();
@@ -158,10 +178,14 @@ public sealed class RowReorder
             return;
 
         // The row stays among the rows that can be moved.
-        _offset = Math.Clamp(moved, -_from * _rowHeight, (_count - 1 - _from) * _rowHeight);
+        var minimum = _variableHeights ? TargetTop(_candidates[0]) - _tops[_from] : -_from * _rowHeight;
+        var maximum = _variableHeights ? TargetTop(_candidates[^1]) - _tops[_from] : (_count - 1 - _from) * _rowHeight;
+        _offset = Math.Clamp(moved, minimum, maximum);
         OverlayAnimator.SetTranslation(_dragged, 0, _offset);
 
-        var target = PinnedOrder.TargetIndex(_from, _offset, _rowHeight, _count);
+        var target = _variableHeights
+            ? PinnedRowGeometry.NearestTarget(_tops, _heights, _from, _tops[_from] + _offset, _candidates)
+            : PinnedOrder.TargetIndex(_from, _offset, _rowHeight, _count);
         if (target == _to)
             return;
 
@@ -171,6 +195,8 @@ public sealed class RowReorder
     }
 
     // The rows between the start and the slot the row would fall into each step one row away from it.
+    private double TargetTop(int to) => PinnedRowGeometry.TargetTop(_tops, _heights, _from, to);
+
     private void MakeRoom()
     {
         for (var index = 0; index < _count; index++)
@@ -180,9 +206,9 @@ public sealed class RowReorder
 
             var shift = 0.0;
             if (_to > _from && index > _from && index <= _to)
-                shift = -_rowHeight;
+                shift = -(_variableHeights ? _heights[_from] : _rowHeight);
             else if (_to < _from && index >= _to && index < _from)
-                shift = _rowHeight;
+                shift = _variableHeights ? _heights[_from] : _rowHeight;
 
             Slide(index, shift);
         }
@@ -228,7 +254,7 @@ public sealed class RowReorder
             _to = _from;
 
         MakeRoom();
-        var slot = (_to - _from) * _rowHeight;
+        var slot = _variableHeights ? TargetTop(_to) - _tops[_from] : (_to - _from) * _rowHeight;
         Animate(_dragged, _offset, slot, SettleTime);
 
         var from = _from;

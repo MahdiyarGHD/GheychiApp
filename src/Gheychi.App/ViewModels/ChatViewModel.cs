@@ -221,7 +221,7 @@ public sealed class ChatViewModel : INotifyPropertyChanged
 
     public string SimText => _simSlot.ToString();
 
-    public IBrush SimBadgeColor => SimBadgePalette[Math.Max(0, (_simSlot - 1) % SimBadgePalette.Length)];
+    public IBrush SimBadgeColor => Theming.MessageAppearance.OneUi ? Brushes.Transparent : SimBadgePalette[Math.Max(0, (_simSlot - 1) % SimBadgePalette.Length)];
 
     public bool HasMore => _hasMore;
 

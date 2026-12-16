@@ -7,7 +7,7 @@
     <!-- Included once, by the Settings tab: the screens are built inside it and inherit these. -->
 
     <Style Selector="Grid.screen">
-        <Setter Property="Background" Value="{theme:ThemeBrush Light=#F1F3F4, Dark=#121212}" />
+        <Setter Property="Background" Value="{x:Static theme:MessageAppearance.Canvas}" />
     </Style>
 
     <Style Selector="TextBlock.screenTitle">
@@ -39,7 +39,7 @@
         <Setter Property="Margin" Value="16,0" />
         <Setter Property="Padding" Value="0,4" />
         <Setter Property="CornerRadius" Value="22" />
-        <Setter Property="Background" Value="{theme:ThemeBrush Light=#FFFFFF, Dark=#1E1F22}" />
+        <Setter Property="Background" Value="{x:Static theme:MessageAppearance.Surface}" />
     </Style>
 
     <Style Selector="Border.tile">

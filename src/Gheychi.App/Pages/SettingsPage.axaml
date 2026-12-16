@@ -87,7 +87,7 @@
                             <Border Grid.Column="0" Classes="tile" Tapped="OnModelTileTapped">
                                 <StackPanel Spacing="8">
                                     <Border Width="32" Height="32" CornerRadius="16" HorizontalAlignment="Left"
-                                            Background="{theme:ThemeBrush Light=#FFFFFF, Dark=#1E1F22}">
+                                            Background="{x:Static theme:MessageAppearance.Surface}">
                                         <ui:Icon Data="{StaticResource Icon.Shield}" Width="16" Height="16"
                                                  Foreground="{theme:AccentBrush Role=Text}"
                                                  HorizontalAlignment="Center" VerticalAlignment="Center" />
@@ -107,7 +107,7 @@
                                 <StackPanel Spacing="8">
                                     <Grid ColumnDefinitions="*,Auto">
                                         <Border Width="32" Height="32" CornerRadius="16" HorizontalAlignment="Left"
-                                                Background="{theme:ThemeBrush Light=#FFFFFF, Dark=#1E1F22}">
+                                                Background="{x:Static theme:MessageAppearance.Surface}">
                                             <ui:Icon Data="{StaticResource Icon.Chart}" Width="16" Height="16"
                                                      Foreground="{theme:AccentBrush Role=Text}"
                                                      HorizontalAlignment="Center" VerticalAlignment="Center" />

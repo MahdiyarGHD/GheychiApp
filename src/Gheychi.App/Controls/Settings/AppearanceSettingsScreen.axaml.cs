@@ -42,6 +42,7 @@ public partial class AppearanceSettingsScreen : SettingsScreen
 
     public override void OnShown()
     {
+        SettingsUi.Select(new[] { StyleOriginal, StyleOneUi }, AppPreferences.UseOneUi ? StyleOneUi : StyleOriginal);
         var theme = AppPreferences.Theme;
         SettingsUi.Select(_themes.Select(t => t.Segment), _themes.FirstOrDefault(t => t.Theme == theme).Segment);
         ShowAccent(AccentScheme.Find(AppPreferences.Accent));
@@ -203,6 +204,25 @@ public partial class AppearanceSettingsScreen : SettingsScreen
     }
 
     // Many colors are picked when a screen is built, so a theme is applied by restarting rather than live.
+    private async void OnStyleTapped(object? sender, TappedEventArgs e)
+    {
+        try
+        {
+            var oneUi = (sender as Control)?.Tag as string == "oneui";
+            if (oneUi == AppPreferences.UseOneUi)
+                return;
+            var loc = LocalizationManager.Instance;
+            if (!await Confirm(loc["Settings_RestartTitle"], loc["Settings_RestartThemeMessage"], loc["Settings_Restart"]))
+                return;
+            AppPreferences.UseOneUi = oneUi;
+            AppStatus.Restart();
+        }
+        catch (Exception ex)
+        {
+            System.Diagnostics.Debug.WriteLine($"Changing the interface style failed: {ex}");
+        }
+    }
+
     private async void OnThemeTapped(object? sender, TappedEventArgs e)
     {
         try

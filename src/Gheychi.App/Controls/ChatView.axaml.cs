@@ -82,6 +82,7 @@ public partial class ChatView : UserControl
     public ChatView()
     {
         InitializeComponent();
+        InitializeSamsungChat();
         // Room for two lines more than the box had at the default text size, whatever the size is.
         MessageEntry.MaxHeight += 2 * Gheychi.App.Theming.TextScale.Body * 1.4;
 
@@ -340,6 +341,7 @@ public partial class ChatView : UserControl
     private void UpdateSendButton()
     {
         var show = !string.IsNullOrWhiteSpace(MessageEntry.Text);
+        SamsungVoiceButton.IsVisible = MessageAppearance.OneUi && !show;
         if (show == SendButton.IsVisible)
             return;
 
@@ -958,6 +960,7 @@ public partial class ChatView : UserControl
 
     private void OnSimTap(object? sender, TappedEventArgs e)
     {
+        if (MessageAppearance.OneUi) { ShowSamsungComposerActions(e); return; }
         if (Vm is not { ActiveSims.Count: > 1 } vm)
             return;
 

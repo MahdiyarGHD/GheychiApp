@@ -56,7 +56,7 @@
         </Style>
     </UserControl.Styles>
 
-    <Grid RowDefinitions="Auto,*,Auto" Background="{theme:ThemeBrush Light=#F1F3F4, Dark=#121212}">
+    <Grid RowDefinitions="Auto,*,Auto" Background="{x:Static theme:MessageAppearance.Canvas}">
 
         <!-- Header -->
         <Grid Grid.Row="0" Margin="10,10,10,6" ColumnDefinitions="Auto,*,Auto">
@@ -192,7 +192,7 @@
                 <Border Grid.Row="1"
                         CornerRadius="28,28,0,0"
                         ClipToBounds="True"
-                        Background="{theme:ThemeBrush Light=#FFFFFF, Dark=#1E1F22}">
+                        Background="{x:Static theme:MessageAppearance.Surface}">
                     <ItemsControl x:Name="RowList" Margin="0,10,0,0" Tapped="OnRowsTapped">
                         <ItemsControl.Template>
                             <ControlTemplate TargetType="ItemsControl">
@@ -349,7 +349,7 @@
                 Padding="16,10,16,14"
                 BorderThickness="0,1,0,0"
                 BorderBrush="{theme:ThemeBrush Light=#E3E5E8, Dark=#2A2E35}"
-                Background="{theme:ThemeBrush Light=#FFFFFF, Dark=#1E1F22}">
+                Background="{x:Static theme:MessageAppearance.Surface}">
             <Grid ColumnDefinitions="Auto,*">
                 <TextBlock Text="{loc:Translate Scan_Discard}"
                            Padding="12,12"

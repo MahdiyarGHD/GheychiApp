@@ -94,11 +94,16 @@ public sealed class MessagesViewModel : INotifyPropertyChanged
 
     /// <summary>The tabs above the inbox.</summary>
     public FolderBar FolderBar { get; } = new();
+    public string UnreadConversationCountText { get; private set; } = string.Empty;
+    private bool _samsungUnreadOnly;
+    public void SetSamsungUnreadOnly(bool unread) { _samsungUnreadOnly = unread; ApplyFolderView(); }
+    public string UnreadBadgeText { get; private set; } = string.Empty;
+    public bool HasUnreadBadge { get; private set; }
 
     public string ActiveFolderId => _activeFolderId;
 
     /// <summary>A folder with nothing in it right now: the list shows a hint instead of blank space.</summary>
-    public bool IsFolderEmpty => Threads.Count == 0 && _inboxAll.Count > 0 && ActiveId != Folder.AllId;
+    public bool IsFolderEmpty => Threads.Count == 0 && _inboxAll.Count > 0 && (ActiveId != Folder.AllId || _samsungUnreadOnly);
 
     /// <summary>The folder the list shows: with the tabs hidden the inbox is the whole inbox, whatever folder was open.</summary>
     private string ActiveId => AppPreferences.ShowFolderBar ? _activeFolderId : Folder.AllId;
@@ -159,12 +164,15 @@ public sealed class MessagesViewModel : INotifyPropertyChanged
     private void ApplyFolderView(bool fresh = false)
     {
         var folders = _folders?.Folders ?? [];
+        if (Theming.MessageAppearance.OneUi && folders.Any(f => f.Id == _activeFolderId && f.Smart == SmartFolder.Unread))
+            _activeFolderId = Folder.AllId;
         if (_activeFolderId != Folder.AllId && folders.All(f => f.Id != _activeFolderId))
             _activeFolderId = Folder.AllId;
 
         // Without folders, or with their tabs hidden, the list is what was read, in the order it was read.
         var filtered = folders.Count > 0 && AppPreferences.ShowFolderBar;
-        ApplyItems(Threads, filtered ? FolderItems(_activeFolderId, folders, fresh) : _inboxAll);
+        var wanted = filtered ? FolderItems(_activeFolderId, folders, fresh) : _inboxAll;
+        ApplyItems(Threads, _samsungUnreadOnly ? wanted.Where(t => t.IsUnread).ToList() : wanted);
         RefreshFolderBar();
         OnPropertyChanged(nameof(IsFolderEmpty));
     }
@@ -212,11 +220,18 @@ public sealed class MessagesViewModel : INotifyPropertyChanged
     {
         var folders = _folders?.Folders ?? [];
         var unread = new Dictionary<string, int>();
+        var live = Threads.ToDictionary(t => t.ThreadId);
+        var current = _inboxAll.Select(t => live.GetValueOrDefault(t.ThreadId, t)).ToList();
+        var count = current.Count(t => t.IsUnread);
+        UnreadBadgeText = string.Format(Localization.LocalizationManager.Instance["Messages_UnreadBadge"], Localization.LocalizedNumbers.Number(count));
+        UnreadConversationCountText = Localization.LocalizedNumbers.Digits(FolderRules.CountText(count));
+        OnPropertyChanged(nameof(UnreadConversationCountText));
+        HasUnreadBadge = Theming.MessageAppearance.OneUi && count > 0;
+        OnPropertyChanged(nameof(UnreadBadgeText));
+        OnPropertyChanged(nameof(HasUnreadBadge));
         if (folders.Count > 0)
         {
-            var live = Threads.ToDictionary(t => t.ThreadId);
-            var current = _inboxAll.Select(t => live.GetValueOrDefault(t.ThreadId, t)).ToList();
-            unread[Folder.AllId] = current.Count(t => t.IsUnread);
+            unread[Folder.AllId] = count;
             foreach (var folder in folders)
             {
                 var members = folder.IsSmart ? new HashSet<long>() : _folders!.Members(folder.Id);
@@ -532,6 +547,8 @@ public sealed class MessagesViewModel : INotifyPropertyChanged
 
     // Brings the list in line with the pins without reading anything: the pinned rows go to the top in their order, the
     // others back to where their date puts them. Only the rows that are out of place move.
+    public event Action? PinOrderChanged;
+
     private void ApplyPinOrder()
     {
         var order = _pins?.GetOrder() ?? [];
@@ -548,6 +565,7 @@ public sealed class MessagesViewModel : INotifyPropertyChanged
 
             Threads.Move(Threads.IndexOf(wanted[index]), index);
         }
+        PinOrderChanged?.Invoke();
     }
 
     /// <summary>Held while a pinned row is being dragged: what is read from the provider meanwhile waits for the drop.</summary>
