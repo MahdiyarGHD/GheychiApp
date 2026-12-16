@@ -10,6 +10,10 @@
              x:DataType="vm:ChatViewModel">
 
     <UserControl.Resources>
+        <DataTemplate x:Key="SamsungDate" x:DataType="vm:DateSeparatorItem">
+            <TextBlock Text="{Binding Text}" FontFamily="{x:Static theme:MessageAppearance.Font}" FontWeight="Bold" FontSize="10.5" Foreground="{x:Static theme:MessageAppearance.Secondary}" Margin="0,16,0,20" HorizontalAlignment="Center" />
+        </DataTemplate>
+        <DataTemplate x:Key="SamsungMessage" x:DataType="vm:ChatMessage"><c:SamsungChatRow /></DataTemplate>
         <!--
             Message row templates. The list builds a row once per kind and re-binds it to the next message of that kind
             (see ChatList), so what counts is the number of bindings per row, not the number of elements. Rare content
@@ -654,11 +658,12 @@
         <Grid x:Name="PageContent"
               Focusable="True"
               RowDefinitions="Auto,*,Auto"
-              Background="{x:Static theme:MessageAppearance.Canvas}">
+              Background="{x:Static theme:MessageAppearance.ChatCanvas}">
 
             <!-- Row 0: Dual Header (Normal vs Selection Contextual Header) -->
             <Grid Grid.Row="0">
                 <!-- Normal Header -->
+                <Border IsVisible="{x:Static theme:MessageAppearance.Original}">
                 <Grid IsVisible="{Binding IsNotSelectionMode}"
                       Margin="8,10"
                       ColumnDefinitions="Auto,Auto,*,Auto,Auto"
@@ -746,6 +751,28 @@
                                  Foreground="{theme:ThemeBrush Light=#5E6166, Dark=#9AA0AB}" />
                     </Panel>
                 </Grid>
+
+                </Border>
+                <Border IsVisible="{x:Static theme:MessageAppearance.OneUi}" Background="{x:Static theme:MessageAppearance.Canvas}">
+                    <Grid IsVisible="{Binding IsNotSelectionMode}" Height="58" Margin="21,0" ColumnDefinitions="24,28,*,24" ColumnSpacing="8">
+                        <Border Background="Transparent" Tapped="OnBack" AutomationProperties.Name="{loc:Translate Chat_Back}">
+                            <Path Width="9" Height="16" Stretch="Uniform" Stroke="{x:Static theme:MessageAppearance.ChromeText}" StrokeThickness="1.3" Data="M16,2L6,12L16,22" HorizontalAlignment="Left" VerticalAlignment="Center" />
+                        </Border>
+                        <Border Grid.Column="1" Width="28" Height="28" CornerRadius="14" Background="{Binding Thread.AvatarBgColor}" ui:AvatarPhoto.Address="{Binding Thread.PhotoAddress}" Tapped="OnHeaderTapped">
+                            <Panel>
+                                <ui:Icon IsVisible="{Binding Thread.SamsungShowPerson}" Data="{StaticResource Icon.Person}" Width="19" Height="19" Foreground="{Binding Thread.AvatarTextColor}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                <ui:AvatarText IsVisible="{Binding Thread.SamsungShowInitials}" Text="{Binding Thread.SamsungInitials}" FontSize="16" Foreground="White" FontFamily="{x:Static theme:MessageAppearance.Font}" />
+                            </Panel>
+                        </Border>
+                        <Grid Grid.Column="2" ColumnDefinitions="Auto,Auto" VerticalAlignment="Center" Background="Transparent" Tapped="OnHeaderTapped">
+                            <TextBlock Text="{Binding Thread.Name}" ui:TextDirection.KeepSide="True" FontFamily="{x:Static theme:MessageAppearance.Font}" FontWeight="Bold" FontSize="18" Foreground="{x:Static theme:MessageAppearance.ChromeText}" MaxLines="1" TextTrimming="CharacterEllipsis" />
+                            <Path Grid.Column="1" Width="9" Height="5" Margin="8,0" Stroke="{x:Static theme:MessageAppearance.ChromeText}" StrokeThickness="1.3" Stretch="Uniform" Data="M2,6L12,16L22,6" VerticalAlignment="Center" />
+                        </Grid>
+                        <Border Grid.Column="3" Background="Transparent" Tapped="OnHeaderMenuTapped" AutomationProperties.Name="{loc:Translate Chat_MoreOptions}">
+                            <ui:Icon Data="{StaticResource Icon.MoreVert}" Width="20" Height="20" Foreground="{x:Static theme:MessageAppearance.ChromeText}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                    </Grid>
+                </Border>
 
                 <!-- Selection Contextual Header -->
                 <Border IsVisible="{Binding IsSelectionMode}"
@@ -1132,7 +1159,12 @@
                                TextAlignment="Center" />
                 </Border>
                 <Grid x:Name="Composer" ColumnDefinitions="*,Auto,Auto">
-                    <Border Grid.Column="0"
+                    <Border x:Name="SamsungVoiceButton" Grid.Column="2" Width="36" Height="36" Margin="6,0,0,0" CornerRadius="18"
+                            Background="{x:Static theme:MessageAppearance.ComposerFill}" IsVisible="False" VerticalAlignment="Center" Tapped="OnSamsungVoiceTapped" AutomationProperties.Name="{loc:Translate Samsung_Dictate}">
+                        <Path Width="20" Height="20" Stroke="{x:Static theme:MessageAppearance.ChromeText}" StrokeThickness="1.7" StrokeLineCap="Round" Stretch="Uniform" HorizontalAlignment="Center" VerticalAlignment="Center"
+                              Data="M3,10V14M6,6V18M9,3V21M12,7V17M15,4V20M18,8V16M21,10V14" />
+                    </Border>
+                    <Border x:Name="ComposerInput" Grid.Column="0"
                             Padding="12,0,4,0"
                             MinHeight="44"
                             CornerRadius="22"

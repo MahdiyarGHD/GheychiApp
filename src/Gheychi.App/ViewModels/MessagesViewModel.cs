@@ -94,13 +94,16 @@ public sealed class MessagesViewModel : INotifyPropertyChanged
 
     /// <summary>The tabs above the inbox.</summary>
     public FolderBar FolderBar { get; } = new();
+    public string UnreadConversationCountText { get; private set; } = string.Empty;
+    private bool _samsungUnreadOnly;
+    public void SetSamsungUnreadOnly(bool unread) { _samsungUnreadOnly = unread; ApplyFolderView(); }
     public string UnreadBadgeText { get; private set; } = string.Empty;
     public bool HasUnreadBadge { get; private set; }
 
     public string ActiveFolderId => _activeFolderId;
 
     /// <summary>A folder with nothing in it right now: the list shows a hint instead of blank space.</summary>
-    public bool IsFolderEmpty => Threads.Count == 0 && _inboxAll.Count > 0 && ActiveId != Folder.AllId;
+    public bool IsFolderEmpty => Threads.Count == 0 && _inboxAll.Count > 0 && (ActiveId != Folder.AllId || _samsungUnreadOnly);
 
     /// <summary>The folder the list shows: with the tabs hidden the inbox is the whole inbox, whatever folder was open.</summary>
     private string ActiveId => AppPreferences.ShowFolderBar ? _activeFolderId : Folder.AllId;
@@ -168,7 +171,8 @@ public sealed class MessagesViewModel : INotifyPropertyChanged
 
         // Without folders, or with their tabs hidden, the list is what was read, in the order it was read.
         var filtered = folders.Count > 0 && AppPreferences.ShowFolderBar;
-        ApplyItems(Threads, filtered ? FolderItems(_activeFolderId, folders, fresh) : _inboxAll);
+        var wanted = filtered ? FolderItems(_activeFolderId, folders, fresh) : _inboxAll;
+        ApplyItems(Threads, _samsungUnreadOnly ? wanted.Where(t => t.IsUnread).ToList() : wanted);
         RefreshFolderBar();
         OnPropertyChanged(nameof(IsFolderEmpty));
     }
@@ -220,6 +224,8 @@ public sealed class MessagesViewModel : INotifyPropertyChanged
         var current = _inboxAll.Select(t => live.GetValueOrDefault(t.ThreadId, t)).ToList();
         var count = current.Count(t => t.IsUnread);
         UnreadBadgeText = string.Format(Localization.LocalizationManager.Instance["Messages_UnreadBadge"], Localization.LocalizedNumbers.Number(count));
+        UnreadConversationCountText = Localization.LocalizedNumbers.Digits(FolderRules.CountText(count));
+        OnPropertyChanged(nameof(UnreadConversationCountText));
         HasUnreadBadge = Theming.MessageAppearance.OneUi && count > 0;
         OnPropertyChanged(nameof(UnreadBadgeText));
         OnPropertyChanged(nameof(HasUnreadBadge));

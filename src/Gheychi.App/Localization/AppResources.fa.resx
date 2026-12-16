@@ -879,6 +879,24 @@
   <data name="Settings_SpamSilentHint" xml:space="preserve">
     <value>پیام‌هایی که به هرزنامه می‌روند اعلان نمی‌دهند</value>
   </data>
+  <data name="Samsung_Schedule" xml:space="preserve">
+    <value>زمان‌بندی پیام</value>
+  </data>
+  <data name="Samsung_Dictate" xml:space="preserve">
+    <value>ورودی صوتی</value>
+  </data>
+  <data name="Samsung_DictationUnavailable" xml:space="preserve">
+    <value>ورودی صوتی در این دستگاه در دسترس نیست.</value>
+  </data>
+  <data name="Samsung_Conversations" xml:space="preserve">
+    <value>گفتگوها</value>
+  </data>
+  <data name="Samsung_Contacts" xml:space="preserve">
+    <value>مخاطبین</value>
+  </data>
+  <data name="Samsung_ScrollTop" xml:space="preserve">
+    <value>رفتن به ابتدای فهرست</value>
+  </data>
   <data name="Settings_InterfaceStyle" xml:space="preserve">
     <value>سبک رابط کاربری</value>
   </data>

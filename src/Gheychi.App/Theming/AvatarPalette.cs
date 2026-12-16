@@ -43,6 +43,14 @@ public static class AvatarPalette
         return (Palette.Pick(tone.BgLight, tone.BgDark), CutoutForeground);
     }
 
+    public static (IBrush Bg, IBrush Fg) ForSamsung(string address, string name, bool known)
+    {
+        if (!known)
+            return (Palette.Pick("#E6E6E6", "#383838"), Palette.Pick("#ADADAD", "#929292"));
+        string[] colors = ["#8CE7C4", "#86CBBF", "#92CCEE", "#BAB0F8", "#EFA99C", "#A6DC91"];
+        return (Palette.Brush(colors[Hash(KeyFor(address, name)) % (uint)colors.Length]), Palette.Brush("#FFFFFF"));
+    }
+
     private static string KeyFor(string? address, string? name)
     {
         if (!string.IsNullOrWhiteSpace(address))

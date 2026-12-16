@@ -1,0 +1,36 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+ xmlns:vm="clr-namespace:Gheychi.App.ViewModels" xmlns:c="clr-namespace:Gheychi.App.Controls"
+ xmlns:theme="clr-namespace:Gheychi.App.Theming" xmlns:ui="clr-namespace:Gheychi.App.Ui"
+ x:Class="Gheychi.App.Controls.SamsungChatRow" x:DataType="vm:ChatMessage">
+ <Grid Margin="21,8" ColumnDefinitions="Auto,*">
+  <Border IsVisible="{Binding IsSelectionMode}" Width="22" Height="22" CornerRadius="11" BorderThickness="1.5" BorderBrush="{Binding SelectionStroke}" Background="{Binding SelectionFill}" Margin="0,0,8,0" VerticalAlignment="Center">
+   <ui:Icon IsVisible="{Binding IsSelected}" Data="{StaticResource Icon.Check}" Width="16" Height="16" Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center" />
+  </Border>
+  <StackPanel Grid.Column="1" HorizontalAlignment="{Binding SamsungAlignment}" Spacing="4">
+   <Grid ColumnDefinitions="Auto,Auto">
+    <c:BubbleBorder x:Name="MessageBubble" Grid.Column="{Binding SamsungBubbleColumn}" Tag="bubble" Padding="12,6" CornerRadius="14" Background="{Binding SamsungBubbleFill}"
+                    BorderBrush="{Binding SearchStroke}" StrokeThickness="{Binding SearchStrokeThickness}" MaxWidth="240">
+     <TextBlock Classes="body" c:RichText.Message="{Binding}" c:RichText.LinkBrush="{Binding SamsungTextFill}" FontFamily="{x:Static theme:MessageAppearance.Font}" FontSize="{x:Static theme:MessageAppearance.ChatBodySize}"
+                Foreground="{Binding SamsungTextFill}" TextWrapping="Wrap" LineHeight="{x:Static theme:MessageAppearance.ChatLineHeight}" />
+    </c:BubbleBorder>
+    <StackPanel Grid.Column="{Binding SamsungTimeColumn}" Margin="4,0,4,4" VerticalAlignment="Bottom" Spacing="2">
+     <TextBlock Text="{Binding Time}" FontFamily="{x:Static theme:MessageAppearance.Font}" FontWeight="SemiBold" FontSize="10.5" Foreground="{x:Static theme:MessageAppearance.Secondary}" />
+     <StackPanel Orientation="Horizontal" Spacing="3">
+      <TextBlock IsVisible="{Binding IsStarred}" Text="★" FontSize="10" Foreground="#D9A343" />
+      <ui:Icon IsVisible="{Binding HasTick}" Data="{StaticResource Icon.Check}" Width="10" Height="10" Foreground="{x:Static theme:MessageAppearance.Secondary}" />
+      <ui:Icon IsVisible="{Binding HasDoubleTick}" Data="{StaticResource Icon.Check}" Width="10" Height="10" Foreground="{x:Static theme:MessageAppearance.Secondary}" />
+      <c:SendingSpinner IsVisible="{Binding IsSending}" Foreground="{x:Static theme:MessageAppearance.Secondary}" />
+     </StackPanel>
+    </StackPanel>
+   </Grid>
+   <Border Tag="reaction" IsVisible="{Binding HasReaction}" CornerRadius="12" Padding="6,2" Background="{x:Static theme:MessageAppearance.ChromeFill}" HorizontalAlignment="Left">
+    <TextBlock Text="{Binding ReactionText}" FontSize="13" Foreground="{Binding ReactionTextColor}" />
+   </Border>
+   <TextBlock IsVisible="{Binding SimTagVisible}" Text="{Binding SimTagText}" FontSize="9.5" Foreground="{x:Static theme:MessageAppearance.Secondary}" />
+   <TextBlock Tag="failed" IsVisible="{Binding HasRetry}" Text="{Binding RetryText}" FontSize="11" Foreground="{Binding RetryBrush}" />
+   <Border Tag="copycode" IsVisible="{Binding ShowCopyCode}" Padding="8,4" CornerRadius="12" Background="{x:Static theme:MessageAppearance.ChromeFill}" HorizontalAlignment="Left">
+    <TextBlock Text="{Binding CopyCodeText}" FontSize="11" Foreground="{x:Static theme:MessageAppearance.ChromeText}" />
+   </Border>
+  </StackPanel>
+ </Grid>
+</UserControl>

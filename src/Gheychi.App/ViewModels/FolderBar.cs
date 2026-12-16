@@ -68,9 +68,9 @@ public sealed class FolderPill : INotifyPropertyChanged
 
     public bool HasUnread => _unreadText.Length > 0;
 
-    public IBrush Fill => _isActive ? Palette.Accent(AccentRole.Solid) : InactiveFill;
+    public IBrush Fill => MessageAppearance.OneUi ? (_isActive ? MessageAppearance.ChromeSelection : Palette.Transparent) : _isActive ? Palette.Accent(AccentRole.Solid) : InactiveFill;
 
-    public IBrush TextBrush => _isActive ? ActiveText : InactiveText;
+    public IBrush TextBrush => MessageAppearance.OneUi ? MessageAppearance.ChromeText : _isActive ? ActiveText : InactiveText;
 
     public FontFamily Font => _isActive ? AppFonts.Bold : AppFonts.Regular;
 
@@ -143,7 +143,7 @@ public sealed class FolderBar : INotifyPropertyChanged
     {
         if (MessageAppearance.OneUi)
             folders = folders.Where(f => f.Smart != SmartFolder.Unread).ToList();
-        var wanted = folders.Count == 0
+        var wanted = folders.Count == 0 && !MessageAppearance.OneUi
             ? []
             : new[] { new Folder(Folder.AllId, string.Empty, FolderRules.DefaultIcon) }.Concat(folders).ToList();
 

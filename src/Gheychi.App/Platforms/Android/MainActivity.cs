@@ -8,6 +8,7 @@ using Android.Views;
 using AndroidX.Core.View;
 using Avalonia.Android;
 using Gheychi.App.Gestures;
+using Gheychi.App.Platforms.Android;
 using Gheychi.App.Platforms.Android.Notifications;
 
 namespace Gheychi.App;
@@ -246,6 +247,12 @@ public class MainActivity : AvaloniaMainActivity
         if (requestCode == WallpaperPickRequestCode)
         {
             WallpaperPicked?.Invoke(resultCode == Result.Ok ? data?.Data : null);
+            return;
+        }
+
+        if (requestCode == SamsungDictation.RequestCode)
+        {
+            SamsungDictation.Complete(resultCode == Result.Ok ? data?.GetStringArrayListExtra(RecognizerIntent.ExtraResults)?.FirstOrDefault() : null);
             return;
         }
 

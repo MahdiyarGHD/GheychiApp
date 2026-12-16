@@ -20,6 +20,7 @@
     </ItemGroup>
 
     <ItemGroup>
+        <Compile Include="../../src/Gheychi.App/Theming/PinnedRowGeometry.cs" Link="Presentation/PinnedRowGeometry.cs" />
         <Compile Include="../../src/Gheychi.App/Theming/InboxSections.cs" Link="Presentation/InboxSections.cs" />
     </ItemGroup>
 
