@@ -26,8 +26,6 @@ public partial class ChatView
         Grid.SetColumn(SimButton, 0);
         Avalonia.Automation.AutomationProperties.SetName(SimButton, LocalizationManager.Instance["Chat_MoreOptions"]);
         SimButton.Width = SimButton.Height = 36;
-        SimButton.ClearValue(Border.BackgroundProperty);
-        SimButton.Background = Brushes.Transparent;
         SimButton.Margin = new Thickness(0, 0, 12, 0);
         // Keep the SIM control and its accessible name; the plus opens the existing SIM chooser.
         if (SimButton.Child is Control previous)
