@@ -9,7 +9,7 @@
             <Setter Property="StrokeThickness" Value="1.4" />
             <Setter Property="StrokeLineCap" Value="Round" />
             <Setter Property="StrokeJoin" Value="Round" />
-            <Setter Property="Width" Value="20" /><Setter Property="Height" Value="20" />
+            <Setter Property="Width" Value="16" /><Setter Property="Height" Value="16" />
             <Setter Property="Stretch" Value="Uniform" />
             <Setter Property="HorizontalAlignment" Value="Center" /><Setter Property="VerticalAlignment" Value="Center" />
         </Style>
@@ -81,7 +81,7 @@
         </Border>
         <Border x:Name="ComposeButton" Width="50" Height="50" CornerRadius="25" Margin="0,0,12,56" HorizontalAlignment="Right" VerticalAlignment="Bottom"
                 Background="{x:Static theme:MessageAppearance.ChromeFill}" Tapped="OnComposeTapped" IsVisible="{Binding IsNotSelectionMode}" AutomationProperties.Name="{loc:Translate Compose_Title}">
-            <Path Classes="chromeIcon" Width="26" Height="26" Data="M17,19H10L5,23V18C2,16 2,12 2,9C2,4 5,2 11,2C18,2 21,4 21,10V13M20,16V23M16.5,19.5H23.5" />
+            <Path Classes="chromeIcon" Width="22" Height="22" Data="M17,19H10L5,23V18C2,16 2,12 2,9C2,4 5,2 11,2C18,2 21,4 21,10V13M20,16V23M16.5,19.5H23.5" />
         </Border>
         <Border Width="180" Height="48" CornerRadius="26" Margin="0,0,0,4" Padding="3" HorizontalAlignment="Center" VerticalAlignment="Bottom"
                 Background="{x:Static theme:MessageAppearance.ChromeFill}" IsVisible="{Binding IsNotSelectionMode}" BoxShadow="0 1 5 0 #18000000">

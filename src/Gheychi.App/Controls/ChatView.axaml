@@ -11,7 +11,7 @@
 
     <UserControl.Resources>
         <DataTemplate x:Key="SamsungDate" x:DataType="vm:DateSeparatorItem">
-            <TextBlock Text="{Binding Text}" FontFamily="{x:Static theme:MessageAppearance.Font}" FontWeight="Bold" FontSize="10.5" Foreground="{x:Static theme:MessageAppearance.Secondary}" Margin="0,16,0,20" HorizontalAlignment="Center" />
+            <TextBlock Text="{Binding SamsungText}" FontFamily="{x:Static theme:MessageAppearance.Font}" FontWeight="Bold" FontSize="10.5" Foreground="{x:Static theme:MessageAppearance.Secondary}" Margin="0,16,0,20" HorizontalAlignment="Center" />
         </DataTemplate>
         <DataTemplate x:Key="SamsungMessage" x:DataType="vm:ChatMessage"><c:SamsungChatRow /></DataTemplate>
         <!--
@@ -987,6 +987,7 @@
                              SelectionForegroundBrush="{x:Null}" />
                 </Canvas>
 
+                <Panel IsVisible="{x:Static theme:MessageAppearance.Original}">
                 <Border Margin="0,8,0,0"
                         Padding="12,4"
                         CornerRadius="11"
@@ -999,6 +1000,7 @@
                                FontSize="11"
                                Foreground="#8A8F98" />
                 </Border>
+                </Panel>
 
                 <StackPanel x:Name="SkeletonOverlay"
                             IsVisible="False"
@@ -1161,7 +1163,7 @@
                 <Grid x:Name="Composer" ColumnDefinitions="*,Auto,Auto">
                     <Border x:Name="SamsungVoiceButton" Grid.Column="2" Width="36" Height="36" Margin="6,0,0,0" CornerRadius="18"
                             Background="{x:Static theme:MessageAppearance.ComposerFill}" IsVisible="False" VerticalAlignment="Center" Tapped="OnSamsungVoiceTapped" AutomationProperties.Name="{loc:Translate Samsung_Dictate}">
-                        <Path Width="20" Height="20" Stroke="{x:Static theme:MessageAppearance.ChromeText}" StrokeThickness="1.7" StrokeLineCap="Round" Stretch="Uniform" HorizontalAlignment="Center" VerticalAlignment="Center"
+                        <Path Width="17" Height="17" Stroke="{x:Static theme:MessageAppearance.ChromeText}" StrokeThickness="1.4" StrokeLineCap="Round" Stretch="Uniform" HorizontalAlignment="Center" VerticalAlignment="Center"
                               Data="M3,10V14M6,6V18M9,3V21M12,7V17M15,4V20M18,8V16M21,10V14" />
                     </Border>
                     <Border x:Name="ComposerInput" Grid.Column="0"

@@ -26,6 +26,7 @@ public partial class ChatView
         Grid.SetColumn(SimButton, 0);
         Avalonia.Automation.AutomationProperties.SetName(SimButton, LocalizationManager.Instance["Chat_MoreOptions"]);
         SimButton.Width = SimButton.Height = 36;
+        SimButton.ClearValue(Border.BackgroundProperty);
         SimButton.Background = Brushes.Transparent;
         SimButton.Margin = new Thickness(0, 0, 12, 0);
         // Keep the SIM control and its accessible name; the plus opens the existing SIM chooser.
@@ -41,7 +42,7 @@ public partial class ChatView
                     new Avalonia.Controls.Shapes.Path
                     {
                         Data = Geometry.Parse("M12,3V21M3,12H21"), Stroke = MessageAppearance.ChromeText,
-                        StrokeThickness = 1.4, Width = 20, Height = 20, Stretch = Stretch.Uniform,
+                        StrokeThickness = 1.4, Width = 15, Height = 15, Stretch = Stretch.Uniform,
                         HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center
                     }
                 }
@@ -56,6 +57,7 @@ public partial class ChatView
         MessageEntry.FontSize = MessageAppearance.ChatBodySize;
         MessageEntry.PlaceholderText = string.Empty;
         EmojiButton.Width = EmojiButton.Height = 28;
+        EmojiButtonIcon.Width = EmojiButtonIcon.Height = 17;
         SendButton.Width = SendButton.Height = 36;
         SendButton.CornerRadius = new CornerRadius(18);
         SendButton.Background = MessageAppearance.OutgoingBubble;
