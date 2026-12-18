@@ -693,6 +693,22 @@
   <data name="Settings_Sims" xml:space="preserve">
     <value>SIM cards</value>
   </data>
+  <data name="Settings_NotificationIcon" xml:space="preserve">
+    <value>Notification icon</value>
+  </data>
+  <data name="Settings_WakeScreen" xml:space="preserve">
+    <value>Wake screen for new messages</value>
+  </data>
+  <data name="Settings_WakeScreenHint" xml:space="preserve">
+    <value>Briefly lights the locked screen for new messages. Respects Do Not Disturb and quiet channels. Android 15 and later or your phone may restrict this; enable wake screen in your phone’s notification settings if needed.</value>
+  </data>
+  <data name="Settings_NotificationIconApp" xml:space="preserve"><value>Match app icon</value></data>
+  <data name="Settings_NotificationIconOriginal" xml:space="preserve">
+    <value>Original</value>
+  </data>
+  <data name="Settings_NotificationIconSamsung" xml:space="preserve">
+    <value>Samsung</value>
+  </data>
   <data name="Settings_Notifications" xml:space="preserve">
     <value>Notifications</value>
   </data>

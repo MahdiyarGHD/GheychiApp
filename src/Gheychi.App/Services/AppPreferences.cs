@@ -110,6 +110,18 @@ public static class AppPreferences
         set => Preferences.Default.Set(LastFolderKey, value);
     }
 
+    public static string NotificationIcon
+    {
+        get => Preferences.Default.Get("notification_icon_v1", "message");
+        set => Preferences.Default.Set("notification_icon_v1", value);
+    }
+
+    public static bool WakeScreenOnMessage
+    {
+        get => Preferences.Default.Get("notification_wake_screen_v1", false);
+        set => Preferences.Default.Set("notification_wake_screen_v1", value);
+    }
+
     public static bool ShowContentOnLockScreen
     {
         get => Preferences.Default.Get(LockScreenContentKey, true);
