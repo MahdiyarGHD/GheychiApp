@@ -702,6 +702,7 @@
   <data name="Settings_WakeScreenHint" xml:space="preserve">
     <value>صفحهٔ قفل برای پیام جدید کوتاه روشن می‌شود. مزاحم نشوید و کانال‌های بی‌صدا رعایت می‌شوند. اندروید ۱۵ به بعد یا سازندهٔ گوشی ممکن است این قابلیت را محدود کند؛ در صورت نیاز روشن شدن صفحه را در تنظیمات اعلان گوشی فعال کنید.</value>
   </data>
+  <data name="Settings_NotificationIconApp" xml:space="preserve"><value>هماهنگ با آیکون برنامه</value></data>
   <data name="Settings_NotificationIconOriginal" xml:space="preserve">
     <value>اصلی</value>
   </data>

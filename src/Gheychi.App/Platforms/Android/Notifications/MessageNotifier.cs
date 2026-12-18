@@ -285,6 +285,20 @@ internal static class MessageNotifier
         // Read the preference for each post: changing the icon does not require a restart.
         var name = Gheychi.App.Services.AppPreferences.NotificationIcon switch
         {
+            "app" => Gheychi.App.Services.AppPreferences.AppIcon switch
+            {
+                "samsung" => "ic_stat_app_samsung",
+                "bubble" => "ic_stat_app_bubble",
+                "dots" => "ic_stat_app_dots",
+                "forum" => "ic_stat_app_forum",
+                "light" => "ic_stat_app_light",
+#if GOOGLE_PLAY
+                "stock" => "ic_stat_message",
+#else
+                "stock" => "ic_stat_app_google",
+#endif
+                _ => "ic_stat_app_gheychi"
+            },
             "samsung" => "ic_stat_samsung",
             "bubble" => "ic_stat_bubble",
             _ => "ic_stat_message"

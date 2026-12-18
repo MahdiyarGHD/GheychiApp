@@ -26,7 +26,7 @@ public partial class NotificationSettingsScreen : SettingsScreen
 
     private void ShowNotificationIcon()
     {
-        var segments = new[] { NotificationMessage, NotificationSamsung, NotificationBubble };
+        var segments = new[] { NotificationApp, NotificationMessage, NotificationSamsung, NotificationBubble };
         SettingsUi.Select(segments, segments.FirstOrDefault(s => (string?)s.Tag == AppPreferences.NotificationIcon) ?? NotificationMessage);
     }
 
