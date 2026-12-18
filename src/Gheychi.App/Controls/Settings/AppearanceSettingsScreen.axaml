@@ -39,6 +39,12 @@
                                 <TextBlock Text="{loc:Translate Settings_IconGheychi}" Classes="segmentTitle" />
                             </StackPanel>
                         </Border>
+                        <Border x:Name="IconSamsung" Tag="samsung" Classes="segment" Tapped="OnIconTapped">
+                            <StackPanel Spacing="8">
+                                <Image Source="avares://Gheychi.App/UiAssets/AppIcon/samsung.png" Width="56" Height="56" />
+                                <TextBlock Text="{loc:Translate Settings_IconSamsung}" Classes="segmentTitle" />
+                            </StackPanel>
+                        </Border>
                         <Border x:Name="IconStock" Tag="stock" Classes="segment" Tapped="OnIconTapped">
                             <StackPanel Spacing="8">
                                 <!-- The GitHub build puts the Google icon here (code-behind). -->

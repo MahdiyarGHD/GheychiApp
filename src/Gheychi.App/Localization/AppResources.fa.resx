@@ -1971,6 +1971,9 @@
   <data name="Settings_IconForum" xml:space="preserve">
     <value>بنفش</value>
   </data>
+  <data name="Settings_IconSamsung" xml:space="preserve">
+    <value>سامسونگ</value>
+  </data>
   <data name="Settings_IconLight" xml:space="preserve">
     <value>روشن</value>
   </data>

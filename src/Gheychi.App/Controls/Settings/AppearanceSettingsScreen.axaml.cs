@@ -158,7 +158,7 @@ public partial class AppearanceSettingsScreen : SettingsScreen
         }
     }
 
-    private Border[] IconSegments => [IconGheychi, IconStock, IconBubble, IconDots, IconForum, IconLight];
+    private Border[] IconSegments => [IconGheychi, IconStock, IconBubble, IconDots, IconForum, IconLight, IconSamsung];
 
     private void ShowAppIcon(string icon) =>
         SettingsUi.Select(IconSegments, IconSegments.FirstOrDefault(s => (string?)s.Tag == icon) ?? IconGheychi);

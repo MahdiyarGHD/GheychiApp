@@ -32,6 +32,7 @@ public static class AppPreferences
     public const string LanguagePersian = "fa";
 
     public const string IconGheychi = "gheychi";
+    public const string IconSamsung = "samsung";
     public const string IconStock = "stock";
     public const string IconBubble = "bubble";
     public const string IconDots = "dots";
