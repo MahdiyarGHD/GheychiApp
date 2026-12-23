@@ -1983,4 +1983,114 @@
   <data name="Settings_IconLight" xml:space="preserve">
     <value>روشن</value>
   </data>
+  <data name="Settings_SectionBackup" xml:space="preserve">
+    <value>پشتیبان‌گیری و بازیابی</value>
+  </data>
+  <data name="Settings_Backup" xml:space="preserve">
+    <value>پشتیبان‌گیری</value>
+  </data>
+  <data name="Settings_BackupHint" xml:space="preserve">
+    <value>ذخیره‌ی پیام‌ها، پوشه‌ها و تنظیمات در یک فایل</value>
+  </data>
+  <data name="Settings_Restore" xml:space="preserve">
+    <value>بازیابی</value>
+  </data>
+  <data name="Settings_RestoreHint" xml:space="preserve">
+    <value>افزودن محتوای فایل پشتیبان به این گوشی</value>
+  </data>
+  <data name="Backup_PasswordTitle" xml:space="preserve">
+    <value>محافظت از فایل پشتیبان</value>
+  </data>
+  <data name="Backup_PasswordText" xml:space="preserve">
+    <value>برای رمزگذاری فایل یک گذرواژه بنویسید یا آن را خالی بگذارید. گذرواژه‌ی فراموش‌شده قابل بازیابی نیست.</value>
+  </data>
+  <data name="Backup_PasswordHint" xml:space="preserve">
+    <value>گذرواژه</value>
+  </data>
+  <data name="Backup_RepeatTitle" xml:space="preserve">
+    <value>تکرار گذرواژه</value>
+  </data>
+  <data name="Backup_RepeatText" xml:space="preserve">
+    <value>برای بازیابی این فایل به آن نیاز دارید.</value>
+  </data>
+  <data name="Backup_Mismatch" xml:space="preserve">
+    <value>گذرواژه‌ها یکی نیستند</value>
+  </data>
+  <data name="Backup_Next" xml:space="preserve">
+    <value>بعدی</value>
+  </data>
+  <data name="Backup_PlainTitle" xml:space="preserve">
+    <value>پشتیبان‌گیری بدون گذرواژه؟</value>
+  </data>
+  <data name="Backup_PlainText" xml:space="preserve">
+    <value>هر کسی که به فایل دسترسی پیدا کند می‌تواند همه‌ی پیام‌های شما را بخواند.</value>
+  </data>
+  <data name="Backup_Working" xml:space="preserve">
+    <value>در حال پشتیبان‌گیری</value>
+  </data>
+  <data name="Backup_WorkingText" xml:space="preserve">
+    <value>برنامه را باز نگه دارید.</value>
+  </data>
+  <data name="Backup_DoneTitle" xml:space="preserve">
+    <value>از {0} پیام پشتیبان گرفته شد</value>
+  </data>
+  <data name="Backup_DoneText" xml:space="preserve">
+    <value>پیام‌های چندرسانه‌ای، پیام‌های زمان‌بندی‌شده، سطل بازیافت، هرزنامه‌ها و پس‌زمینه‌ها در فایل پشتیبان نیستند.</value>
+  </data>
+  <data name="Backup_Failed" xml:space="preserve">
+    <value>ذخیره‌ی فایل پشتیبان ممکن نشد.</value>
+  </data>
+  <data name="Restore_PasswordTitle" xml:space="preserve">
+    <value>گذرواژه‌ی فایل پشتیبان</value>
+  </data>
+  <data name="Restore_PasswordText" xml:space="preserve">
+    <value>این فایل رمزگذاری شده است. گذرواژه‌ای را که با آن ساخته شده وارد کنید.</value>
+  </data>
+  <data name="Restore_WrongPassword" xml:space="preserve">
+    <value>گذرواژه اشتباه است یا فایل آسیب دیده است. دوباره امتحان کنید.</value>
+  </data>
+  <data name="Restore_Opening" xml:space="preserve">
+    <value>در حال باز کردن فایل پشتیبان</value>
+  </data>
+  <data name="Restore_ConfirmTitle" xml:space="preserve">
+    <value>این فایل بازیابی شود؟</value>
+  </data>
+  <data name="Restore_ConfirmText" xml:space="preserve">
+    <value>{0} پیام، ذخیره‌شده: {1}.
+
+پیام‌هایی که در این گوشی نیستند اضافه می‌شوند و چیزی حذف نمی‌شود. تنظیمات برنامه جایگزین می‌شود و برنامه دوباره اجرا می‌شود.</value>
+  </data>
+  <data name="Restore_Working" xml:space="preserve">
+    <value>در حال بازیابی</value>
+  </data>
+  <data name="Restore_WorkingText" xml:space="preserve">
+    <value>ممکن است چند دقیقه طول بکشد. برنامه را باز نگه دارید.</value>
+  </data>
+  <data name="Restore_Progress" xml:space="preserve">
+    <value>{0} از {1}</value>
+  </data>
+  <data name="Restore_DoneTitle" xml:space="preserve">
+    <value>بازیابی تمام شد</value>
+  </data>
+  <data name="Restore_DoneText" xml:space="preserve">
+    <value>{0} پیام اضافه شد.</value>
+  </data>
+  <data name="Restore_PartText" xml:space="preserve">
+    <value>{0} پیام اضافه شد، اما {1} پیام اضافه نشد. برای تلاش دوباره همین فایل را بازیابی کنید.</value>
+  </data>
+  <data name="Restore_NotDefault" xml:space="preserve">
+    <value>برای بازیابی پیام‌ها، قیچی باید برنامه‌ی پیش‌فرض پیامک باشد.</value>
+  </data>
+  <data name="Restore_NotABackup" xml:space="preserve">
+    <value>این فایل، پشتیبان قیچی نیست.</value>
+  </data>
+  <data name="Restore_NewerVersion" xml:space="preserve">
+    <value>این فایل با نسخه‌ی جدیدتری از قیچی ساخته شده است. اول برنامه را به‌روز کنید.</value>
+  </data>
+  <data name="Restore_Damaged" xml:space="preserve">
+    <value>فایل پشتیبان آسیب دیده است.</value>
+  </data>
+  <data name="Restore_Failed" xml:space="preserve">
+    <value>بازیابی کامل نشد. چیزی حذف نشده است و می‌توانید همین فایل را دوباره بازیابی کنید.</value>
+  </data>
 </root>

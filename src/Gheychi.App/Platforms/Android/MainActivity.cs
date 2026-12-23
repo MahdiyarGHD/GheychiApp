@@ -38,6 +38,7 @@ public class MainActivity : AvaloniaMainActivity
     public const int VoiceSearchRequestCode = 7301;
     public const int DefaultSmsRequestCode = 7302;
     public const int WallpaperPickRequestCode = 7303;
+    public const int BackupFileRequestCode = 7304;
 
     /// <summary>Raised whenever the app comes back to the front, e.g. from a system prompt such as the default-SMS-app dialog.</summary>
     public static event Action? Resumed;
@@ -47,6 +48,9 @@ public class MainActivity : AvaloniaMainActivity
 
     /// <summary>The photo picker closed: the picked image, or null.</summary>
     public static event Action<global::Android.Net.Uri?>? WallpaperPicked;
+
+    /// <summary>The file picker for a backup closed: the chosen file, or null.</summary>
+    public static event Action<global::Android.Net.Uri?>? BackupFilePicked;
 
     // Once per process: the launch window let the first frame through, or stopped waiting for it. Work that is not on the
     // first frame (the other tabs, the badges, the provider refresh) waits for this, not for a delay that could end
@@ -246,6 +250,12 @@ public class MainActivity : AvaloniaMainActivity
         if (requestCode == WallpaperPickRequestCode)
         {
             WallpaperPicked?.Invoke(resultCode == Result.Ok ? data?.Data : null);
+            return;
+        }
+
+        if (requestCode == BackupFileRequestCode)
+        {
+            BackupFilePicked?.Invoke(resultCode == Result.Ok ? data?.Data : null);
             return;
         }
 

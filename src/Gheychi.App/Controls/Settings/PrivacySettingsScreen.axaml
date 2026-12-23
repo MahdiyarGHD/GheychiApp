@@ -23,6 +23,37 @@
                     </Grid>
                 </Border>
 
+                <TextBlock Text="{settings:UpperTranslate Settings_SectionBackup}" Classes="sectionTitle" />
+                <Border Classes="card">
+                    <StackPanel>
+                        <Border Classes="row" Tapped="OnBackUpTapped">
+                            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="14">
+                                <Border Classes="badge">
+                                    <ui:Icon Classes="badgeIcon" Data="{StaticResource Icon.Download}"
+                                             Foreground="{theme:ThemeBrush Light=#393B3E, Dark=#DDDEDF}" />
+                                </Border>
+                                <StackPanel Grid.Column="1" Spacing="1" VerticalAlignment="Center">
+                                    <TextBlock Text="{loc:Translate Settings_Backup}" Classes="rowTitle" />
+                                    <TextBlock Text="{loc:Translate Settings_BackupHint}" Classes="rowSubtitle" />
+                                </StackPanel>
+                            </Grid>
+                        </Border>
+                        <Border Classes="divider" />
+                        <Border Classes="row" Tapped="OnRestoreTapped">
+                            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="14">
+                                <Border Classes="badge">
+                                    <ui:Icon Classes="badgeIcon" Data="{StaticResource Icon.History}"
+                                             Foreground="{theme:ThemeBrush Light=#393B3E, Dark=#DDDEDF}" />
+                                </Border>
+                                <StackPanel Grid.Column="1" Spacing="1" VerticalAlignment="Center">
+                                    <TextBlock Text="{loc:Translate Settings_Restore}" Classes="rowTitle" />
+                                    <TextBlock Text="{loc:Translate Settings_RestoreHint}" Classes="rowSubtitle" />
+                                </StackPanel>
+                            </Grid>
+                        </Border>
+                    </StackPanel>
+                </Border>
+
                 <TextBlock Text="{settings:UpperTranslate Settings_SectionData}" Classes="sectionTitle" />
                 <Border Classes="card">
                     <StackPanel>

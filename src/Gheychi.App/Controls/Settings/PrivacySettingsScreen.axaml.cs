@@ -1,5 +1,6 @@
 using Avalonia.Input;
 using Gheychi.App.Localization;
+using Gheychi.App.Services;
 using Gheychi.App.Ui;
 using Gheychi.App.ViewModels;
 
@@ -21,6 +22,10 @@ public partial class PrivacySettingsScreen : SettingsScreen
         var count = _spam?.Count ?? 0;
         ClearSpamHint.Text = count == 0 ? loc["Settings_ClearSpamNone"] : string.Format(loc["Settings_ClearSpamHint"], SettingsUi.Number(count));
     }
+
+    private void OnBackUpTapped(object? sender, TappedEventArgs e) => _ = BackupFlow.BackUpAsync();
+
+    private void OnRestoreTapped(object? sender, TappedEventArgs e) => _ = BackupFlow.RestoreAsync();
 
     private void OnClearSearchesTapped(object? sender, TappedEventArgs e)
     {

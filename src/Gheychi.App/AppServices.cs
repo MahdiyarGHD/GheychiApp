@@ -95,6 +95,15 @@ internal static class AppServices
         services.Singleton<IPinStore>(() => new Services.PreferencesPinStore());
         services.Singleton<IScheduledSendStore>(() => new Services.PreferencesScheduledSendStore());
         services.Singleton(() => new Services.PreferencesFolderStore());
+        services.Singleton(() => new Services.AppBackup(
+            services.Get<ISmsService>(),
+            services.Get<IMessageMetadataRepository>(),
+            services.Get<IPinStore>(),
+            services.Get<Services.PreferencesFolderStore>(),
+            services.Get<IDraftStore>(),
+            services.Get<IBlockedSenders>(),
+            services.Get<ITrustedSenders>(),
+            services.Get<ISpamSettings>()));
         services.Singleton<IScheduledSendScheduler>(() => new ScheduledSendAlarm());
         // A new reason to hold back a notification (archived, snoozed) is one more INotificationRule here.
         // Spam never gets this far: it is quarantined before the message is stored.

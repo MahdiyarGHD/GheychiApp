@@ -23,6 +23,9 @@ public sealed class Preferences
 
     public void Remove(string key) => Store.Edit()!.Remove(key)!.Apply();
 
+    /// <summary>Waits until every change so far is on disk. A restart of the app ends the process without waiting.</summary>
+    public void Flush() => Store.Edit()!.Commit();
+
     public T Get<T>(string key, T defaultValue)
     {
         if (!Store.Contains(key))

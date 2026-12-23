@@ -110,6 +110,40 @@ public sealed class FolderBook
         return changed;
     }
 
+    /// <summary>
+    /// Adds the folders of a backup and what was in them; true when anything changed. A folder already here, by id or by
+    /// name, takes the conversations and keeps its own name, icon and place.
+    /// </summary>
+    public bool Merge(IEnumerable<(Folder Folder, IReadOnlyCollection<long> ThreadIds)> incoming)
+    {
+        var changed = false;
+        foreach (var (folder, threadIds) in incoming)
+        {
+            if (folder.Smart is { } smart)
+            {
+                changed |= Enum.IsDefined(smart) && AddSmart(smart) is not null;
+                continue;
+            }
+
+            var name = FolderRules.NormalizeName(folder.Name);
+            if (name.Length == 0 || string.IsNullOrEmpty(folder.Id))
+                continue;
+
+            var target = _folders.Find(f => f.Id == folder.Id)
+                ?? _folders.Find(f => !f.IsSmart && string.Equals(f.Name, name, StringComparison.OrdinalIgnoreCase));
+            if (target is null)
+            {
+                target = folder with { Name = name, IconKey = FolderRules.IconOrDefault(folder.IconKey) };
+                _folders.Add(target);
+                changed = true;
+            }
+
+            changed |= SetMembership(threadIds, target.Id, true);
+        }
+
+        return changed;
+    }
+
     public string Serialize() => JsonSerializer.Serialize(new Saved(
         _folders.ToList(),
         _members.Where(m => m.Value.Count > 0).ToDictionary(m => m.Key, m => m.Value.ToList())),
