@@ -1836,6 +1836,15 @@
   <data name="Scan_ReportSpam" xml:space="preserve">
     <value>گزارش به‌عنوان هرزنامه</value>
   </data>
+  <data name="Scan_ReportSenderTitle" xml:space="preserve">
+    <value>{0} پیام این فرستنده به‌عنوان هرزنامه گزارش شود؟</value>
+  </data>
+  <data name="Scan_ReportSenderBody" xml:space="preserve">
+    <value>متن این پیام‌ها برای بهبود فیلتر ارسال می‌شود. شماره‌تلفن‌ها و لینک‌ها حذف می‌شوند، اما نام و سایر اطلاعات شخصی حذف نمی‌شوند. پیامی را که نباید گزارش شود، اول «هرزنامه نیست» کنید.</value>
+  </data>
+  <data name="Scan_NothingToReport" xml:space="preserve">
+    <value>پیام گزارش‌نشده‌ای از این فرستنده نمانده است</value>
+  </data>
   <data name="Scan_ReportNotSpam" xml:space="preserve">
     <value>گزارش به‌عنوان پیام معمولی</value>
   </data>

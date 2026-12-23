@@ -1836,6 +1836,15 @@
   <data name="Scan_ReportSpam" xml:space="preserve">
     <value>Report as spam</value>
   </data>
+  <data name="Scan_ReportSenderTitle" xml:space="preserve">
+    <value>Report {0} messages from this sender as spam?</value>
+  </data>
+  <data name="Scan_ReportSenderBody" xml:space="preserve">
+    <value>Their text is sent to improve the filter. Phone numbers and links are removed, but names and other personal details are not. Mark any message that should stay out as "Not spam" first.</value>
+  </data>
+  <data name="Scan_NothingToReport" xml:space="preserve">
+    <value>Nothing left to report from this sender</value>
+  </data>
   <data name="Scan_ReportNotSpam" xml:space="preserve">
     <value>Report as not spam</value>
   </data>
