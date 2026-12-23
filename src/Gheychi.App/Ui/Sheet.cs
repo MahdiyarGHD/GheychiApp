@@ -338,7 +338,7 @@ public static class Sheet
                 AcceptsReturn = multiline,
                 TextWrapping = multiline ? TextWrapping.Wrap : TextWrapping.NoWrap,
                 MaxHeight = multiline ? 160 : double.PositiveInfinity,
-                MinHeight = multiline ? 72 : 0
+                MinHeight = multiline ? 72 : 48
             };
             box.Classes.Add("plain");
             if (maxLength > 0)
@@ -354,8 +354,9 @@ public static class Sheet
             var field = new Border
             {
                 Background = Field,
-                CornerRadius = new CornerRadius(12),
-                Padding = new Thickness(12, multiline ? 4 : 2),
+                CornerRadius = new CornerRadius(8),
+                Padding = new Thickness(14, multiline ? 8 : 0),
+                Margin = new Thickness(0, 6),
                 Child = box
             };
 
