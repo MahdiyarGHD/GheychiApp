@@ -12,17 +12,9 @@ public abstract class ScanCheckRow : INotifyPropertyChanged
 {
     public event PropertyChangedEventHandler? PropertyChanged;
 
-    protected abstract bool? CheckState { get; }
+    public abstract bool? CheckState { get; }
 
-    public IBrush CheckFill => CheckState == false ? Palette.Transparent : Palette.Accent(AccentRole.Solid);
-    public IBrush CheckStroke => CheckState == false ? Palette.Brush("#8A8F98") : Palette.Accent(AccentRole.Solid);
-    public string CheckGlyph => CheckState switch { true => "✓", null => "–", _ => string.Empty };
-
-    public void RaiseCheckChanged()
-    {
-        foreach (var name in (string[])[nameof(CheckFill), nameof(CheckStroke), nameof(CheckGlyph)])
-            Raise(name);
-    }
+    public void RaiseCheckChanged() => Raise(nameof(CheckState));
 
     protected void Raise(string name) => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(name));
 }
@@ -75,7 +67,7 @@ public sealed class ScanMessageRow : ScanCheckRow
 
     public double RowOpacity => _kept ? 0.45 : 1;
 
-    protected override bool? CheckState => _selected;
+    public override bool? CheckState => _selected;
 }
 
 /// <summary>A sender's messages in the review or a batch, folded under one row.</summary>
@@ -114,7 +106,7 @@ public sealed class ScanGroupRow : ScanCheckRow
 
     public IEnumerable<ScanMessageRow> All => Hits.Concat(Others);
 
-    protected override bool? CheckState
+    public override bool? CheckState
     {
         get
         {

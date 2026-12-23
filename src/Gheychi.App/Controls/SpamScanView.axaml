@@ -229,18 +229,7 @@
                                                     Background="Transparent"
                                                     IsVisible="{Binding ShowCheck}"
                                                     VerticalAlignment="Center">
-                                                <Border Width="22"
-                                                        Height="22"
-                                                        CornerRadius="11"
-                                                        BorderThickness="1.5"
-                                                        Background="{Binding CheckFill}"
-                                                        BorderBrush="{Binding CheckStroke}">
-                                                    <TextBlock Text="{Binding CheckGlyph}"
-                                                               FontSize="12"
-                                                               Foreground="White"
-                                                               HorizontalAlignment="Center"
-                                                               VerticalAlignment="Center" />
-                                                </Border>
+                                                <ui:SelectionMark Width="22" Height="22" Checked="{Binding CheckState}" />
                                             </Border>
                                             <TextBlock Grid.Column="1"
                                                        Margin="16,10,8,0"
@@ -303,18 +292,7 @@
                                                     Background="Transparent"
                                                     IsVisible="{Binding ShowCheck}"
                                                     VerticalAlignment="Top">
-                                                <Border Width="20"
-                                                        Height="20"
-                                                        CornerRadius="10"
-                                                        BorderThickness="1.5"
-                                                        Background="{Binding CheckFill}"
-                                                        BorderBrush="{Binding CheckStroke}">
-                                                    <TextBlock Text="{Binding CheckGlyph}"
-                                                               FontSize="11"
-                                                               Foreground="White"
-                                                               HorizontalAlignment="Center"
-                                                               VerticalAlignment="Center" />
-                                                </Border>
+                                                <ui:SelectionMark Width="20" Height="20" Checked="{Binding CheckState}" />
                                             </Border>
                                             <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" Margin="14,10,0,0">
                                                 <TextBlock Text="{Binding Percent}"

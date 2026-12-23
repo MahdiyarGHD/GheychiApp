@@ -19,10 +19,8 @@ public sealed class ChatMessage : INotifyPropertyChanged
     private static readonly IBrush IncomingBg = Palette.Pick("#FFFFFF", "#1C1F24");
     private static readonly IBrush TextBrush = Palette.Pick("#1B1E24", "#E8EAED");
     private static readonly IBrush TimeBrush = Palette.Brush("#8A8F98");
-    private static readonly IBrush PrimaryBrush = Palette.Accent(AccentRole.Solid);
     private static readonly IBrush DangerBrush = Palette.Brush("#D64545");
     private static readonly IBrush UnconfirmedBrush = Palette.Pick("#B45309", "#FCD34D");
-    private static readonly IBrush UncheckedStroke = Palette.Pick("#9AA0AB", "#5C6370");
 
     // Soft tint + dark text per SIM slot (light theme) or deep tint + light text (dark theme):
     // always readable, unlike white text on a pastel fill.
@@ -198,20 +196,8 @@ public sealed class ChatMessage : INotifyPropertyChanged
     public bool IsSelected
     {
         get => _isSelected;
-        set
-        {
-            if (SetField(ref _isSelected, value))
-            {
-                OnPropertyChanged(nameof(SelectionFill));
-                OnPropertyChanged(nameof(SelectionStroke));
-                OnPropertyChanged(nameof(SelectionStrokeThickness));
-            }
-        }
+        set => SetField(ref _isSelected, value);
     }
-
-    public IBrush SelectionFill => _isSelected ? PrimaryBrush : Palette.Transparent;
-    public IBrush SelectionStroke => _isSelected ? Palette.Transparent : UncheckedStroke;
-    public double SelectionStrokeThickness => _isSelected ? 0 : 1.5;
 
     private bool _isSelectionMode;
     public bool IsSelectionMode
