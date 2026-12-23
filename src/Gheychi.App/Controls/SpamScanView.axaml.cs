@@ -218,6 +218,12 @@ public partial class SpamScanView : UserControl
             var tag = TagOf(e.Source as Visual);
             switch (data)
             {
+#if !GOOGLE_PLAY
+                case ScanGroupRow group when tag == "report":
+                    await ReportGroupAsync(group);
+                    break;
+
+#endif
                 case ScanGroupRow group when tag == "check" && _batchId == 0:
                     _scan.ToggleGroup(group);
                     break;
@@ -297,7 +303,7 @@ public partial class SpamScanView : UserControl
 #if !GOOGLE_PLAY
             else if (choice == reportSpam)
             {
-                await SpamReport.SubmitAsync(row.Body, isSpam: true);
+                await SpamReport.SubmitAsync(row.Body, isSpam: true, () => _scan.SetReported(row, true));
             }
 #endif
             else if (choice == delete && _spam is not null)
@@ -335,7 +341,7 @@ public partial class SpamScanView : UserControl
 #if !GOOGLE_PLAY
         else if (picked == reportSpam)
         {
-            await SpamReport.SubmitAsync(row.Body, isSpam: true);
+            await SpamReport.SubmitAsync(row.Body, isSpam: true, () => _scan.SetReported(row, true));
         }
 #endif
         else if (picked == trust && _scan.GroupOf(row) is { } group)
@@ -345,6 +351,24 @@ public partial class SpamScanView : UserControl
     }
 
 #if !GOOGLE_PLAY
+    private async Task ReportGroupAsync(ScanGroupRow group)
+    {
+        if (_scan is null)
+            return;
+
+        var loc = LocalizationManager.Instance;
+        var rows = _scan.Unreported(group);
+        if (rows.Count == 0)
+        {
+            Toast.Show(loc["Scan_NothingToReport"]);
+            return;
+        }
+
+        var title = string.Format(loc["Scan_ReportSenderTitle"], LocalizedNumbers.Number(rows.Count));
+        if (await Dialogs.AlertAsync(title, loc["Scan_ReportSenderBody"], loc["Scan_Report"], loc["Chat_Cancel"]))
+            _ = ReportAllAsync(rows);
+    }
+
     private static Task<bool> AskReportAsync()
     {
         var loc = LocalizationManager.Instance;
@@ -406,7 +430,7 @@ public partial class SpamScanView : UserControl
                 return;
 
 #if !GOOGLE_PLAY
-            var bodies = _scan.SelectedMessages.Select(m => m.Body).ToList();
+            var unreported = _scan.Unreported(_scan.SelectedMessages);
 #endif
             var loc = LocalizationManager.Instance;
 #if GOOGLE_PLAY
@@ -429,7 +453,7 @@ public partial class SpamScanView : UserControl
                 Toast.Show(string.Format(loc["Scan_Changed"], LocalizedNumbers.Number(changed)));
 #if !GOOGLE_PLAY
             if (choice == MoveChoice.MoveAndReport && moved > 0)
-                _ = ReportAllAsync(bodies);
+                _ = ReportAllAsync(unreported);
 #endif
         }
         catch (Exception ex)
@@ -505,23 +529,27 @@ public partial class SpamScanView : UserControl
 
 #if !GOOGLE_PLAY
     // The form takes one message per post; numbers and links are masked by the reporter before anything is sent.
-    private static async Task ReportAllAsync(IReadOnlyList<string> bodies)
+    private async Task ReportAllAsync(IReadOnlyList<ScanMessageRow> rows)
     {
-        if (IPlatformApplication.Current?.Services.GetService<ISpamReporter>() is not { } reporter)
+        if (_scan is not { } scan || rows.Count == 0 || IPlatformApplication.Current?.Services.GetService<ISpamReporter>() is not { } reporter)
             return;
+
+        // Marked before sending, so a second tap while a long list is on its way does not send it twice.
+        foreach (var row in rows)
+            scan.SetReported(row, true);
 
         var failed = await Task.Run(async () =>
         {
-            var failures = 0;
-            foreach (var body in bodies)
+            var failures = new List<ScanMessageRow>();
+            foreach (var row in rows)
             {
                 try
                 {
-                    await reporter.ReportAsync(body, isSpam: true);
+                    await reporter.ReportAsync(row.Body, isSpam: true);
                 }
                 catch (Exception ex)
                 {
-                    failures++;
+                    failures.Add(row);
                     System.Diagnostics.Debug.WriteLine($"Reporting scanned spam failed: {ex}");
                 }
             }
@@ -529,7 +557,12 @@ public partial class SpamScanView : UserControl
         });
 
         var loc = LocalizationManager.Instance;
-        MainThread.BeginInvokeOnMainThread(() => Toast.Show(loc[failed == 0 ? "Spam_ReportThanks" : "Spam_ReportFailed"]));
+        MainThread.BeginInvokeOnMainThread(() =>
+        {
+            foreach (var row in failed)
+                scan.SetReported(row, false);
+            Toast.Show(loc[failed.Count == 0 ? "Spam_ReportThanks" : "Spam_ReportFailed"]);
+        });
     }
 #endif
 }
