@@ -1,3 +1,4 @@
+using Gheychi.Core.Backup;
 using Gheychi.Core.Models;
 using Gheychi.Core.Spam;
 
@@ -40,6 +41,15 @@ public interface ISmsService
     Task<bool> DeleteThreadsAsync(IReadOnlyList<long> threadIds, CancellationToken cancellationToken = default);
     /// <summary>Puts messages from the trash back into the SMS store as they were. Returns how many came back.</summary>
     Task<int> RestoreMessagesAsync(IReadOnlyList<TrashedMessage> messages);
+    /// <summary>Every message in the SMS store, newest first. Throws when the store cannot be read, so a backup is never silently empty.</summary>
+    Task<IReadOnlyList<StoredSms>> GetAllMessagesAsync();
+    /// <summary>
+    /// Adds a backup's messages to the SMS store. <paramref name="progress"/> gets the count so far, from a background
+    /// thread. Returns how many went in: fewer than given when the store refused some.
+    /// </summary>
+    Task<int> RestoreBackupAsync(IReadOnlyList<BackupMessage> messages, Action<int> progress);
+    /// <summary>The conversation of each address, created when there is none, by <see cref="PhoneNumberNormalizer.ToLookupKey"/>.</summary>
+    Task<IReadOnlyDictionary<string, long>> FindThreadsAsync(IEnumerable<string> addresses);
     Task<bool> DeleteMessagesAsync(IReadOnlyList<long> messageIds, CancellationToken cancellationToken = default);
     Task<IReadOnlyList<SimCardInfo>> GetActiveSimsAsync();
     Task<IReadOnlyDictionary<int, int>> GetSimSlotMapAsync();

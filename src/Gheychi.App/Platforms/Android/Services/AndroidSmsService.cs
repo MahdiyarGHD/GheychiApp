@@ -11,6 +11,7 @@ using Android.Telephony;
 using AndroidX.Core.App;
 using AndroidX.Core.Content;
 using Gheychi.App.Platforms.Android.Notifications;
+using Gheychi.Core.Backup;
 using Gheychi.Core.Models;
 using Gheychi.Core.Services;
 using Gheychi.Core.Spam;
@@ -1905,49 +1906,10 @@ public sealed class AndroidSmsService : ISmsService
     public Task<int> RestoreMessagesAsync(IReadOnlyList<TrashedMessage> messages) =>
         Task.Run(async () =>
         {
-            var context = Platform.AppContext;
-            var smsUri = Telephony.Sms.ContentUri;
-            if (smsUri is null || messages.Count == 0)
-                return 0;
-
-            var threads = RestoreThreads(context, messages);
-            var rows = new List<ContentValues>(messages.Count);
-            foreach (var message in messages)
-            {
-                var type = TrashPolicy.RestoredType(message.Type);
-                var values = new ContentValues();
-                if (threads.TryGetValue(PhoneNumberNormalizer.ToLookupKey(message.Address), out var threadId))
-                    values.Put(Telephony.Sms.InterfaceConsts.ThreadId, threadId);
-                values.Put(Telephony.Sms.InterfaceConsts.Address, message.Address);
-                values.Put(Telephony.Sms.InterfaceConsts.Body, message.Body);
-                values.Put(Telephony.Sms.InterfaceConsts.Date, message.DateMs);
-                values.Put(Telephony.Sms.InterfaceConsts.Read, 1);
-                values.Put(Telephony.Sms.InterfaceConsts.Type, type);
-                if (type == SmsStatusHelper.TypeFailed)
-                    values.Put(Telephony.Sms.InterfaceConsts.Status, SmsStatusHelper.StatusFailed);
-                if (message.SubId > 0)
-                    values.Put("sub_id", message.SubId);
-                rows.Add(values);
-            }
-
-            var restored = 0;
-            try
-            {
-                foreach (var batch in rows.Chunk(RestoreBatchSize))
-                {
-                    restored += context.ContentResolver?.BulkInsert(smsUri, batch) ?? 0;
-                    if (restored < rows.Count)
-                        await Task.Delay(20);
-                }
-            }
-            catch (Exception ex)
-            {
-                System.Diagnostics.Debug.WriteLine($"Restoring messages failed: {ex}");
-            }
-
+            var threads = RestoreThreads(Platform.AppContext, TrashPolicy.ConversationAddresses(messages));
+            var restored = await InsertRestoredAsync(messages, threads, m => RestoredRow(m.Address, m.Body, m.DateMs, m.Type, read: true, m.SubId));
             if (restored > 0)
             {
-                InvalidateSearchCaches();
                 var touched = threads.Values.Distinct().ToList();
                 // The inbox and an open chat read the store again.
                 MainThread.BeginInvokeOnMainThread(() =>
@@ -1960,17 +1922,125 @@ public sealed class AndroidSmsService : ISmsService
             return restored;
         });
 
+    public Task<IReadOnlyList<StoredSms>> GetAllMessagesAsync() =>
+        Task.Run<IReadOnlyList<StoredSms>>(() =>
+        {
+            var list = new List<StoredSms>();
+            using var cursor = Telephony.Sms.ContentUri is not { } smsUri ? null : Platform.AppContext.ContentResolver?.Query(
+                smsUri,
+                [Telephony.Sms.InterfaceConsts.Id, Telephony.Sms.InterfaceConsts.ThreadId, Telephony.Sms.InterfaceConsts.Address,
+                    Telephony.Sms.InterfaceConsts.Body, Telephony.Sms.InterfaceConsts.Date, Telephony.Sms.InterfaceConsts.Type,
+                    Telephony.Sms.InterfaceConsts.Read, Telephony.Sms.InterfaceConsts.Status],
+                null,
+                null,
+                $"{Telephony.Sms.InterfaceConsts.Date} DESC");
+            if (cursor is null)
+                throw new InvalidOperationException("The SMS store gave no answer.");
+
+            while (cursor.MoveToNext())
+            {
+                list.Add(new StoredSms(cursor.GetLong(0), cursor.GetLong(1), new BackupMessage(
+                    cursor.GetString(2) ?? string.Empty,
+                    cursor.GetString(3) ?? string.Empty,
+                    cursor.GetLong(4),
+                    cursor.GetInt(5),
+                    Read: cursor.GetInt(6) != 0,
+                    cursor.IsNull(7) ? SmsStatusHelper.StatusNone : cursor.GetInt(7))));
+            }
+
+            return list;
+        });
+
+    public Task<int> RestoreBackupAsync(IReadOnlyList<BackupMessage> messages, Action<int> progress) =>
+        Task.Run(async () =>
+        {
+            var threads = RestoreThreads(Platform.AppContext, BackupMerge.ConversationAddresses(messages));
+            return await InsertRestoredAsync(messages, threads, m =>
+            {
+                var row = RestoredRow(m.Address, m.Body, m.DateMs, m.Type, m.Read, subId: 0);
+                if (m.Type == SmsStatusHelper.TypeSent)
+                    row.Put(Telephony.Sms.InterfaceConsts.Status, m.Status);
+                return row;
+            }, progress);
+        });
+
+    public Task<IReadOnlyDictionary<string, long>> FindThreadsAsync(IEnumerable<string> addresses) =>
+        Task.Run<IReadOnlyDictionary<string, long>>(() => RestoreThreads(
+            Platform.AppContext,
+            addresses.GroupBy(PhoneNumberNormalizer.ToLookupKey).ToDictionary(g => g.Key, g => g.First())));
+
+    private static ContentValues RestoredRow(string address, string body, long dateMs, int savedType, bool read, int subId)
+    {
+        var type = TrashPolicy.RestoredType(savedType);
+        var values = new ContentValues();
+        values.Put(Telephony.Sms.InterfaceConsts.Address, address);
+        values.Put(Telephony.Sms.InterfaceConsts.Body, body);
+        values.Put(Telephony.Sms.InterfaceConsts.Date, dateMs);
+        values.Put(Telephony.Sms.InterfaceConsts.Read, read ? 1 : 0);
+        values.Put(Telephony.Sms.InterfaceConsts.Type, type);
+        if (type == SmsStatusHelper.TypeFailed)
+            values.Put(Telephony.Sms.InterfaceConsts.Status, SmsStatusHelper.StatusFailed);
+        if (subId > 0)
+            values.Put("sub_id", subId);
+        return values;
+    }
+
+    /// <summary>Stops at the first batch the store refuses; returns how many messages went in before it.</summary>
+    private static async Task<int> InsertRestoredAsync<T>(
+        IReadOnlyList<T> messages, Dictionary<string, long> threads, Func<T, ContentValues> toRow, Action<int>? progress = null)
+    {
+        if (Telephony.Sms.ContentUri is not { } smsUri || Platform.AppContext.ContentResolver is not { } resolver)
+            return 0;
+
+        var restored = 0;
+        try
+        {
+            foreach (var batch in messages.Chunk(RestoreBatchSize))
+            {
+                // Built and freed batch by batch: Android ends an app that holds about 50,000 Java objects at once.
+                var rows = Array.ConvertAll(batch, m => toRow(m));
+                try
+                {
+                    foreach (var row in rows)
+                    {
+                        if (threads.TryGetValue(PhoneNumberNormalizer.ToLookupKey(row.GetAsString(Telephony.Sms.InterfaceConsts.Address) ?? string.Empty), out var threadId))
+                            row.Put(Telephony.Sms.InterfaceConsts.ThreadId, threadId);
+                    }
+
+                    restored += resolver.BulkInsert(smsUri, rows);
+                }
+                finally
+                {
+                    foreach (var row in rows)
+                        row.Dispose();
+                }
+
+                progress?.Invoke(restored);
+                if (restored < messages.Count)
+                    await Task.Delay(20);
+            }
+        }
+        catch (Exception ex)
+        {
+            System.Diagnostics.Debug.WriteLine($"Restoring messages failed: {ex}");
+        }
+
+        if (restored > 0)
+            InvalidateSearchCaches();
+        return restored;
+    }
+
     /// <summary>
     /// The thread each restored conversation goes back into, by lookup key: the chat still open for that number if there
     /// is one, else a thread for the number as the other side writes it. Pinned like a sent message is (see
     /// InsertOutgoing): left to the provider, a chat's sent and received messages, whose numbers are often written
     /// differently, came back as two threads, and the chat showed only one side while search found the rest.
     /// </summary>
-    private static Dictionary<string, long> RestoreThreads(Context context, IReadOnlyList<TrashedMessage> messages)
+    private static Dictionary<string, long> RestoreThreads(Context context, IReadOnlyDictionary<string, string> addresses)
     {
         var open = ThreadsByLookupKey(context);
         var threads = new Dictionary<string, long>();
-        foreach (var (key, address) in TrashPolicy.ConversationAddresses(messages))
+        foreach (var (key, address) in addresses)
         {
             if (key.Length == 0)
                 continue;

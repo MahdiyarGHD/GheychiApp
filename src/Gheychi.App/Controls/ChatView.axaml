@@ -21,22 +21,12 @@
             <Grid Background="Transparent"
                   ColumnDefinitions="12,Auto,0.8*,0.2*,12"
                   RowDefinitions="3,Auto,4">
-                <Border Grid.Row="1" Grid.Column="1"
-                        Width="22" Height="22"
-                        Margin="0,0,10,0"
-                        VerticalAlignment="Center"
-                        CornerRadius="11"
-                        BorderThickness="1.5"
-                        IsVisible="{Binding IsSelectionMode}"
-                        Background="{Binding SelectionFill}"
-                        BorderBrush="{Binding SelectionStroke}">
-                    <TextBlock Text="✓"
-                               FontSize="12"
-                               Foreground="White"
-                               HorizontalAlignment="Center"
-                               VerticalAlignment="Center"
-                               IsVisible="{Binding IsSelected}" />
-                </Border>
+                <ui:SelectionMark Grid.Row="1" Grid.Column="1"
+                                  Width="22" Height="22"
+                                  Margin="0,0,10,0"
+                                  VerticalAlignment="Center"
+                                  IsVisible="{Binding IsSelectionMode}"
+                                  Checked="{Binding IsSelected}" />
 
                 <StackPanel Grid.Row="1" Grid.Column="2"
                             HorizontalAlignment="Left"
@@ -104,22 +94,12 @@
             <Grid Background="Transparent"
                   ColumnDefinitions="12,Auto,0.8*,0.2*,12"
                   RowDefinitions="3,Auto,4">
-                <Border Grid.Row="1" Grid.Column="1"
-                        Width="22" Height="22"
-                        Margin="0,0,10,0"
-                        VerticalAlignment="Center"
-                        CornerRadius="11"
-                        BorderThickness="1.5"
-                        IsVisible="{Binding IsSelectionMode}"
-                        Background="{Binding SelectionFill}"
-                        BorderBrush="{Binding SelectionStroke}">
-                    <TextBlock Text="✓"
-                               FontSize="12"
-                               Foreground="White"
-                               HorizontalAlignment="Center"
-                               VerticalAlignment="Center"
-                               IsVisible="{Binding IsSelected}" />
-                </Border>
+                <ui:SelectionMark Grid.Row="1" Grid.Column="1"
+                                  Width="22" Height="22"
+                                  Margin="0,0,10,0"
+                                  VerticalAlignment="Center"
+                                  IsVisible="{Binding IsSelectionMode}"
+                                  Checked="{Binding IsSelected}" />
 
                 <StackPanel Grid.Row="1" Grid.Column="2"
                             HorizontalAlignment="Left"
@@ -214,22 +194,12 @@
             <Grid Background="Transparent"
                   ColumnDefinitions="12,Auto,0.2*,0.8*,12"
                   RowDefinitions="3,Auto,4">
-                <Border Grid.Row="1" Grid.Column="1"
-                        Width="22" Height="22"
-                        Margin="0,0,10,0"
-                        VerticalAlignment="Center"
-                        CornerRadius="11"
-                        BorderThickness="1.5"
-                        IsVisible="{Binding IsSelectionMode}"
-                        Background="{Binding SelectionFill}"
-                        BorderBrush="{Binding SelectionStroke}">
-                    <TextBlock Text="✓"
-                               FontSize="12"
-                               Foreground="White"
-                               HorizontalAlignment="Center"
-                               VerticalAlignment="Center"
-                               IsVisible="{Binding IsSelected}" />
-                </Border>
+                <ui:SelectionMark Grid.Row="1" Grid.Column="1"
+                                  Width="22" Height="22"
+                                  Margin="0,0,10,0"
+                                  VerticalAlignment="Center"
+                                  IsVisible="{Binding IsSelectionMode}"
+                                  Checked="{Binding IsSelected}" />
 
                 <StackPanel Grid.Row="1" Grid.Column="3"
                             HorizontalAlignment="Right"
@@ -321,22 +291,12 @@
             <Grid Background="Transparent"
                   ColumnDefinitions="12,Auto,0.2*,0.8*,12"
                   RowDefinitions="3,Auto,4">
-                <Border Grid.Row="1" Grid.Column="1"
-                        Width="22" Height="22"
-                        Margin="0,0,10,0"
-                        VerticalAlignment="Center"
-                        CornerRadius="11"
-                        BorderThickness="1.5"
-                        IsVisible="{Binding IsSelectionMode}"
-                        Background="{Binding SelectionFill}"
-                        BorderBrush="{Binding SelectionStroke}">
-                    <TextBlock Text="✓"
-                               FontSize="12"
-                               Foreground="White"
-                               HorizontalAlignment="Center"
-                               VerticalAlignment="Center"
-                               IsVisible="{Binding IsSelected}" />
-                </Border>
+                <ui:SelectionMark Grid.Row="1" Grid.Column="1"
+                                  Width="22" Height="22"
+                                  Margin="0,0,10,0"
+                                  VerticalAlignment="Center"
+                                  IsVisible="{Binding IsSelectionMode}"
+                                  Checked="{Binding IsSelected}" />
 
                 <StackPanel Grid.Row="1" Grid.Column="3"
                             HorizontalAlignment="Right"
@@ -428,22 +388,12 @@
             <Grid Background="Transparent"
                   ColumnDefinitions="12,Auto,0.8*,0.2*,12"
                   RowDefinitions="3,Auto,4">
-                <Border Grid.Row="1" Grid.Column="1"
-                        Width="22" Height="22"
-                        Margin="0,0,10,0"
-                        VerticalAlignment="Center"
-                        CornerRadius="11"
-                        BorderThickness="1.5"
-                        IsVisible="{Binding IsSelectionMode}"
-                        Background="{Binding SelectionFill}"
-                        BorderBrush="{Binding SelectionStroke}">
-                    <TextBlock Text="✓"
-                               FontSize="12"
-                               Foreground="White"
-                               HorizontalAlignment="Center"
-                               VerticalAlignment="Center"
-                               IsVisible="{Binding IsSelected}" />
-                </Border>
+                <ui:SelectionMark Grid.Row="1" Grid.Column="1"
+                                  Width="22" Height="22"
+                                  Margin="0,0,10,0"
+                                  VerticalAlignment="Center"
+                                  IsVisible="{Binding IsSelectionMode}"
+                                  Checked="{Binding IsSelected}" />
 
                 <StackPanel Grid.Row="1" Grid.Column="2"
                             HorizontalAlignment="Left"
@@ -508,22 +458,12 @@
             <Grid Background="Transparent"
                   ColumnDefinitions="12,Auto,0.2*,0.8*,12"
                   RowDefinitions="3,Auto,4">
-                <Border Grid.Row="1" Grid.Column="1"
-                        Width="22" Height="22"
-                        Margin="0,0,10,0"
-                        VerticalAlignment="Center"
-                        CornerRadius="11"
-                        BorderThickness="1.5"
-                        IsVisible="{Binding IsSelectionMode}"
-                        Background="{Binding SelectionFill}"
-                        BorderBrush="{Binding SelectionStroke}">
-                    <TextBlock Text="✓"
-                               FontSize="12"
-                               Foreground="White"
-                               HorizontalAlignment="Center"
-                               VerticalAlignment="Center"
-                               IsVisible="{Binding IsSelected}" />
-                </Border>
+                <ui:SelectionMark Grid.Row="1" Grid.Column="1"
+                                  Width="22" Height="22"
+                                  Margin="0,0,10,0"
+                                  VerticalAlignment="Center"
+                                  IsVisible="{Binding IsSelectionMode}"
+                                  Checked="{Binding IsSelected}" />
 
                 <StackPanel Grid.Row="1" Grid.Column="3"
                             HorizontalAlignment="Right"
@@ -1402,7 +1342,7 @@
                                 Background="{theme:ThemeBrush Light=#FFFFFF, Dark=#1C1F24}"
                                 VerticalAlignment="Center">
                             <StackPanel Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
-                                <TextBlock Text="✓" FontSize="10" Foreground="{StaticResource PrimaryBrush}" FontFamily="{x:Static app:AppFonts.Bold}" VerticalAlignment="Center" />
+                                <ui:SelectionMark Checked="True" Width="13" Height="13" VerticalAlignment="Center" />
                                 <TextBlock Text="{loc:Translate Chat_Selected}"
                                            FontSize="10"
                                            FontFamily="{x:Static app:AppFonts.Bold}"

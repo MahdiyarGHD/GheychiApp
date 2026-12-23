@@ -56,6 +56,7 @@ Gheychi ("scissors" in Persian) is a full SMS app for Android that recognises th
 - Pin conversations to the top of the inbox and reorder them by dragging.
 - One-time codes are detected in messages, with a "Copy code" button in the chat and on the notification. A bank's dynamic password can be copied automatically (off by default).
 - Deleted messages go to a Trash, where they can be restored.
+- **Back up and restore** messages, folders and settings with a single file, optionally encrypted with a password.
 - An optional notification when a sent message is delivered or fails.
 - Reply straight from the notification, and hide message content on the lock screen.
 - **Folders** as tabs above the inbox, with an unread count on each (99+ beyond that). Make your own with a name and an icon, or add smart ones: Unread, Contacts, Unknown, Senders, Codes, Failed, Drafts and Pinned.

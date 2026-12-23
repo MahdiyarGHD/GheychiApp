@@ -611,7 +611,14 @@ public sealed class MessagesViewModel : INotifyPropertyChanged
         return Task.CompletedTask;
     }
 
-    private static HashSet<long> GetArchivedThreadIds()
+    internal static void AddArchived(IEnumerable<long> threadIds)
+    {
+        var archived = GetArchivedThreadIds();
+        archived.UnionWith(threadIds);
+        SaveArchivedThreadIds(archived);
+    }
+
+    internal static HashSet<long> GetArchivedThreadIds()
     {
         try
         {

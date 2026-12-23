@@ -481,15 +481,7 @@ public partial class SpamScanView : UserControl
         {
 #if !GOOGLE_PLAY
             var report = false;
-            var glyph = new TextBlock { FontSize = 12, Foreground = Brushes.White, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
-            var check = new Border { Width = 22, Height = 22, CornerRadius = new CornerRadius(11), BorderThickness = new Thickness(1.5), Child = glyph };
-            void Paint()
-            {
-                check.Background = report ? Sheet.Accent : Palette.Transparent;
-                check.BorderBrush = report ? Sheet.Accent : Sheet.Muted;
-                glyph.Text = report ? "✓" : string.Empty;
-            }
-            Paint();
+            var check = new SelectionMark { Width = 22, Height = 22 };
 
             var reportRow = Sheet.Tappable(
                 new StackPanel
@@ -501,7 +493,7 @@ public partial class SpamScanView : UserControl
                 () =>
                 {
                     report = !report;
-                    Paint();
+                    check.Checked = report;
                 },
                 new Thickness(0, 2),
                 minHeight: 40);

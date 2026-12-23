@@ -1,6 +1,7 @@
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
+using Avalonia.Input.TextInput;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Threading;
@@ -152,9 +153,9 @@ public static class Sheet
 
     /// <summary>
     /// Shows what <paramref name="build"/> makes and completes with the value passed to the callback it is given, or with
-    /// <paramref name="dismissed"/> when the user taps outside or goes back.
+    /// <paramref name="dismissed"/> when the user taps outside or goes back (neither closes it without <paramref name="dismissible"/>).
     /// </summary>
-    public static async Task<T> ShowAsync<T>(Func<Action<T>, Control> build, T dismissed, bool centered = false)
+    public static async Task<T> ShowAsync<T>(Func<Action<T>, Control> build, T dismissed, bool centered = false, bool dismissible = true)
     {
         if (MainView.Current is not { } main)
             return dismissed;
@@ -177,10 +178,14 @@ public static class Sheet
             _ = CloseAsync();
         }
 
-        dismiss = () => Finish(dismissed);
+        dismiss = () =>
+        {
+            if (dismissible)
+                Finish(dismissed);
+        };
 
         scrim = new Border { Background = Palette.Brush("#8C000000"), Opacity = 0 };
-        scrim.Tapped += (_, _) => Finish(dismissed);
+        scrim.Tapped += (_, _) => dismiss();
 
         card = new Border
         {
@@ -287,10 +292,38 @@ public static class Sheet
         }, false, centered: true);
     }
 
+    /// <summary>
+    /// Covers the app while <paramref name="work"/> runs; back and a tap outside do nothing. The work gets a callback, safe
+    /// from any thread, that sets the line under the message.
+    /// </summary>
+    public static async Task<T> BusyAsync<T>(string title, string message, Func<Action<string>, Task<T>> work)
+    {
+        var status = Label(string.Empty, 14, Ink, bold: true);
+        Action close = () => { };
+        var shown = ShowAsync<bool>(finish =>
+        {
+            close = () => finish(true);
+            var body = CardBody(title);
+            body.Children.Add(Label(message, 14, Soft));
+            body.Children.Add(status);
+            return body;
+        }, false, centered: true, dismissible: false);
+
+        try
+        {
+            return await work(text => Dispatcher.UIThread.Post(() => status.Text = text));
+        }
+        finally
+        {
+            close();
+            await shown;
+        }
+    }
+
     /// <summary>The text typed, or null when the user cancelled (or, when <paramref name="required"/>, never wrote any).</summary>
     public static Task<string?> PromptAsync(
         string title, string? message, string initial, string? hint, string accept, string cancel,
-        int maxLength = 0, bool multiline = false, bool required = true)
+        int maxLength = 0, bool multiline = false, bool required = true, bool password = false)
     {
         return ShowAsync<string?>(finish =>
         {
@@ -310,6 +343,12 @@ public static class Sheet
             box.Classes.Add("plain");
             if (maxLength > 0)
                 box.MaxLength = maxLength;
+            if (password)
+            {
+                box.PasswordChar = '•';
+                TextInputOptions.SetContentType(box, TextInputContentType.Password);
+            }
+
             ScrollViewer.SetVerticalScrollBarVisibility(box, Avalonia.Controls.Primitives.ScrollBarVisibility.Hidden);
 
             var field = new Border
