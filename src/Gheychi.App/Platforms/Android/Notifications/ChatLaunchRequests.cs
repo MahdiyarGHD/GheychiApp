@@ -26,21 +26,28 @@ public static class ChatLaunchRequests
 
     public static bool HasPending => Volatile.Read(ref _pending) is not null;
 
-    public static void FromIntent(Intent? intent)
+    /// <summary>The conversation an intent of <see cref="MessageNotifier.ChatIntent"/> names, or null.</summary>
+    public static ChatLaunchRequest? Read(Intent? intent)
     {
         var threadId = intent?.GetLongExtra(NotificationIds.ExtraThreadId, 0) ?? 0;
-        if (threadId <= 0)
+        return threadId <= 0
+            ? null
+            : new ChatLaunchRequest(
+                threadId,
+                intent!.GetStringExtra(NotificationIds.ExtraAddress) ?? string.Empty,
+                intent.GetStringExtra(NotificationIds.ExtraName) ?? string.Empty,
+                intent.GetIntExtra(NotificationIds.ExtraSubId, -1));
+    }
+
+    public static void FromIntent(Intent? intent)
+    {
+        if (Read(intent) is not { } request)
             return;
 
-        var request = new ChatLaunchRequest(
-            threadId,
-            intent!.GetStringExtra(NotificationIds.ExtraAddress) ?? string.Empty,
-            intent.GetStringExtra(NotificationIds.ExtraName) ?? string.Empty,
-            intent.GetIntExtra(NotificationIds.ExtraSubId, -1));
         request = request with { Prepared = ChatViewModel.PrepareLaunchAsync(request) };
 
         // The intent is delivered again after the activity is restored; it must not reopen the chat.
-        intent.RemoveExtra(NotificationIds.ExtraThreadId);
+        intent!.RemoveExtra(NotificationIds.ExtraThreadId);
         Volatile.Write(ref _pending, request);
 
         if (ChatPresence.IsAppVisible)

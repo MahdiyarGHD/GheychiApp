@@ -1,0 +1,208 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:app="clr-namespace:Gheychi.App"
+             xmlns:c="clr-namespace:Gheychi.App.Controls"
+             xmlns:loc="clr-namespace:Gheychi.App.Localization"
+             xmlns:theme="clr-namespace:Gheychi.App.Theming"
+             xmlns:ui="clr-namespace:Gheychi.App.Ui"
+             xmlns:vm="clr-namespace:Gheychi.App.ViewModels"
+             x:Class="Gheychi.App.Controls.ChatWindowView"
+             x:DataType="vm:ChatViewModel">
+
+    <UserControl.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceInclude Source="avares://Gheychi.App/Controls/ChatRows.axaml" />
+            </ResourceDictionary.MergedDictionaries>
+        </ResourceDictionary>
+    </UserControl.Resources>
+
+    <Panel x:Name="Outside" Background="Transparent" Tapped="OnOutsideTapped">
+        <Border x:Name="Card"
+                MaxWidth="560"
+                VerticalAlignment="Bottom"
+                CornerRadius="24"
+                ClipToBounds="True"
+                Background="{theme:ThemeBrush Light=#F1F3F4, Dark=#121212}"
+                Tapped="OnCardTapped">
+            <Grid RowDefinitions="Auto,*,Auto">
+                <Grid Margin="14,10,8,10"
+                      ColumnDefinitions="Auto,*,Auto,Auto"
+                      ColumnSpacing="4">
+                    <Border Width="40" Height="40"
+                            Margin="0,0,8,0"
+                            CornerRadius="20"
+                            Background="{Binding Thread.AvatarBgColor}"
+                            ui:AvatarPhoto.Address="{Binding Thread.PhotoAddress}">
+                        <Panel>
+                            <ui:Icon IsVisible="{Binding Thread.HasIcon}"
+                                     Data="{Binding Thread.IconFile, Converter={x:Static ui:IconFileConverter.Instance}}"
+                                     Width="22" Height="22"
+                                     CenterGeometry="True"
+                                     HorizontalAlignment="Center"
+                                     VerticalAlignment="Center"
+                                     Foreground="{Binding Thread.AvatarTextColor}" />
+                            <ui:AvatarText IsVisible="{Binding Thread.HasNoIcon}"
+                                           Text="{Binding Thread.Initials}"
+                                           Foreground="{Binding Thread.AvatarTextColor}"
+                                           FontSize="15"
+                                           FontFamily="{x:Static app:AppFonts.Bold}" />
+                        </Panel>
+                    </Border>
+                    <TextBlock Grid.Column="1"
+                               Text="{Binding Thread.Name}"
+                               ui:TextDirection.KeepSide="True"
+                               Foreground="{theme:ThemeBrush Light=#000000, Dark=#FFFFFF}"
+                               FontSize="16"
+                               FontFamily="{x:Static app:AppFonts.Bold}"
+                               TextTrimming="CharacterEllipsis"
+                               MaxLines="1"
+                               VerticalAlignment="Center" />
+                    <Panel Grid.Column="2"
+                           Width="40" Height="40"
+                           VerticalAlignment="Center"
+                           Background="Transparent"
+                           AutomationProperties.Name="{loc:Translate ChatWindow_OpenFull}"
+                           Tapped="OnFullChatTapped">
+                        <ui:Icon Data="{StaticResource Icon.OpenInNew}"
+                                 Width="20" Height="20"
+                                 HorizontalAlignment="Center"
+                                 VerticalAlignment="Center"
+                                 Foreground="{theme:ThemeBrush Light=#5E6166, Dark=#9AA0AB}" />
+                    </Panel>
+                    <Panel x:Name="CloseButton" Grid.Column="3"
+                           Width="40" Height="40"
+                           VerticalAlignment="Center"
+                           Background="Transparent"
+                           AutomationProperties.Name="{loc:Translate ChatWindow_Close}"
+                           Tapped="OnCloseTapped">
+                        <ui:Icon Data="{StaticResource Icon.Close}"
+                                 Width="20" Height="20"
+                                 HorizontalAlignment="Center"
+                                 VerticalAlignment="Center"
+                                 Foreground="{theme:ThemeBrush Light=#5E6166, Dark=#9AA0AB}" />
+                    </Panel>
+                </Grid>
+
+                <Border Grid.Row="1"
+                        BorderThickness="0,1,0,0"
+                        BorderBrush="{theme:ThemeBrush Light=#DFE3E8, Dark=#2A2E35}">
+                    <c:ChatList x:Name="MessagesList"
+                                VerticalAlignment="Bottom"
+                                ItemsSource="{Binding Items}"
+                                Rows="{StaticResource ChatSelector}">
+                        <c:ChatList.Template>
+                            <ControlTemplate>
+                                <ScrollViewer x:Name="PART_Scroll"
+                                              Padding="0,0,0,6"
+                                              HorizontalScrollBarVisibility="Disabled"
+                                              VerticalScrollBarVisibility="Hidden">
+                                    <ItemsPresenter ItemsPanel="{TemplateBinding ItemsPanel}" />
+                                </ScrollViewer>
+                            </ControlTemplate>
+                        </c:ChatList.Template>
+                        <c:ChatList.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <VirtualizingStackPanel />
+                            </ItemsPanelTemplate>
+                        </c:ChatList.ItemsPanel>
+                    </c:ChatList>
+                </Border>
+
+                <StackPanel Grid.Row="2" Margin="10,6,10,10" Spacing="6">
+                    <!-- A message held by the send delay, with the way to take it back -->
+                    <Border IsVisible="{Binding Pending.HasDelayed}"
+                            Padding="16,4,4,4"
+                            CornerRadius="18"
+                            Background="{theme:AccentBrush Role=Soft}">
+                        <Grid ColumnDefinitions="*,Auto">
+                            <TextBlock Text="{Binding Pending.DelayText}"
+                                       FontSize="13"
+                                       FontFamily="{x:Static app:AppFonts.Bold}"
+                                       Foreground="{theme:AccentBrush Role=Text}"
+                                       VerticalAlignment="Center" />
+                            <Border Grid.Column="1"
+                                    Padding="12,8"
+                                    CornerRadius="14"
+                                    Background="Transparent"
+                                    Tapped="OnUndoTapped">
+                                <TextBlock Text="{loc:Translate Chat_Undo}"
+                                           FontSize="14"
+                                           FontFamily="{x:Static app:AppFonts.Bold}"
+                                           Foreground="{theme:AccentBrush Role=Text}" />
+                            </Border>
+                        </Grid>
+                    </Border>
+
+                    <TextBlock IsVisible="{Binding !CanReply}"
+                               Margin="0,8"
+                               Text="{loc:Translate Chat_NoReply}"
+                               FontSize="13"
+                               Foreground="#8A8F98"
+                               TextAlignment="Center" />
+
+                    <Grid x:Name="Composer"
+                          IsVisible="{Binding CanReply}"
+                          ColumnDefinitions="*,Auto,Auto">
+                        <Border Padding="14,0"
+                                MinHeight="44"
+                                CornerRadius="22"
+                                BorderThickness="1"
+                                BorderBrush="{theme:ThemeBrush Light=#DFE3E8, Dark=Transparent}"
+                                Background="{theme:ThemeBrush Light=#FFFFFF, Dark=#1C1F24}">
+                            <TextBox x:Name="MessageEntry"
+                                     Classes="plain"
+                                     VerticalAlignment="Center"
+                                     Padding="0,10"
+                                     Text="{Binding Draft}"
+                                     PlaceholderText="{loc:Translate Chat_MessageHint}"
+                                     PlaceholderForeground="#8A8F98"
+                                     Foreground="{theme:ThemeBrush Light=#1B1E24, Dark=#E8EAED}"
+                                     FontSize="{StaticResource ChatBodySize}"
+                                     AcceptsReturn="True"
+                                     TextWrapping="Wrap"
+                                     MaxHeight="100"
+                                     ScrollViewer.VerticalScrollBarVisibility="Hidden" />
+                        </Border>
+                        <Border Grid.Column="1"
+                                Margin="6,0,0,0"
+                                Width="40" Height="40"
+                                CornerRadius="20"
+                                Background="{Binding SimBadgeColor}"
+                                VerticalAlignment="Center"
+                                AutomationProperties.Name="{loc:Translate Chat_Sim}"
+                                Tapped="OnSimTapped">
+                            <Panel HorizontalAlignment="Center" VerticalAlignment="Center">
+                                <ui:Icon Data="{StaticResource Icon.SimOutline}"
+                                         Width="28" Height="28"
+                                         Foreground="White" />
+                                <TextBlock x:Name="SimDigit"
+                                           Text="{Binding SimText}"
+                                           FontSize="11"
+                                           FontFamily="{x:Static app:AppFonts.Bold}"
+                                           Foreground="White"
+                                           HorizontalAlignment="Center"
+                                           VerticalAlignment="Center"
+                                           TextAlignment="Center" />
+                            </Panel>
+                        </Border>
+                        <Border Grid.Column="2"
+                                Margin="6,0,0,0"
+                                Width="44" Height="44"
+                                CornerRadius="22"
+                                Background="{StaticResource PrimaryBrush}"
+                                VerticalAlignment="Center"
+                                AutomationProperties.Name="{loc:Translate Chat_Send}"
+                                Tapped="OnSendTapped">
+                            <ui:Icon Data="{StaticResource Icon.Send}"
+                                     Width="20" Height="20"
+                                     HorizontalAlignment="Center"
+                                     VerticalAlignment="Center"
+                                     Foreground="White" />
+                        </Border>
+                    </Grid>
+                </StackPanel>
+            </Grid>
+        </Border>
+    </Panel>
+</UserControl>

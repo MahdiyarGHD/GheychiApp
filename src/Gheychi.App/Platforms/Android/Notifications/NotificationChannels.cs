@@ -179,7 +179,7 @@ internal static class NotificationChannels
         return id;
     }
 
-    private static string ConversationKey(string address) => PhoneNumberNormalizer.ToLookupKey(address);
+    internal static string ConversationKey(string address) => PhoneNumberNormalizer.ToLookupKey(address);
 
     private static string ConversationChannelId(string address) => ConversationPrefix + ConversationKey(address);
 }

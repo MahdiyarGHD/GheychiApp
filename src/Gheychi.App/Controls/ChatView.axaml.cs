@@ -31,7 +31,7 @@ public partial class ChatView : UserControl
 {
     private const int OlderTriggerAhead = 40;
 
-    private static readonly TimeSpan CodeCopiedShown = TimeSpan.FromMilliseconds(2200);
+    internal static readonly TimeSpan CodeCopiedShown = TimeSpan.FromMilliseconds(2200);
     private static readonly TimeSpan ButtonFade = TimeSpan.FromMilliseconds(150);
     private static readonly TimeSpan OverlayOpen = TimeSpan.FromMilliseconds(180);
     private static readonly TimeSpan OverlayClose = TimeSpan.FromMilliseconds(150);

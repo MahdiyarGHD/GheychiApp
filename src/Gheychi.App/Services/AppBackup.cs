@@ -129,6 +129,8 @@ public sealed class AppBackup(
         Calendar = (int)AppPreferences.Calendar,
         ShowContentOnLockScreen = AppPreferences.ShowContentOnLockScreen,
         DeliveryNotifications = AppPreferences.DeliveryNotifications,
+        OpenInSmallWindow = AppPreferences.OpenInSmallWindow,
+        ChatBubbles = AppPreferences.ChatBubbles,
         AutoCopyDynamicPassword = AppPreferences.AutoCopyDynamicPassword,
         SendDelaySeconds = AppPreferences.SendDelaySeconds,
         ShowCharCounter = AppPreferences.ShowCharCounter,
@@ -165,6 +167,8 @@ public sealed class AppBackup(
 
         AppPreferences.ShowContentOnLockScreen = saved.ShowContentOnLockScreen ?? AppPreferences.ShowContentOnLockScreen;
         AppPreferences.DeliveryNotifications = saved.DeliveryNotifications ?? AppPreferences.DeliveryNotifications;
+        AppPreferences.OpenInSmallWindow = saved.OpenInSmallWindow ?? AppPreferences.OpenInSmallWindow;
+        AppPreferences.ChatBubbles = saved.ChatBubbles ?? AppPreferences.ChatBubbles;
         AppPreferences.AutoCopyDynamicPassword = saved.AutoCopyDynamicPassword ?? AppPreferences.AutoCopyDynamicPassword;
         AppPreferences.SendDelaySeconds = saved.SendDelaySeconds ?? AppPreferences.SendDelaySeconds;
         AppPreferences.ShowCharCounter = saved.ShowCharCounter ?? AppPreferences.ShowCharCounter;
