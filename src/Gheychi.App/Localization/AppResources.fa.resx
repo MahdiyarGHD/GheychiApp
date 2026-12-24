@@ -336,6 +336,15 @@
   <data name="Search_Chats" xml:space="preserve">
     <value>گفتگوها</value>
   </data>
+  <data name="Search_MessagesSection" xml:space="preserve">
+    <value>پیام‌ها</value>
+  </data>
+  <data name="Search_ShowMore" xml:space="preserve">
+    <value>نمایش {0} مورد دیگر</value>
+  </data>
+  <data name="Search_ShowLess" xml:space="preserve">
+    <value>نمایش کمتر</value>
+  </data>
   <data name="Search_Found" xml:space="preserve">
     <value>{0} مورد یافت شد</value>
   </data>

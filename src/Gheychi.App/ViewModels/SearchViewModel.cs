@@ -160,7 +160,7 @@ public sealed class CategoryTabItem : INotifyPropertyChanged
 
 public sealed class SearchResultItem
 {
-    private static readonly IBrush NameBrush = Palette.Pick("#2E3032", "#E8EAED");
+    internal static readonly IBrush NameBrush = Palette.Pick("#2E3032", "#E8EAED");
     private static readonly IBrush TimeUnreadBrush = Palette.Accent(AccentRole.Text);
     private static readonly IBrush TimeBrush = Palette.Pick("#74787D", "#8A8F98");
     private static readonly IBrush MatchBgBrush = Palette.Pick("#ECE1D3", "#332E27");
@@ -190,6 +190,7 @@ public sealed class SearchResultItem
     public bool IsUnread { get; init; }
     public bool IsStarred { get; init; }
     public bool IsKnown { get; init; }
+    public bool MatchesName { get; init; }
     public int TotalMatches { get; init; } = 1;
     public bool HasMultipleMatches => TotalMatches > 1;
     public string MatchCountText => TotalMatches.ToString();
@@ -232,11 +233,30 @@ public sealed class SearchResultItem
         TotalMatches == other.TotalMatches &&
         IsUnread == other.IsUnread &&
         IsStarred == other.IsStarred &&
+        IsKnown == other.IsKnown &&
         SimSlot == other.SimSlot &&
         ShowSimBadge == other.ShowSimBadge &&
         IsArchived == other.IsArchived &&
         IsSpam == other.IsSpam &&
         SnippetKey == other.SnippetKey;
+}
+
+public sealed record SearchSectionHeader(string Title, int Count, bool IsMessages);
+
+/// <summary>The row under the first chats that shows the rest of them, or hides them again.</summary>
+public sealed record SearchMoreRow(string Title, bool IsExpanded);
+
+/// <summary>A chat found by its name or number: tapping it opens the chat, not a search inside it.</summary>
+public sealed class SearchNameRow(SearchResultItem chat)
+{
+    public SearchResultItem Chat => chat;
+
+    // An unsaved number or a sender name is its own title.
+    public string NumberText { get; } = chat.IsKnown ? PhoneNumberNormalizer.FormatDisplay(chat.Address) : string.Empty;
+    public bool HasNumber => NumberText.Length > 0;
+
+    private SnippetRun[]? _nameRuns;
+    public SnippetRun[] NameRuns => _nameRuns ??= SearchViewModel.BuildNameRuns(chat.DisplayName, chat.QueryText);
 }
 
 /// <summary>One link or place found in a message (Links / Places search results).</summary>
@@ -295,6 +315,7 @@ public sealed class SearchViewModel : INotifyPropertyChanged
             var wasInResults = IsInSearchResultsMode;
             if (SetField(ref _searchText, value))
             {
+                _showAllChats = false;
                 OnPropertyChanged(nameof(HasSearchText));
                 OnPropertyChanged(nameof(IsSearchTextEmpty));
                 // Only the first/last character flips the page; every other keystroke leaves the
@@ -321,8 +342,9 @@ public sealed class SearchViewModel : INotifyPropertyChanged
         {
             if (SetField(ref _activeFilter, value))
             {
+                _showAllChats = false;
                 // Rows (and the count) of the previous filter must not linger under the new one.
-                SearchResultItems.Reset(Enumerable.Empty<SearchResultItem>());
+                SearchResultItems.Reset(Enumerable.Empty<object>());
                 SearchLinkItems.Reset(Enumerable.Empty<LinkResultItem>());
                 _allSearchResults.Clear();
                 CategoryTabs.Clear();
@@ -406,7 +428,14 @@ public sealed class SearchViewModel : INotifyPropertyChanged
     public ObservableCollection<RecentSearchItem> RecentSearches { get; } = [];
     public ObservableCollection<FilterPillItem> FilterPills { get; } = [];
     public ObservableCollection<CategoryTabItem> CategoryTabs { get; } = [];
-    public FastObservableCollection<SearchResultItem> SearchResultItems { get; } = [];
+
+    /// <summary>
+    /// The rows of the results list: <see cref="SearchResultItem"/>s, and with a searched text also the
+    /// <see cref="SearchNameRow"/>s above them and the headers of both sections.
+    /// </summary>
+    public FastObservableCollection<object> SearchResultItems { get; } = [];
+
+    private bool _showAllChats;
 
     public ObservableCollection<FrequentContactItem> FrequentContacts { get; } = [];
     public bool HasFrequentContacts => FrequentContacts.Count > 0;
@@ -573,10 +602,11 @@ public sealed class SearchViewModel : INotifyPropertyChanged
     // Each insert/remove/replace is its own list notification; past this many a reset is cheaper.
     private const int MaxIncrementalChanges = 40;
 
-    private void ReplaceResults(List<SearchResultItem> items)
+    private void ReplaceResults(IReadOnlyList<SearchResultItem> results)
     {
+        var items = BuildRows(results);
         if (SearchResultItems.Count == 0 || items.Count == 0 ||
-            ListSynchronizer.ExceedsChangeLimit(SearchResultItems, items, r => (r.ThreadId, r.MessageId), (a, b) => a.HasSameContent(b), MaxIncrementalChanges))
+            ListSynchronizer.ExceedsChangeLimit(SearchResultItems, items, KeyOf, HasSameContent, MaxIncrementalChanges))
         {
             SearchResultItems.Reset(items);
             return;
@@ -585,8 +615,59 @@ public sealed class SearchViewModel : INotifyPropertyChanged
         ListSynchronizer.Sync(
             SearchResultItems,
             items,
-            r => (r.ThreadId, r.MessageId),
-            (a, b) => a.HasSameContent(b));
+            KeyOf,
+            HasSameContent);
+    }
+
+    private List<object> BuildRows(IReadOnlyList<SearchResultItem> results)
+    {
+        // A filter alone finds chats, not names or messages: one plain list.
+        if (results.Count == 0 || string.IsNullOrWhiteSpace(results[0].QueryText))
+            return [.. results];
+
+        var loc = Localization.LocalizationManager.Instance;
+        var (shown, total, messages) = SearchSections.Split(results, r => r.MatchesName, r => r.MessageId > 0, _showAllChats);
+        var rows = new List<object>(shown.Count + messages.Count + 3);
+
+        if (total > 0)
+        {
+            rows.Add(new SearchSectionHeader(loc["Search_Chats"], total, IsMessages: false));
+            foreach (var chat in shown)
+                rows.Add(new SearchNameRow(chat));
+            if (total > SearchSections.CollapsedChats)
+                rows.Add(new SearchMoreRow(
+                    _showAllChats ? loc["Search_ShowLess"] : string.Format(loc["Search_ShowMore"], total - shown.Count), _showAllChats));
+        }
+
+        if (messages.Count > 0)
+        {
+            rows.Add(new SearchSectionHeader(loc["Search_MessagesSection"], messages.Count, IsMessages: true));
+            rows.AddRange(messages);
+        }
+
+        return rows;
+    }
+
+    private static (int Kind, long ThreadId, long MessageId) KeyOf(object row) => row switch
+    {
+        SearchResultItem result => (0, result.ThreadId, result.MessageId),
+        SearchNameRow name => (1, name.Chat.ThreadId, 0),
+        SearchSectionHeader header => (2, header.IsMessages ? 1 : 0, 0),
+        _ => (3, 0, 0)
+    };
+
+    private static bool HasSameContent(object a, object b) => (a, b) switch
+    {
+        (SearchResultItem x, SearchResultItem y) => x.HasSameContent(y),
+        (SearchNameRow x, SearchNameRow y) => x.Chat.HasSameContent(y.Chat),
+        _ => a.Equals(b)
+    };
+
+    public void ToggleAllChats()
+    {
+        _showAllChats = !_showAllChats;
+        if (CategoryTabs.FirstOrDefault(t => t.IsSelected) is { } tab)
+            ApplyCategoryFilter(tab);
     }
 
     private void ApplyCategoryFilter(CategoryTabItem tab)
@@ -602,10 +683,11 @@ public sealed class SearchViewModel : INotifyPropertyChanged
             _ => _allSearchResults
         };
 
-        ReplaceResults(filtered.ToList());
+        var results = filtered.ToList();
+        ReplaceResults(results);
 
         var loc = Localization.LocalizationManager.Instance;
-        FoundCountText = string.Format(loc["Search_Found"] ?? "{0} found", SearchResultItems.Count);
+        FoundCountText = string.Format(loc["Search_Found"] ?? "{0} found", results.Count);
 
         OnPropertyChanged(nameof(HasResults));
         OnPropertyChanged(nameof(HasNoResults));
@@ -626,7 +708,7 @@ public sealed class SearchViewModel : INotifyPropertyChanged
 
         if (!IsInSearchResultsMode)
         {
-            SearchResultItems.Reset(Enumerable.Empty<SearchResultItem>());
+            SearchResultItems.Reset(Enumerable.Empty<object>());
             SearchLinkItems.Reset(Enumerable.Empty<LinkResultItem>());
             _allSearchResults.Clear();
             FoundCountText = string.Empty;
@@ -726,6 +808,7 @@ public sealed class SearchViewModel : INotifyPropertyChanged
                     IsUnread = !r.IsRead,
                     IsStarred = r.IsStarred,
                     IsKnown = r.IsKnown,
+                    MatchesName = r.MatchesName,
                     TotalMatches = r.TotalMatches,
                     Snippet = r.Snippet,
                     QueryText = text,
@@ -775,7 +858,7 @@ public sealed class SearchViewModel : INotifyPropertyChanged
                     }
                     else
                     {
-                        SearchResultItems.Reset(items);
+                        ReplaceResults(items);
                         FoundCountText = string.Format(loc["Search_Found"] ?? "{0} found", items.Count);
                     }
 
@@ -783,7 +866,7 @@ public sealed class SearchViewModel : INotifyPropertyChanged
                 }
                 catch (Exception)
                 {
-                    SearchResultItems.Reset(Enumerable.Empty<SearchResultItem>());
+                    SearchResultItems.Reset(Enumerable.Empty<object>());
                 }
                 finally
                 {
@@ -848,7 +931,7 @@ public sealed class SearchViewModel : INotifyPropertyChanged
             {
                 _allSearchResults.Clear();
                 CategoryTabs.Clear();
-                SearchResultItems.Reset(Enumerable.Empty<SearchResultItem>());
+                SearchResultItems.Reset(Enumerable.Empty<object>());
 
                 if (SearchLinkItems.Count == 0 || items.Count == 0 ||
                     ListSynchronizer.ExceedsChangeLimit(SearchLinkItems, items, i => (i.ThreadId, i.MessageId, i.Title), (a, b) => a.HasSameContent(b), MaxIncrementalChanges))
@@ -942,6 +1025,28 @@ public sealed class SearchViewModel : INotifyPropertyChanged
 
         if (!CategoryTabs.Any(t => t.IsSelected))
             CategoryTabs[0].IsSelected = true;
+    }
+
+    /// <summary>The whole name, with the searched part coloured.</summary>
+    public static SnippetRun[] BuildNameRuns(string name, string? queryText)
+    {
+        foreach (var variant in SearchTextHelper.BuildVariants(queryText))
+        {
+            var at = name.IndexOf(variant, StringComparison.OrdinalIgnoreCase);
+            if (at < 0)
+                continue;
+
+            var end = at + variant.Length;
+            var runs = new List<SnippetRun>(3);
+            if (at > 0)
+                runs.Add(new SnippetRun(name[..at], false, SearchResultItem.NameBrush));
+            runs.Add(new SnippetRun(name[at..end], true, SnippetMatchBrush));
+            if (end < name.Length)
+                runs.Add(new SnippetRun(name[end..], false, SearchResultItem.NameBrush));
+            return [.. runs];
+        }
+
+        return [new SnippetRun(name, false, SearchResultItem.NameBrush)];
     }
 
     private static readonly IBrush SnippetNormalBrush = Palette.Pick("#595C61", "#9AA0AB");

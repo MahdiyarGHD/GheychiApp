@@ -32,7 +32,9 @@ public sealed record SearchResultChat(
     bool IsArchived = false,
     bool IsSpam = false,
     bool IsStarred = false,
-    bool IsKnown = false
+    bool IsKnown = false,
+    /// <summary>The chat's name or number contains the searched text, whether or not its messages do.</summary>
+    bool MatchesName = false
 );
 
 public sealed record SearchResultLink(
