@@ -150,7 +150,11 @@ public sealed class AttachPanel : Panel
 
     /// <summary>Opens it with two rows, also from one.</summary>
     /// <param name="slide">False when it replaces the keyboard: the message box is already where it belongs.</param>
-    public void Open(bool slide = true) => _ = GoAsync(PanelSize.Expanded, slide: slide);
+    public void Open(bool slide = true) => _ = GoAsync(
+        Gheychi.App.Services.AppPreferences.AttachPanelCollapsed ? PanelSize.Collapsed : PanelSize.Expanded, slide: slide);
+
+    /// <summary>To its full size, whatever it was opened with.</summary>
+    public void Expand() => _ = GoAsync(PanelSize.Expanded);
 
     public void Close(bool slide = true) => _ = GoAsync(PanelSize.Closed, slide: slide);
 
@@ -222,6 +226,9 @@ public sealed class AttachPanel : Panel
 
         var opening = !IsVisible;
         State = size;
+        // Without the arrow there is no room for two sizes, and the user chose none.
+        if (size != PanelSize.Closed && _arrow.IsVisible)
+            Gheychi.App.Services.AppPreferences.AttachPanelCollapsed = size == PanelSize.Collapsed;
         // A panel on its way out cannot be caught: whoever opened it has been told that it is closed.
         IsHitTestVisible = size != PanelSize.Closed;
         AutomationProperties.SetName(_arrow, LocalizationManager.Instance[size == PanelSize.Expanded ? "Attach_Collapse" : "Attach_Expand"]);
