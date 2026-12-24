@@ -17,6 +17,7 @@
 </p>
 
 <p align="center">
+  <a href="https://play.google.com/store/apps/details?id=ir.whdyr.gheychiapp"><img src="design/badges/google-play.svg" alt="Get it on Google Play"></a>
   <img src="design/badges/android.svg" alt="Android 7.0+">
   <img src="design/badges/avalonia.svg" alt="Avalonia 12">
   <img src="design/badges/aot.svg" alt=".NET 11 Native AOT">
