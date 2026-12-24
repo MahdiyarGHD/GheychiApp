@@ -363,9 +363,9 @@
                                     </Border>
                                 </Grid>
                             </Border>
-                            <Border Classes="divider" />
+                            <Border x:Name="SpamImmuneDivider" Classes="divider" />
 
-                            <Border Classes="row" Tapped="OnSpamImmuneTapped">
+                            <Border x:Name="SpamImmuneRow" Classes="row" Tapped="OnSpamImmuneTapped">
                                 <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="14">
                                     <Border Grid.Column="0" Classes="rowBadge">
                                         <ui:Icon Data="{StaticResource Icon.Shield}" Width="20" Height="20"

@@ -88,8 +88,8 @@ public partial class ChatView
     private void OnMessageDoubleTapped(object? sender, TappedEventArgs e)
     {
         if (_stoppedFling || Vm is not { IsSelectionMode: false } vm || PartOf(e.Source as Visual) != "bubble" ||
-            (e.Source as StyledElement)?.DataContext is not ChatMessage message || BodyOf(e.Source as Visual) is not { } block ||
-            message.Body.Length == 0)
+            MessageOf(e.Source) is not { } message || BodyOf(e.Source as Visual) is not { } block ||
+            message.ShownText.Length == 0)
             return;
 
         e.Handled = true;
@@ -97,7 +97,7 @@ public partial class ChatView
             vm.ToggleSimTag(message);
         _simToggled = null;
 
-        var index = Math.Clamp(block.TextLayout.HitTestPoint(e.GetPosition(block)).TextPosition, 0, message.Body.Length - 1);
+        var index = Math.Clamp(block.TextLayout.HitTestPoint(e.GetPosition(block)).TextPosition, 0, message.ShownText.Length - 1);
         var (start, end) = WordAt(message, index);
         _selectionPointer = e.Pointer;
         OpenTextSelection(block, message, start, end);
@@ -109,7 +109,7 @@ public partial class ChatView
         for (var visual = source; visual is not null && !ReferenceEquals(visual, MessagesList); visual = visual.GetVisualParent())
         {
             if (visual is Control { Tag: "bubble" } bubble)
-                return bubble.GetVisualDescendants().OfType<TextBlock>().FirstOrDefault(block => block.Classes.Contains("body"));
+                return bubble.GetVisualDescendants().OfType<TextBlock>().FirstOrDefault(block => block.IsVisible && block.Classes.Contains("body"));
         }
 
         return null;
@@ -124,7 +124,7 @@ public partial class ChatView
                 return (span.Start, span.End);
         }
 
-        var text = message.Body;
+        var text = message.ShownText;
         if (!IsWordChar(text[index]) && index > 0 && IsWordChar(text[index - 1]))
             index--;
 
@@ -178,7 +178,7 @@ public partial class ChatView
         _selectedBlock = block;
         _selectedMessage = message;
 
-        box.Text = message.Body;
+        box.Text = message.ShownText;
         // Laid out like the block, so the selection falls on its letters.
         box.FontFamily = block.FontFamily;
         box.FontSize = block.FontSize;
@@ -200,7 +200,7 @@ public partial class ChatView
         ShowSelectionHandles(box);
         TriggerHaptic(global::Android.Views.FeedbackConstants.LongPress);
 
-        _ = ShowSelectionContactAsync(message.Body[start..end], settle: false);
+        _ = ShowSelectionContactAsync(message.ShownText[start..end], settle: false);
         TextMenu.Show(box);
     }
 

@@ -13,12 +13,17 @@ public static partial class PhoneNumberNormalizer
     // Persian and Arabic-Indic digits sit inside the Arabic block the letter check covers, so a number saved with
     // them ("۰۹۱۲...", common in Persian address books) passed for a sender name and never matched its SMS address.
     public static bool IsAlphanumeric(string address) =>
-        LetterRegex().IsMatch(SearchTextHelper.ToAsciiDigits(address));
+        LetterRegex().IsMatch(SearchTextHelper.ToAsciiDigits(address)) && !GroupConversation.IsGroup(address);
+
+    // Each of the methods below also takes the address of a group, and its answer is never that of one member.
 
     public static string ToLookupKey(string address)
     {
         if (string.IsNullOrWhiteSpace(address))
             return string.Empty;
+
+        if (GroupConversation.IsGroup(address))
+            return GroupConversation.AddressOf(GroupConversation.People(address).Select(ToLookupKey).Order(StringComparer.Ordinal));
 
         if (IsAlphanumeric(address))
             return address.Trim();
@@ -50,6 +55,9 @@ public static partial class PhoneNumberNormalizer
 
     public static string FormatDisplay(string address)
     {
+        if (GroupConversation.IsGroup(address))
+            return GroupConversation.Title(address, _ => null);
+
         if (string.IsNullOrWhiteSpace(address) || IsAlphanumeric(address))
             return address ?? string.Empty;
 
@@ -72,6 +80,9 @@ public static partial class PhoneNumberNormalizer
     /// </summary>
     public static string ToSendAddress(string address)
     {
+        if (GroupConversation.IsGroup(address))
+            return GroupConversation.AddressOf(GroupConversation.People(address).Select(ToSendAddress));
+
         if (string.IsNullOrWhiteSpace(address) || IsAlphanumeric(address))
             return address?.Trim() ?? string.Empty;
 

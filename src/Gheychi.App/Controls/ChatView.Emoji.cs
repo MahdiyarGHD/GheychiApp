@@ -80,6 +80,7 @@ public partial class ChatView
     private void OnInputPaneChanged(object? sender, EventArgs e)
     {
         NoteKeyboard();
+        SettleAttachSwap();
 
         if (_emojiWaitsForKeyboardDown && _inputPane is { State: InputPaneState.Closed })
         {
@@ -135,6 +136,7 @@ public partial class ChatView
         }
 
         _emojiPanel.Reset();
+        MakeWayForEmoji();
         _emojiOpen = true;
         _swap++;
         var keyboardWasComing = _emojiWaitsForKeyboardUp;

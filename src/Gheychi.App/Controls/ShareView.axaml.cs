@@ -112,6 +112,7 @@ public partial class ShareView : UserControl
             items = _vm.Threads
                 .Where(t => SearchTextHelper.ContainsAny(t.Name, needles) ||
                             SearchTextHelper.ContainsAny(t.Phone, needles) ||
+                            SearchTextHelper.ContainsAny(t.GroupAddress, needles) ||
                             SearchTextHelper.ContainsAny(t.Preview, needles))
                 .ToList();
         }

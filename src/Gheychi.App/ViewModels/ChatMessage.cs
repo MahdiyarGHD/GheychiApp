@@ -8,7 +8,7 @@ using Gheychi.Core.Services;
 
 namespace Gheychi.App.ViewModels;
 
-public sealed class ChatMessage : INotifyPropertyChanged
+public sealed partial class ChatMessage : INotifyPropertyChanged
 {
     // Avalonia orders corners top-left, top-right, bottom-right, bottom-left (MAUI: ..., bottom-left, bottom-right).
     private static readonly CornerRadius OutgoingCornersLtr = new(18, 18, 18, 4);
@@ -116,6 +116,21 @@ public sealed class ChatMessage : INotifyPropertyChanged
 
     public bool IsOutgoing { get; init; }
     public bool IsNotOutgoing => !IsOutgoing;
+
+    /// <summary>Who a received message in a group is from; null for any other message.</summary>
+    public string? Sender { get; init; }
+
+    /// <summary>Their name, or the number.</summary>
+    public string SenderName { get; init; } = string.Empty;
+
+    private bool _showsSender;
+    /// <summary>The name is above the bubble: the message before this one is not from them.</summary>
+    public bool ShowsSender
+    {
+        get => _showsSender;
+        set => SetField(ref _showsSender, value);
+    }
+
     private string _time = string.Empty;
     public required string Time
     {
@@ -388,7 +403,10 @@ public sealed class ChatMessage : INotifyPropertyChanged
     /// <summary>The row under the bubble that offers to send it again: after a failure, or when the outcome is unknown.</summary>
     public bool HasRetry => IsOutgoing && (HasFailed || IsUnconfirmed);
 
-    public string RetryText => Localization.LocalizationManager.Instance[HasFailed ? "Chat_NotDelivered" : "Chat_Unconfirmed"];
+    // A multimedia message cannot be sent again, so its text does not offer it.
+    public string RetryText => Localization.LocalizationManager.Instance[Mms is null
+        ? HasFailed ? "Chat_NotDelivered" : "Chat_Unconfirmed"
+        : HasFailed ? "Chat_InfoFailed" : "Chat_InfoUnconfirmed"];
 
     public IBrush RetryBrush => HasFailed ? DangerBrush : UnconfirmedBrush;
 

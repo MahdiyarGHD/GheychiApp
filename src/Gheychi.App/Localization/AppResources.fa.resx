@@ -1575,6 +1575,12 @@
   <data name="Chat_Copy" xml:space="preserve">
     <value>کپی</value>
   </data>
+  <data name="Chat_CopyTooLong" xml:space="preserve">
+    <value>برای کپی خیلی بلند است</value>
+  </data>
+  <data name="Chat_CopyNothing" xml:space="preserve">
+    <value>متنی برای کپی نیست</value>
+  </data>
   <data name="Chat_CopyLink" xml:space="preserve">
     <value>کپی پیوند</value>
   </data>
@@ -2135,5 +2141,206 @@
   </data>
   <data name="ChatWindow_Close" xml:space="preserve">
     <value>بستن</value>
+  </data>
+  <data name="Mms_Photo" xml:space="preserve">
+    <value>عکس</value>
+  </data>
+  <data name="Mms_Video" xml:space="preserve">
+    <value>ویدیو</value>
+  </data>
+  <data name="Mms_Audio" xml:space="preserve">
+    <value>صدا</value>
+  </data>
+  <data name="Mms_File" xml:space="preserve">
+    <value>فایل</value>
+  </data>
+  <data name="Mms_Contact" xml:space="preserve">
+    <value>مخاطب</value>
+  </data>
+  <data name="Mms_PhotoCount" xml:space="preserve">
+    <value>{0} عکس</value>
+  </data>
+  <data name="Mms_ItemCount" xml:space="preserve">
+    <value>{0} پیوست</value>
+  </data>
+  <data name="Mms_Message" xml:space="preserve">
+    <value>پیام چندرسانه‌ای</value>
+  </data>
+  <data name="Mms_TapToDownload" xml:space="preserve">
+    <value>{0}، برای دانلود بزنید</value>
+  </data>
+  <data name="Mms_TapToDownloadPlain" xml:space="preserve">
+    <value>برای دانلود بزنید</value>
+  </data>
+  <data name="Mms_Downloading" xml:space="preserve">
+    <value>در حال دانلود…</value>
+  </data>
+  <data name="Mms_DownloadFailed" xml:space="preserve">
+    <value>دانلود نشد · تلاش دوباره</value>
+  </data>
+  <data name="Mms_Expires" xml:space="preserve">
+    <value>تا {0}</value>
+  </data>
+  <data name="Mms_Expired" xml:space="preserve">
+    <value>دیگر در دسترس نیست</value>
+  </data>
+  <data name="Mms_TapToOpen" xml:space="preserve">
+    <value>{0}، برای باز کردن بزنید</value>
+  </data>
+  <data name="Mms_Kilobytes" xml:space="preserve">
+    <value>{0} کیلوبایت</value>
+  </data>
+  <data name="Mms_OpenFailed" xml:space="preserve">
+    <value>برنامه‌ای برای باز کردن این فایل نیست</value>
+  </data>
+  <data name="Mms_ReadFailed" xml:space="preserve">
+    <value>باز نشد</value>
+  </data>
+  <data name="Mms_Save" xml:space="preserve">
+    <value>ذخیره</value>
+  </data>
+  <data name="Mms_Share" xml:space="preserve">
+    <value>هم‌رسانی</value>
+  </data>
+  <data name="Mms_Saved" xml:space="preserve">
+    <value>ذخیره شد</value>
+  </data>
+  <data name="Mms_SaveFailed" xml:space="preserve">
+    <value>ذخیره نشد</value>
+  </data>
+  <data name="Mms_ErrorNetwork" xml:space="preserve">
+    <value>اتصال موبایل برای MMS برقرار نیست. اینترنت موبایل را روشن کنید و دوباره امتحان کنید</value>
+  </data>
+  <data name="Mms_NotDownloaded" xml:space="preserve">
+    <value>دانلود نشد</value>
+  </data>
+  <data name="Mms_ErrorCarrier" xml:space="preserve">
+    <value>اپراتور پیام را نپذیرفت</value>
+  </data>
+  <data name="Mms_ErrorSettings" xml:space="preserve">
+    <value>تنظیمات MMS (APN) برای این سیم‌کارت وجود ندارد</value>
+  </data>
+  <data name="Mms_ErrorSim" xml:space="preserve">
+    <value>سیم‌کارت این پیام در گوشی نیست</value>
+  </data>
+  <data name="Mms_ErrorStopped" xml:space="preserve">
+    <value>برنامه پیش از ارسال این پیام بسته شد</value>
+  </data>
+  <data name="Mms_ErrorRecipient" xml:space="preserve">
+    <value>یکی از شماره‌ها نمی‌تواند این پیام را دریافت کند</value>
+  </data>
+  <data name="Mms_ErrorStore" xml:space="preserve">
+    <value>ارسال نشد. مطمئن شوید قیچی برنامه پیامک پیش‌فرض است</value>
+  </data>
+  <data name="Contact_Message" xml:space="preserve">
+    <value>پیام</value>
+  </data>
+  <data name="Contact_Save" xml:space="preserve">
+    <value>ذخیره</value>
+  </data>
+  <data name="Contact_SavedAs" xml:space="preserve">
+    <value>ذخیره‌شده با نام {0}</value>
+  </data>
+  <data name="Settings_MmsDownload" xml:space="preserve">
+    <value>دانلود پیام‌های چندرسانه‌ای</value>
+  </data>
+  <data name="Settings_MmsDownloadHint" xml:space="preserve">
+    <value>عکس‌ها و فایل‌ها هنگام رسیدن دریافت می‌شوند</value>
+  </data>
+  <data name="Settings_MmsRoaming" xml:space="preserve">
+    <value>هنگام رومینگ هم</value>
+  </data>
+  <data name="Settings_MmsRoamingHint" xml:space="preserve">
+    <value>ممکن است هزینهٔ آن در خارج از کشور بیشتر باشد</value>
+  </data>
+  <data name="Attach_Open" xml:space="preserve">
+    <value>پیوست</value>
+  </data>
+  <data name="Attach_Close" xml:space="preserve">
+    <value>بستن</value>
+  </data>
+  <data name="Attach_Gallery" xml:space="preserve">
+    <value>گالری</value>
+  </data>
+  <data name="Attach_Camera" xml:space="preserve">
+    <value>دوربین</value>
+  </data>
+  <data name="Attach_File" xml:space="preserve">
+    <value>فایل</value>
+  </data>
+  <data name="Attach_Contact" xml:space="preserve">
+    <value>مخاطب</value>
+  </data>
+  <data name="Attach_Location" xml:space="preserve">
+    <value>مکان</value>
+  </data>
+  <data name="Attach_Schedule" xml:space="preserve">
+    <value>زمان‌بندی</value>
+  </data>
+  <data name="Attach_Expand" xml:space="preserve">
+    <value>باز کردن</value>
+  </data>
+  <data name="Attach_Collapse" xml:space="preserve">
+    <value>جمع کردن</value>
+  </data>
+  <data name="Attach_More" xml:space="preserve">
+    <value>پیوست بیشتر</value>
+  </data>
+  <data name="Attach_Remove" xml:space="preserve">
+    <value>حذف {0}</value>
+  </data>
+  <data name="Attach_DropTime" xml:space="preserve">
+    <value>حذف زمان</value>
+  </data>
+  <data name="Attach_MmsLabel" xml:space="preserve">
+    <value>MMS</value>
+  </data>
+  <data name="Attach_ItemOne" xml:space="preserve">
+    <value>۱ مورد</value>
+  </data>
+  <data name="Attach_Items" xml:space="preserve">
+    <value>{0} مورد</value>
+  </data>
+  <data name="Attach_SummaryMms" xml:space="preserve">
+    <value>{0}، {1} MMS</value>
+  </data>
+  <data name="Attach_SummarySms" xml:space="preserve">
+    <value>{0}، {1} پیامک</value>
+  </data>
+  <data name="Attach_SendsAt" xml:space="preserve">
+    <value>ارسال {0}</value>
+  </data>
+  <data name="Attach_Preparing" xml:space="preserve">
+    <value>در حال آماده‌سازی…</value>
+  </data>
+  <data name="Attach_TooMany" xml:space="preserve">
+    <value>در هر ارسال حداکثر {0} مورد</value>
+  </data>
+  <data name="Attach_TooBig" xml:space="preserve">
+    <value>&#x200F;{0} بزرگ است. این اپراتور تا {1} را می‌پذیرد</value>
+  </data>
+  <data name="Attach_MmsOff" xml:space="preserve">
+    <value>MMS برای این سیم‌کارت خاموش است</value>
+  </data>
+  <data name="Attach_TooManyPeople" xml:space="preserve">
+    <value>این اپراتور تا {0} نفر را در پیام گروهی می‌پذیرد</value>
+  </data>
+  <data name="Attach_NoMap" xml:space="preserve">
+    <value>برنامهٔ نقشه پیدا نشد</value>
+  </data>
+  <data name="Attach_LocationHint" xml:space="preserve">
+    <value>مکان را انتخاب کنید و آن را با قیچی به اشتراک بگذارید</value>
+  </data>
+  <data name="Attach_Failed" xml:space="preserve">
+    <value>پیوست نشد</value>
+  </data>
+  <data name="Attach_NoApp" xml:space="preserve">
+    <value>برنامه‌ای برای این کار نیست</value>
+  </data>
+  <data name="Group_People" xml:space="preserve">
+    <value>{0} نفر</value>
+  </data>
+  <data name="Group_MessageHint" xml:space="preserve">
+    <value>پیام به همه</value>
   </data>
 </root>

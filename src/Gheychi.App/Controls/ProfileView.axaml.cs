@@ -7,10 +7,12 @@ using Avalonia.Layout;
 using Avalonia.Media;
 using Gheychi.App.Localization;
 using Gheychi.App.Platforms.Android;
+using Gheychi.App.Platforms.Android.Mms;
 using Gheychi.App.Platforms.Android.Notifications;
 using Gheychi.App.Services;
 using Gheychi.App.Ui;
 using Gheychi.App.ViewModels;
+using Gheychi.Core.Mms;
 using Gheychi.Core.Models;
 using Gheychi.Core.Notifications;
 using Gheychi.Core.Services;
@@ -97,7 +99,7 @@ public partial class ProfileView : UserControl
         var version = ++_bindVersion;
         _thread = thread;
         _isArchived = isArchived;
-        _sendAddress = PhoneNumberNormalizer.ToSendAddress(thread.Phone);
+        _sendAddress = PhoneNumberNormalizer.ToSendAddress(thread.IsGroup ? thread.GroupAddress : thread.Phone);
         _actions = ThreadProfileActions.For(_sendAddress);
 
         ProfilePage.IsVisible = true;
@@ -232,10 +234,10 @@ public partial class ProfileView : UserControl
     private void BindIdentity()
     {
         NameLabel.Text = _thread.Name;
-        PhoneLabel.Text = _thread.Phone;
+        PhoneLabel.Text = _thread.IsGroup ? _thread.PeopleText : _thread.Phone;
         PhoneLabel.IsVisible = !string.Equals(_thread.Name, _thread.Phone, StringComparison.Ordinal);
 
-        var (bg, fg) = AvatarPalette.For(_thread.Phone, _thread.Name);
+        var (bg, fg) = AvatarPalette.For(_sendAddress, _thread.Name);
         AvatarCircle.Background = bg;
         AvatarIcon.Data = IconCatalog.Find(_thread.IconFile);
         AvatarIcon.Foreground = fg;
@@ -273,7 +275,11 @@ public partial class ProfileView : UserControl
     private void BindNumber()
     {
         var loc = LocalizationManager.Instance;
-        NumberLabel.Text = _thread.Phone;
+        // Everyone's number, each with a direction of its own.
+        NumberLabel.Text = _thread.IsGroup
+            ? string.Join('\n', GroupConversation.People(_thread.GroupAddress).Select(p => $"\u2066{PhoneNumberNormalizer.FormatDisplay(p)}\u2069"))
+            : _thread.Phone;
+        NumberKindLabel.IsVisible = !_thread.IsGroup;
         NumberKindLabel.Text = _actions.Call ? loc["Profile_NumberMobile"] : loc["Profile_NumberSender"];
         NumberCallButton.IsVisible = _actions.Call;
     }
@@ -483,13 +489,19 @@ public partial class ProfileView : UserControl
             {
                 MessageId = rows[row].Id,
                 Row = row,
-                Preview = rows[row].Body,
+                Preview = PreviewOf(rows[row]),
                 Time = _dates.FormatThreadTime(time, now, culture)
             });
         }
 
         return items;
     }
+
+    // A photo or a file without a text has only words for what it is, as in the inbox.
+    private static string PreviewOf(ThreadTextRow row) =>
+        row.Body.Length == 0 && MmsRowId.IsMms(row.Id) && MmsStore.ReadOne(Platform.AppContext, MmsRowId.ToStore(row.Id)) is { } message
+            ? MmsStore.PreviewOf(message)
+            : row.Body;
 
     private void UpdateStarred()
     {
@@ -529,7 +541,9 @@ public partial class ProfileView : UserControl
 
     private void UpdateSpam()
     {
-        if (_spam is null || _thread == ThreadItem.Empty)
+        // A sender is trusted, not a conversation.
+        SpamImmuneDivider.IsVisible = SpamImmuneRow.IsVisible = SpamMessagesRow.IsVisible = !_thread.IsGroup;
+        if (_spam is null || _thread == ThreadItem.Empty || _thread.IsGroup)
             return;
 
         var loc = LocalizationManager.Instance;
@@ -686,7 +700,7 @@ public partial class ProfileView : UserControl
 
     private void BindBlocked()
     {
-        BlockRow.IsVisible = _blocked is not null && !string.IsNullOrWhiteSpace(_sendAddress);
+        BlockRow.IsVisible = _blocked is not null && !string.IsNullOrWhiteSpace(_sendAddress) && !_thread.IsGroup;
         if (!BlockRow.IsVisible)
             return;
 
@@ -701,7 +715,7 @@ public partial class ProfileView : UserControl
     {
         try
         {
-            if (_blocked is null || string.IsNullOrWhiteSpace(_sendAddress))
+            if (_blocked is null || string.IsNullOrWhiteSpace(_sendAddress) || _thread.IsGroup)
                 return;
 
             var address = _sendAddress;

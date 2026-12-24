@@ -29,6 +29,13 @@ public static class Sheet
         return true;
     }
 
+    /// <summary>The page that asked goes away: everything open is closed as if the user had gone back.</summary>
+    public static void DismissAll()
+    {
+        foreach (var dismiss in Dismissers.ToArray())
+            dismiss();
+    }
+
     // ---- Look ------------------------------------------------------------------------------------
 
     public static IBrush Ink => Palette.Pick("#1B1E24", "#E8EAED");

@@ -2,6 +2,7 @@ using System.ComponentModel;
 using System.Globalization;
 using System.Runtime.CompilerServices;
 using Avalonia.Threading;
+using Gheychi.App.Platforms.Android.Mms;
 using Gheychi.App.Platforms.Android.Notifications;
 using Gheychi.App.Platforms.Android.Receivers;
 using Gheychi.App.Platforms.Android.Services;
@@ -42,7 +43,9 @@ public sealed class MessagesViewModel : INotifyPropertyChanged
     private const int PreloadCount = 8;
     private bool _chatPreloadEnabled;
 
-    private static string SnapshotPath => Path.Combine(FileSystem.AppDataDirectory, "threads_snapshot.json");
+    // The first one had a group as a conversation with one of its members, and a chat can be opened from it.
+    private static string OldSnapshotPath => Path.Combine(FileSystem.AppDataDirectory, "threads_snapshot.json");
+    private static string SnapshotPath => Path.Combine(FileSystem.AppDataDirectory, "threads_snapshot2.json");
 
     public MessagesViewModel(ISmsService? smsService = null, IDateFormattingService? dateFormatter = null)
     {
@@ -69,6 +72,7 @@ public sealed class MessagesViewModel : INotifyPropertyChanged
 
         SmsDeliverReceiver.SmsReceived += OnSmsReceived;
         NotificationActionReceiver.ThreadsChanged += OnSmsReceived;
+        MmsEvents.RowChanged += (threadId, _, _) => OnSmsReceived(threadId);
         // A contact added or renamed shows in the inbox right away, not on the next refresh.
         AndroidSmsService.ContactsChanged += () => _ = LoadThreadsAsync();
         // A send result or delivery report often arrives after the chat was closed; its cached page would still show
@@ -773,7 +777,11 @@ public sealed class MessagesViewModel : INotifyPropertyChanged
             MainThread.BeginInvokeOnMainThread(() => ShowBuilt(items));
 
             if (HasPermission)
-                _ = Task.Run(() => ThreadSnapshotStore.Save(SnapshotPath, rawThreads));
+                _ = Task.Run(() =>
+                {
+                    ThreadSnapshotStore.Save(SnapshotPath, rawThreads);
+                    File.Delete(OldSnapshotPath);
+                });
 
             // Before the screens are warmed up the CPU belongs to them; EnableChatPreload starts this later.
             if (_chatPreloadEnabled)
@@ -825,6 +833,7 @@ public sealed class MessagesViewModel : INotifyPropertyChanged
         var now = DateTime.Now;
         var culture = CultureInfo.CurrentUICulture;
         var draftPreview = Gheychi.App.Localization.LocalizationManager.Instance["Inbox_DraftPreview"];
+        var attachedPreview = Gheychi.App.Localization.LocalizationManager.Instance["Mms_Message"];
         var findCodes = _folders?.Has(SmartFolder.Codes) == true;
         rawThreads = DraftInbox.Merge(rawThreads, _drafts?.GetAll() ?? []);
 
@@ -845,13 +854,13 @@ public sealed class MessagesViewModel : INotifyPropertyChanged
                 ThreadId = t.ThreadId,
                 SubId = t.SubId,
                 Name = name,
-                Phone = PhoneNumberNormalizer.FormatDisplay(t.Address),
+                Address = t.Address,
                 Initials = ThreadItem.GenerateInitials(name),
                 IconFile = ThreadItem.DetectIcon(name, t.Address),
                 Count = t.UnreadCount,
                 TotalCount = t.TotalCount,
                 Time = _dateFormatter.FormatThreadTime(t.Timestamp, now, culture),
-                Preview = t.HasDraft ? string.Format(draftPreview, t.Snippet) : t.Snippet,
+                Preview = t.HasDraft ? string.Format(draftPreview, string.IsNullOrWhiteSpace(t.Snippet) ? attachedPreview : t.Snippet) : t.Snippet,
                 HasDraft = t.HasDraft,
                 Timestamp = t.Timestamp,
                 IsPinned = !isArchived && pinned.Contains(t.ThreadId),

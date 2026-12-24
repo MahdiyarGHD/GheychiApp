@@ -66,26 +66,34 @@ internal static class IncomingSmsHandler
 
         var threadId = row is null ? 0 : ConversationReader.ReadThreadId(context, row);
 
-        MainThread.BeginInvokeOnMainThread(() => raiseReceived(threadId));
+        Announce(context, new IncomingMessage(threadId, address, body, timestampMillis, subId), raiseReceived);
+    }
 
-        if (threadId <= 0)
-            return;
+    /// <summary>Tells the open screens about a received message, SMS or MMS, and notifies if the rules allow.</summary>
+    internal static void Announce(Context context, IncomingMessage message, Action<long> raiseReceived)
+    {
+        MainThread.BeginInvokeOnMainThread(() => raiseReceived(message.ThreadId));
 
+        if (message.ThreadId > 0)
+            Notify(context, message);
+    }
+
+    internal static void Notify(Context context, IncomingMessage message, bool silent = false)
+    {
         try
         {
-            var message = new IncomingMessage(threadId, address, body, timestampMillis, subId);
             var decision = IPlatformApplication.Current?.Services.GetService<NotificationPolicy>()?.Decide(message)
                            ?? NotificationDecision.Show;
             if (decision != NotificationDecision.Suppress)
-                MessageNotifier.Show(context, message, silent: decision == NotificationDecision.Silent);
+                MessageNotifier.Show(context, message, silent || decision == NotificationDecision.Silent);
         }
         catch (Exception ex)
         {
-            System.Diagnostics.Debug.WriteLine($"SMS notification failed: {ex}");
+            System.Diagnostics.Debug.WriteLine($"Message notification failed: {ex}");
         }
     }
 
-    private static bool IsBlocked(string address)
+    internal static bool IsBlocked(string address)
     {
         try
         {

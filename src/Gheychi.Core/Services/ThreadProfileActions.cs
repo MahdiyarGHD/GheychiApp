@@ -9,11 +9,11 @@ public sealed record ThreadProfileActions(bool Call, bool Text, bool Details, bo
     public static ThreadProfileActions For(string? address) => new(
         Call: CanCall(address),
         Text: CanReply(address),
-        Details: true,
+        Details: !GroupConversation.IsGroup(address),
         Search: true);
 
     /// <summary>Only a real phone number can be dialled; sender names and operator shortcodes cannot.</summary>
-    public static bool CanCall(string? address) => ContactListBuilder.IsPersonalNumber(address);
+    public static bool CanCall(string? address) => ContactListBuilder.IsPersonalNumber(address) && !GroupConversation.IsGroup(address);
 
     /// <summary>Sender names (IRANCELL, MCI-NET) have no return route, so a reply to one goes nowhere; short codes can answer.</summary>
     public static bool CanReply(string? address) =>

@@ -3,9 +3,11 @@ using System.Globalization;
 using System.Runtime.CompilerServices;
 using Avalonia.Media;
 using Gheychi.App.Gestures;
+using Gheychi.App.Platforms.Android.Mms;
 using Gheychi.App.Platforms.Android.Notifications;
 using Gheychi.App.Platforms.Android.Receivers;
 using Gheychi.App.Platforms.Android.Services;
+using Gheychi.Core.Mms;
 using Gheychi.Core.Models;
 using Gheychi.Core.Notifications;
 using Gheychi.Core.Scheduling;
@@ -24,7 +26,7 @@ public sealed record PreparedChatData(
     SmsPageCursor? Oldest = null
 );
 
-public sealed class ChatViewModel : INotifyPropertyChanged
+public sealed partial class ChatViewModel : INotifyPropertyChanged
 {
     private const int RecentPageSize = 25;
 
@@ -68,11 +70,14 @@ public sealed class ChatViewModel : INotifyPropertyChanged
         _thread = thread ?? ThreadItem.Empty;
         if (_thread.ThreadId > 0)
             _draft = _drafts?.Get(_thread.ThreadId)?.Text ?? string.Empty;
+        _attachments.PropertyChanged += OnAttachmentsChanged;
         Pending = new PendingSends(_dateFormatter) { Send = SendHeld };
         Pending.Updated += ReconcileHeld;
         Pending.Bind(_thread.ThreadId);
         Items = [];
         Messages = [];
+        // Whatever adds or removes a message can end the run of one sender.
+        Messages.CollectionChanged += (_, _) => MarkSenders();
 
         Search = new ChatSearchState(_smsService);
         Search.Changed += RefreshSearchMarks;
@@ -100,8 +105,13 @@ public sealed class ChatViewModel : INotifyPropertyChanged
             if (value.ThreadId != previous)
                 FlushDraft();
 
-            if (SetField(ref _thread, value) && value.ThreadId != previous)
+            if (!SetField(ref _thread, value))
+                return;
+
+            OnPropertyChanged(nameof(MessageHint));
+            if (value.ThreadId != previous)
             {
+                Attachments = new ChatAttachments();
                 RestoreDraft();
                 _firstPageApplied = false;
                 Pending.Bind(value.ThreadId);
@@ -130,7 +140,11 @@ public sealed class ChatViewModel : INotifyPropertyChanged
         get => _draft;
         set
         {
-            if (SetField(ref _draft, value) && !_restoringDraft)
+            if (!SetField(ref _draft, value))
+                return;
+
+            Attachments.Text = value;
+            if (!_restoringDraft)
                 ScheduleDraftSave();
         }
     }
@@ -144,16 +158,43 @@ public sealed class ChatViewModel : INotifyPropertyChanged
 
     private void RestoreDraft()
     {
+        if (_live && AtWork.TryGetValue(Thread.ThreadId, out var atWork))
+        {
+            if (atWork != Attachments)
+                Attachments = atWork;
+            return;
+        }
+
+        var saved = Thread.ThreadId > 0 ? _drafts?.Get(Thread.ThreadId) : null;
         _restoringDraft = true;
         try
         {
-            Draft = Thread.ThreadId > 0 ? _drafts?.Get(Thread.ThreadId)?.Text ?? string.Empty : string.Empty;
+            Draft = saved?.Text ?? string.Empty;
         }
         finally
         {
             _restoringDraft = false;
         }
+
+        if (_live && saved?.Attachments != Attachments.FolderId)
+        {
+            Attachments = new ChatAttachments();
+            if (saved?.Attachments is { } folder)
+                _ = LoadAttachmentsAsync(folder);
+        }
+
+        // One that has passed meanwhile is dropped: the message is there again to be sent.
+        if (Attachments.SendAtMillis is null && saved?.SendAtMillis is { } at && !HasPassed(at))
+            Attachments.SendAtMillis = at;
+
+        Attachments.Text = Draft;
+        TargetAttachments();
+        // Picked when the phone had ended the app under the picker.
+        if (ReferenceEquals(_active, this) && AttachmentPicker.TakeLeft(Thread.ThreadId) is { } left)
+            _ = AttachAsync(attachments => attachments.AddAsync(left));
     }
+
+    private static bool HasPassed(long? atMillis) => atMillis <= DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
 
     // Saved a moment after the last key, not on each one.
     private void ScheduleDraftSave()
@@ -180,13 +221,14 @@ public sealed class ChatViewModel : INotifyPropertyChanged
         _draftSave?.Dispose();
         _draftSave = null;
 
-        if (_drafts is null || Thread.ThreadId <= 0)
-            return;
-
-        if (string.IsNullOrWhiteSpace(_draft))
-            _drafts.Remove(Thread.ThreadId);
-        else
-            _drafts.Save(new MessageDraft(Thread.ThreadId, SendAddress, Thread.Name, Thread.SubId, _draft, DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()));
+        // Before the chat is open and after it closed only the draft itself knows what was attached.
+        if (_live)
+            SaveDraft(Thread, Attachments);
+        else if (_drafts is not null && Thread.ThreadId > 0)
+        {
+            var saved = _drafts.Get(Thread.ThreadId);
+            _drafts.Save(NewDraft(Thread, _draft, saved?.Attachments, saved?.SendAtMillis));
+        }
     }
 
     /// <summary>The open chat's draft, saved now. The app may be killed while it is in the background.</summary>
@@ -210,6 +252,9 @@ public sealed class ChatViewModel : INotifyPropertyChanged
     public int? FirstUnreadIndex { get; private set; }
 
     public Action<Action>? SafeDispatcher { get; set; }
+
+    /// <summary>Runs a change of a row that may alter its height, with the list kept where it is.</summary>
+    public Action<Action>? RowDispatcher { get; set; }
 
     private static readonly IBrush[] SimBadgePalette =
     [
@@ -408,9 +453,7 @@ public sealed class ChatViewModel : INotifyPropertyChanged
     public async Task<PreparedChatData> FetchMessagesAsync(ThreadItem thread, int? limit = RecentPageSize, SmsPageCursor? olderThan = null, CancellationToken cancellationToken = default, int unreadHint = 0)
     {
         await EnsureSimInfoLoadedAsync();
-        var isDual = _isDualSim ?? false;
         var slotMap = _simSlotMap;
-        var carrierMap = _simCarrierMap;
 
         // The inbox row is marked read before the fetch runs, so the unread count it had when
         // tapped comes in as a hint.
@@ -431,6 +474,12 @@ public sealed class ChatViewModel : INotifyPropertyChanged
         int? firstUnreadIndex = null;
         var unreadInserted = false;
 
+        // Every photo is a file to open for its size: one by one, a jump far back would wait for hundreds.
+        Parallel.ForEach(
+            rawMessages.SelectMany(m => m.Mms?.Attachments ?? []).Where(a => a.Kind == MmsAttachmentKind.Photo),
+            new ParallelOptions { MaxDegreeOfParallelism = 4, CancellationToken = cancellationToken },
+            photo => MmsImages.Measure(photo));
+
         foreach (var msg in rawMessages)
         {
             if (lastDate == null || msg.Timestamp.Date != lastDate.Value.Date)
@@ -447,40 +496,8 @@ public sealed class ChatViewModel : INotifyPropertyChanged
                 newItems.Add(new UnreadSeparatorItem(unreadLabel));
             }
 
-            var timeStr = _dateFormatter.FormatMessageTime(msg.Timestamp, culture);
-            var slot = ResolveSlot(msg.SubId, slotMap);
-            var carrier = ResolveCarrier(msg.SubId, carrierMap);
-
-            // A code is only offered while it is fresh, on a message that came in.
-            var links = TextLinker.Find(msg.Body);
-            var code = !msg.IsOutgoing && links is not null && now - msg.Timestamp <= OtpDetector.FreshFor
-                ? TextLinker.FindOtp(msg.Body, links)
-                : null;
-
-            var chatMsg = new ChatMessage
-            {
-                Id = msg.Id,
-                Timestamp = msg.Timestamp,
-                Body = msg.Body,
-                Links = links,
-                EmojiCount = EmojiText.BigCount(msg.Body),
-                CopyableCode = code?.Code,
-                IsDynamicPassword = code?.Kind == OtpKind.DynamicPassword,
-                IsOutgoing = msg.IsOutgoing,
-                IsSent = msg.IsSent,
-                IsDelivered = msg.IsDelivered,
-                HasFailed = msg.HasFailed,
-                IsUnconfirmed = msg.IsUnconfirmed,
-                Time = timeStr,
-                IsUnread = !msg.IsRead,
-                IsStarred = msg.IsStarred,
-                ReactionEmoji = msg.Reaction,
-                SubId = msg.SubId,
-                SimSlot = slot,
-                CarrierName = carrier,
-                IsDualSim = isDual,
-                IsSelectionMode = olderThan is not null && _isSelectionMode
-            };
+            var chatMsg = await ToChatMessageAsync(msg, thread.IsGroup, now, culture, cancellationToken);
+            chatMsg.IsSelectionMode = olderThan is not null && _isSelectionMode;
 
             newItems.Add(chatMsg);
             newMessages.Add(chatMsg);
@@ -506,6 +523,84 @@ public sealed class ChatViewModel : INotifyPropertyChanged
             SmsMessagePage.OldestOf(rawMessages));
     }
 
+    // Off the UI thread: links are looked for, and photos are opened for their size.
+    private async Task<ChatMessage> ToChatMessageAsync(SmsMessage msg, bool isInGroup, DateTime now, CultureInfo culture, CancellationToken token)
+    {
+        var mms = msg.Mms;
+        var contact = mms is null ? ContactCard.FromSmsText(msg.Body)
+            : mms.State == MmsDownloadState.Complete && mms.Attachments is [{ Kind: MmsAttachmentKind.Contact } card] ? ContactCard.FromVCard(card.Text)
+            : null;
+        // Nobody to write to or call: it is only a file then.
+        if (contact is { Numbers.Count: 0 })
+            contact = null;
+
+        var photos = new List<SizedPhoto>();
+        var files = new List<MmsAttachment>();
+        foreach (var attachment in contact is null ? mms?.Attachments ?? [] : [])
+        {
+            token.ThrowIfCancellationRequested();
+            var photo = attachment.Kind == MmsAttachmentKind.Photo ? MmsImages.Measure(attachment) : null;
+            if (photo is { Width: > 0 })
+                photos.Add(photo);
+            else
+                files.Add(photo?.File ?? attachment);
+        }
+
+        // The text of a contact's SMS is its card.
+        var text = mms is null ? contact is null ? msg.Body : string.Empty : MmsRows.Shown(msg.Body);
+
+        // A code is only offered while it is fresh, on a message that came in.
+        var links = TextLinker.Find(text);
+        var code = !msg.IsOutgoing && links is not null && now - msg.Timestamp <= OtpDetector.FreshFor
+            ? TextLinker.FindOtp(text, links)
+            : null;
+
+        var sender = isInGroup && !msg.IsOutgoing && msg.Address.Length > 0 ? msg.Address : null;
+        return new ChatMessage
+        {
+            Id = msg.Id,
+            Sender = sender,
+            SenderName = sender is null ? string.Empty
+                : await _smsService.FindContactNameAsync(sender) ?? PhoneNumberNormalizer.FormatDisplay(sender),
+            Timestamp = msg.Timestamp,
+            Body = msg.Body,
+            Mms = mms,
+            Contact = contact,
+            SavedName = contact is null ? null : await FindSavedNameAsync(contact),
+            Photos = photos,
+            Lines = mms is null || contact is not null ? []
+                : ChatMessage.LinesOf(mms, files, isEmpty: msg.Body.Length == 0 && mms.Attachments.Count == 0, msg.IsOutgoing, _dateFormatter),
+            Links = links,
+            EmojiCount = mms is null or { State: MmsDownloadState.Complete, Attachments.Count: 0 } ? EmojiText.BigCount(text) : 0,
+            CopyableCode = code?.Code,
+            IsDynamicPassword = code?.Kind == OtpKind.DynamicPassword,
+            IsOutgoing = msg.IsOutgoing,
+            IsSent = msg.IsSent,
+            IsDelivered = msg.IsDelivered,
+            HasFailed = msg.HasFailed,
+            IsUnconfirmed = msg.IsUnconfirmed,
+            Time = _dateFormatter.FormatMessageTime(msg.Timestamp, culture),
+            IsUnread = !msg.IsRead,
+            IsStarred = msg.IsStarred,
+            ReactionEmoji = msg.Reaction,
+            SubId = msg.SubId,
+            SimSlot = ResolveSlot(msg.SubId, _simSlotMap),
+            CarrierName = ResolveCarrier(msg.SubId, _simCarrierMap),
+            IsDualSim = _isDualSim ?? false
+        };
+    }
+
+    private async Task<string?> FindSavedNameAsync(ContactCard contact)
+    {
+        foreach (var number in contact.Numbers.Take(ContactCard.MaxNumbers))
+        {
+            if (await _smsService.FindContactNameAsync(number) is { } name)
+                return name;
+        }
+
+        return null;
+    }
+
     private Task<PreparedChatData?>? _prefetchTask;
     private CancellationTokenSource? _prefetchCts;
     private long _prefetchThreadId;
@@ -528,6 +623,8 @@ public sealed class ChatViewModel : INotifyPropertyChanged
         _prefetchCursor = null;
         _prefetchThreadId = 0;
         _held.Clear();
+        _leaving.Clear();
+        _missedChanges.Clear();
         _firstPageApplied = false;
         FirstUnreadIndex = null;
         _simChosenForOpen = false;
@@ -728,6 +825,7 @@ public sealed class ChatViewModel : INotifyPropertyChanged
         ApplyPreferredSim();
         if (Search.IsActive)
             RefreshSearchMarks();
+        QueueMissedChanges();
 
         // Pre-warm the NEXT page right away, in the background, so history is
         // already in memory long before the user scrolls up to it.
@@ -745,7 +843,7 @@ public sealed class ChatViewModel : INotifyPropertyChanged
             return;
         }
 
-        var data = await FetchMessagesAsync(thread);
+        var data = await Task.Run(() => FetchMessagesAsync(thread));
         ApplyMessages(data, data.RawCount);
     }
 
@@ -881,10 +979,12 @@ public sealed class ChatViewModel : INotifyPropertyChanged
             RefreshSearchMarks();
 
         EvictCache(Thread.ThreadId);
+        QueueMissedChanges();
     }
 
     private int _simSubId;
 
+    /// <summary>Of the one person an SMS goes to; empty for a group, which gets none.</summary>
     private string SendAddress => PhoneNumberNormalizer.ToSendAddress(Thread.Phone);
 
     private int ResolveSubId(int messageSubId) =>
@@ -931,10 +1031,14 @@ public sealed class ChatViewModel : INotifyPropertyChanged
             ?? (subId > 0 ? subId : (_simSlotMap != null ? _simSlotMap.FirstOrDefault(kvp => kvp.Value == slot).Key : slot));
         OnPropertyChanged(nameof(SimText));
         OnPropertyChanged(nameof(SimBadgeColor));
+        TargetAttachments();
     }
 
     /// <summary>False for a sender name: nothing can answer it, so the box is replaced by a notice.</summary>
-    public bool CanReply => ThreadProfileActions.CanReply(Thread.Phone);
+    public bool CanReply => Thread.IsGroup || ThreadProfileActions.CanReply(Thread.Phone);
+
+    /// <summary>What the empty message box says.</summary>
+    public string MessageHint => Localization.LocalizationManager.Instance[Thread.IsGroup ? "Group_MessageHint" : "Chat_MessageHint"];
 
     public async void Send()
     {
@@ -963,9 +1067,9 @@ public sealed class ChatViewModel : INotifyPropertyChanged
     // The first page of the open conversation is in the list (possibly empty): newer rows may be appended to it.
     private bool _firstPageApplied;
 
-    private ChatMessage AddHeldBubble(string text, int subId, DateTime at)
+    private ChatMessage AddHeldBubble(string text, int subId, DateTime at, IReadOnlyList<AttachmentItem>? items = null)
     {
-        var bubble = NewOutgoingBubble(text, subId, at);
+        var bubble = NewOutgoingBubble(text, subId, at, items);
         bubble.IsHeld = true;
         AppendMessage(bubble);
         return bubble;
@@ -976,7 +1080,7 @@ public sealed class ChatViewModel : INotifyPropertyChanged
     {
         _held.Clear();
         foreach (var message in Pending.Held())
-            _held[message.Id] = AddHeldBubble(message.Text, message.SubId, DateTime.Now);
+            _held[message.Id] = AddHeldBubble(message.Text, message.SubId, DateTime.Now, ItemsOf(message));
     }
 
     // A message was sent without this chat (the alarm behind the delay): its bubble is replaced by the stored row.
@@ -993,6 +1097,12 @@ public sealed class ChatViewModel : INotifyPropertyChanged
         foreach (var (id, bubble) in gone)
         {
             _held.Remove(id);
+            if (bubble.Mms is not null || Thread.IsGroup)
+            {
+                _leaving.Add(bubble);
+                continue;
+            }
+
             Items.Remove(bubble);
             Messages.Remove(bubble);
         }
@@ -1019,6 +1129,12 @@ public sealed class ChatViewModel : INotifyPropertyChanged
         }
 
         RemoveEmptyDaySeparators();
+        if (taken.Any(m => m.IsMultimedia))
+        {
+            _ = TakeBackAsync(taken);
+            return;
+        }
+
         var text = string.Join("\n", taken.Select(m => m.Text));
         if (text.Length > 0)
             Draft = string.IsNullOrEmpty(Draft) ? text : text + "\n" + Draft;
@@ -1027,14 +1143,11 @@ public sealed class ChatViewModel : INotifyPropertyChanged
     /// <summary>Schedules what is in the box for <paramref name="atMillis"/>; false when there is nothing to send or nowhere to keep it.</summary>
     public bool ScheduleDraft(long atMillis)
     {
-        if (!CanReply || string.IsNullOrWhiteSpace(Draft))
+        if (!CanSend() || !Pending.Schedule(
+                Thread.ThreadId, ScheduledMessage.AddressOf(Recipients), Draft.Trim(), ResolveSubId(0), atMillis, Attachments.FolderId))
             return false;
 
-        if (!Pending.Schedule(Thread.ThreadId, SendAddress, Draft.Trim(), ResolveSubId(0), atMillis))
-            return false;
-
-        Draft = string.Empty;
-        FlushDraft();
+        EmptyBox();
         return true;
     }
 
@@ -1042,7 +1155,8 @@ public sealed class ChatViewModel : INotifyPropertyChanged
     // chat moved to another conversation meanwhile, it is only sent.
     private void SendHeld(ScheduledMessage message)
     {
-        if (message.ThreadId != Thread.ThreadId)
+        // In a group it is an SMS from before groups were known, for the one person it names: what is for all goes by MMS.
+        if (message.ThreadId != Thread.ThreadId || Thread.IsGroup)
         {
             _ = SendElsewhereAsync(message);
             return;
@@ -1083,9 +1197,11 @@ public sealed class ChatViewModel : INotifyPropertyChanged
         }
     }
 
-    private ChatMessage NewOutgoingBubble(string text, int subId, DateTime at) => new()
+    private ChatMessage NewOutgoingBubble(string text, int subId, DateTime at, IReadOnlyList<AttachmentItem>? items = null) => new()
     {
         Body = text,
+        Mms = items is { Count: > 0 } ? new MmsContent(null, ShownOf(items)) : null,
+        Lines = ShownOf(items ?? []).Select(file => ChatMessage.LineOf(file, isOutgoing: true) with { File = null }).ToList(),
         Links = TextLinker.Find(text),
         EmojiCount = EmojiText.BigCount(text),
         IsOutgoing = true,
@@ -1124,13 +1240,27 @@ public sealed class ChatViewModel : INotifyPropertyChanged
     public bool IsUnsettled(string text)
     {
         text = text.Trim();
-        return Messages.Any(m => (m.IsSending || m.IsUnconfirmed) && m.Body == text);
+        return text.Length > 0 && Messages.Any(m => (m.IsSending || m.IsUnconfirmed) && m.Body == text);
     }
 
     public async void Retry(ChatMessage message)
     {
+        // To everyone it was for, whatever this conversation can answer.
+        if (MmsRowId.IsMms(message.Id))
+        {
+            await RetryMmsAsync(message);
+            return;
+        }
+
         if (!CanReply)
             return;
+
+        // Another app's text to one member of the group. It is not known to which: back in the box it can go to everyone.
+        if (Thread.IsGroup)
+        {
+            Draft = string.IsNullOrWhiteSpace(Draft) ? message.Body : Draft + "\n" + message.Body;
+            return;
+        }
 
         message.HasFailed = false;
         message.IsUnconfirmed = false;
@@ -1267,6 +1397,11 @@ public sealed class ChatViewModel : INotifyPropertyChanged
         SmsSendTracker.OutgoingUpdated += OnOutgoingUpdated;
         SmsSendTracker.Delivered += OnDelivered;
         SmsSendTracker.DeliveryFailed += OnDeliveryFailed;
+        MmsEvents.RowChanged += OnMmsRowChanged;
+
+        if (HasPassed(Attachments.SendAtMillis))
+            Attachments.SendAtMillis = null;
+        RestoreDraft();
     }
 
     public void StopLiveUpdates()
@@ -1283,6 +1418,7 @@ public sealed class ChatViewModel : INotifyPropertyChanged
         SmsSendTracker.OutgoingUpdated -= OnOutgoingUpdated;
         SmsSendTracker.Delivered -= OnDelivered;
         SmsSendTracker.DeliveryFailed -= OnDeliveryFailed;
+        MmsEvents.RowChanged -= OnMmsRowChanged;
     }
 
     private void OnIncomingSms(long threadId)
@@ -1292,6 +1428,123 @@ public sealed class ChatViewModel : INotifyPropertyChanged
             return;
 
         _ = RefreshNewestAsync();
+    }
+
+    private int _rowChanges;
+
+    // Changes of rows that are not in the list: a page that is being read, or waits for the chat to slide in, may still
+    // bring the row in as it was.
+    private readonly List<(long OldId, long NewId)> _missedChanges = [];
+
+    private void OnMmsRowChanged(long threadId, long oldId, long newId)
+    {
+        InvalidateThread(threadId);
+        if (threadId != Thread.ThreadId)
+            return;
+
+        _rowChanges++;
+
+        if (oldId <= 0)
+            _ = RefreshNewestAsync();
+        else if (Messages.All(m => m.Id != oldId))
+            _missedChanges.Add((oldId, newId));
+        else
+            ChangeRow(oldId, newId);
+    }
+
+    private void ChangeRow(long oldId, long newId)
+    {
+        if (newId <= 0)
+            RemoveRow(oldId);
+        else
+            _ = ReplaceRowAsync(Thread.ThreadId, oldId, newId);
+    }
+
+    // Afterwards, not at once: the list has just got its rows, and is about to be scrolled by their numbers.
+    private void QueueMissedChanges()
+    {
+        if (_missedChanges.Count > 0)
+            MainThread.BeginInvokeOnMainThread(ApplyMissedChanges);
+    }
+
+    private void ApplyMissedChanges()
+    {
+        foreach (var change in _missedChanges.Where(c => Messages.Any(m => m.Id == c.OldId)).ToList())
+        {
+            _missedChanges.Remove(change);
+            ChangeRow(change.OldId, change.NewId);
+        }
+    }
+
+    private void RemoveRow(long id)
+    {
+        if (Messages.FirstOrDefault(m => m.Id == id) is not { } message)
+            return;
+
+        InPlace(() =>
+        {
+            Items.Remove(message);
+            Messages.Remove(message);
+            RemoveEmptyDaySeparators();
+        });
+        ShiftLoadedCount(-1);
+        UpdateSelectedCount();
+    }
+
+    /// <summary>A download started, failed or finished: the row is read again and takes the place of the one on screen.</summary>
+    private async Task ReplaceRowAsync(long threadId, long oldId, long newId)
+    {
+        try
+        {
+            var isInGroup = Thread.IsGroup;
+            var fresh = await Task.Run(async () =>
+                MmsStore.ReadOne(Platform.AppContext, MmsRowId.ToStore(newId)) is { } row
+                    ? await ToChatMessageAsync(row, isInGroup, DateTime.Now, CultureInfo.CurrentUICulture, CancellationToken.None)
+                    : null);
+
+            // Two changes can be read at once: a row that is not there any more has been replaced already.
+            var index = Messages.ToList().FindIndex(m => m.Id == oldId);
+            if (fresh is null || Thread.ThreadId != threadId || index < 0)
+                return;
+
+            var old = Messages[index];
+            fresh.IsStarred = old.IsStarred;
+            fresh.ReactionEmoji = old.ReactionEmoji;
+            fresh.IsUnread = old.IsUnread;
+            fresh.IsLastMessage = old.IsLastMessage;
+            fresh.IsSelectionMode = old.IsSelectionMode;
+            fresh.IsSelected = old.IsSelected;
+            fresh.SearchMark = Search.MarkFor(fresh.Id);
+
+            InPlace(() =>
+            {
+                // A message that arrived in between may have brought the new row in with it, at the end.
+                if (newId != oldId && Messages.FirstOrDefault(m => m.Id == newId) is { } early)
+                {
+                    Items.Remove(early);
+                    Messages.Remove(early);
+                    RemoveEmptyDaySeparators();
+                    ShiftLoadedCount(-1);
+                }
+
+                Items[Items.IndexOf(old)] = fresh;
+                Messages[Messages.IndexOf(old)] = fresh;
+                old.ReplacedBy = fresh;
+            });
+        }
+        catch (Exception ex)
+        {
+            // Opening the chat again shows it.
+            System.Diagnostics.Debug.WriteLine($"Replacing a row failed: {ex.GetType().Name}");
+        }
+    }
+
+    private void InPlace(Action change)
+    {
+        if (RowDispatcher is not null)
+            RowDispatcher(change);
+        else
+            change();
     }
 
     private async Task RefreshNewestAsync()
@@ -1313,8 +1566,16 @@ public sealed class ChatViewModel : INotifyPropertyChanged
                     return;
 
                 // Building the page (links, dates, rows) must not run on the UI thread, where this was called from.
+                var changes = _rowChanges;
                 var data = await Task.Run(() => FetchMessagesAsync(thread, RecentPageSize));
-                await MainThread.InvokeOnMainThreadAsync(() => AppendNew(thread.ThreadId, data));
+                await MainThread.InvokeOnMainThreadAsync(() =>
+                {
+                    // Read while a row was replaced, it can still hold the old one, which would come in as a new message.
+                    if (changes != _rowChanges)
+                        _refreshAgain = true;
+                    else
+                        AppendNew(thread.ThreadId, data);
+                });
             }
             while (_refreshAgain);
         }
@@ -1362,6 +1623,9 @@ public sealed class ChatViewModel : INotifyPropertyChanged
             if (sendInFlight && fetched.IsOutgoing)
                 continue;
 
+            if (fetched.IsOutgoing)
+                RemoveLeaving();
+
             // Read when the chat is on screen. With the app in the background (another app opened over it) the message
             // stays unread, or its notification would be dismissed before it was ever seen.
             fetched.IsUnread = !seen && fetched.IsUnread;
@@ -1393,7 +1657,11 @@ public sealed class ChatViewModel : INotifyPropertyChanged
     {
         // The small window may have sent or changed the draft that was saved when the app was left.
         if (_active is { _drafts: not null, Thread.ThreadId: > 0 } chat)
+        {
+            chat.RemoveLeaving();
             chat.RestoreDraft();
+        }
+
         _active?.MarkThreadSeen();
     }
 
@@ -1421,6 +1689,19 @@ public sealed class ChatViewModel : INotifyPropertyChanged
 
         Items.Add(message);
         Messages.Add(message);
+    }
+
+    private void MarkSenders()
+    {
+        if (!Thread.IsGroup)
+            return;
+
+        string? before = null;
+        foreach (var message in Messages)
+        {
+            message.ShowsSender = GroupConversation.StartsRun(before, message.Sender);
+            before = message.Sender;
+        }
     }
 
     // A day whose messages were all deleted keeps no header.
@@ -1495,7 +1776,7 @@ public sealed class ChatViewModel : INotifyPropertyChanged
             return;
 
         IsSelectionMode = true;
-        initialMessage.IsSelected = true;
+        initialMessage.Current.IsSelected = true;
         UpdateSelectedCount();
     }
 
@@ -1532,6 +1813,7 @@ public sealed class ChatViewModel : INotifyPropertyChanged
 
     public async Task ToggleStarAsync(ChatMessage message)
     {
+        message = message.Current;
         var newState = !message.IsStarred;
         message.IsStarred = newState;
         await _metadataRepo.SetStarredAsync(message.Id, Thread.ThreadId, newState);
@@ -1543,7 +1825,7 @@ public sealed class ChatViewModel : INotifyPropertyChanged
         var allStarred = selected.All(m => m.IsStarred);
         var targetState = !allStarred;
 
-        foreach (var msg in selected)
+        foreach (var msg in selected.Select(m => m.Current))
         {
             msg.IsStarred = targetState;
             await _metadataRepo.SetStarredAsync(msg.Id, Thread.ThreadId, targetState);
@@ -1552,7 +1834,8 @@ public sealed class ChatViewModel : INotifyPropertyChanged
 
     public async Task SetReactionAsync(ChatMessage message, string emoji)
     {
-        if (message.IsOutgoing)
+        // A reaction quotes the message in an SMS. What came as MMS stays there, and a group gets no SMS.
+        if (message.IsOutgoing || message.Mms is not null || Thread.IsGroup)
             return;
         // Fail fast on unmapped emoji (the dock only offers the 6 mapped ones):
         // don't touch local state at all.
@@ -1608,7 +1891,7 @@ public sealed class ChatViewModel : INotifyPropertyChanged
 
     public async Task RetryReactionAsync(ChatMessage message)
     {
-        if (string.IsNullOrEmpty(message.ReactionEmoji))
+        if (string.IsNullOrEmpty(message.ReactionEmoji) || message.Mms is not null || Thread.IsGroup)
             return;
 
         string reactionText;
@@ -1656,7 +1939,9 @@ public sealed class ChatViewModel : INotifyPropertyChanged
 
     public async Task<bool> DeleteMessageAsync(ChatMessage message)
     {
-        var success = await _smsService.DeleteMessagesAsync([message.Id]);
+        var success = await _smsService.DeleteMessagesAsync([message.Current.Id]);
+        // Asked for once more: a download can also end while the store is at work.
+        message = message.Current;
         if (success)
         {
             Items.Remove(message);
@@ -1702,7 +1987,7 @@ public sealed class ChatViewModel : INotifyPropertyChanged
                     ShiftLoadedCount(-gone.Count);
                 }
 
-                var failed = attempted.Any(m => present.Contains(m.Id));
+                var failed = attempted.Any(m => present.Contains(m.Current.Id));
                 if (!failed)
                     ExitSelectionMode();
                 return !failed;
@@ -1724,7 +2009,7 @@ public sealed class ChatViewModel : INotifyPropertyChanged
         var success = await _smsService.DeleteMessagesAsync(ids);
         if (success)
         {
-            foreach (var msg in selected)
+            foreach (var msg in selected.Select(m => m.Current))
             {
                 Items.Remove(msg);
                 Messages.Remove(msg);
@@ -1742,7 +2027,7 @@ public sealed class ChatViewModel : INotifyPropertyChanged
     public string GetSelectedMessagesText() => string.Join(Environment.NewLine, GetSelectedMessageBodies());
 
     public List<string> GetSelectedMessageBodies() =>
-        Messages.Where(m => m.IsSelected).OrderBy(m => m.Timestamp).Select(m => m.Body).ToList();
+        Messages.Where(m => m.IsSelected && m.Body.Length > 0).OrderBy(m => m.Timestamp).Select(m => m.Body).ToList();
 
     public event PropertyChangedEventHandler? PropertyChanged;
 

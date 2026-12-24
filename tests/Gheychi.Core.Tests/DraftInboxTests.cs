@@ -74,6 +74,15 @@ public sealed class DraftInboxTests
     }
 
     [Fact]
+    public void Merge_DraftWithAttachmentsAndNoText_Counts()
+    {
+        var merged = DraftInbox.Merge([Thread(1, Noon)], [Draft(1, Noon.AddHours(1), "") with { Attachments = "folder" }]);
+
+        Assert.True(merged[0].HasDraft);
+        Assert.Equal(Noon.AddHours(1), merged[0].Timestamp);
+    }
+
+    [Fact]
     public void Merge_ConversationsOfTheSameMoment_KeepTheirOrder()
     {
         var merged = DraftInbox.Merge([Thread(1, Noon), Thread(2, Noon), Thread(3, Noon)], [Draft(3, Noon)]);

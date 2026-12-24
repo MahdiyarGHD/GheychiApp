@@ -49,15 +49,20 @@
                                            FontFamily="{x:Static app:AppFonts.Bold}" />
                         </Panel>
                     </Border>
-                    <TextBlock Grid.Column="1"
-                               Text="{Binding Thread.Name}"
-                               ui:TextDirection.KeepSide="True"
-                               Foreground="{theme:ThemeBrush Light=#000000, Dark=#FFFFFF}"
-                               FontSize="16"
-                               FontFamily="{x:Static app:AppFonts.Bold}"
-                               TextTrimming="CharacterEllipsis"
-                               MaxLines="1"
-                               VerticalAlignment="Center" />
+                    <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                        <TextBlock Text="{Binding Thread.Name}"
+                                   ui:TextDirection.KeepSide="True"
+                                   Foreground="{theme:ThemeBrush Light=#000000, Dark=#FFFFFF}"
+                                   FontSize="16"
+                                   FontFamily="{x:Static app:AppFonts.Bold}"
+                                   TextTrimming="CharacterEllipsis"
+                                   MaxLines="1" />
+                        <TextBlock IsVisible="{Binding Thread.IsGroup}"
+                                   Text="{Binding Thread.PeopleText}"
+                                   Foreground="#8A8F98"
+                                   FontSize="12"
+                                   FontFamily="{x:Static app:AppFonts.Regular}" />
+                    </StackPanel>
                     <Panel Grid.Column="2"
                            Width="40" Height="40"
                            VerticalAlignment="Center"
@@ -155,7 +160,7 @@
                                      VerticalAlignment="Center"
                                      Padding="0,10"
                                      Text="{Binding Draft}"
-                                     PlaceholderText="{loc:Translate Chat_MessageHint}"
+                                     PlaceholderText="{Binding MessageHint}"
                                      PlaceholderForeground="#8A8F98"
                                      Foreground="{theme:ThemeBrush Light=#1B1E24, Dark=#E8EAED}"
                                      FontSize="{StaticResource ChatBodySize}"

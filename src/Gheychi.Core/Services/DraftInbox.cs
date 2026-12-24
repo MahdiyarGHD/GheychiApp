@@ -15,7 +15,8 @@ public static class DraftInbox
         var pending = new Dictionary<long, MessageDraft>();
         foreach (var draft in drafts)
         {
-            if (!string.IsNullOrWhiteSpace(draft.Text) && (!pending.TryGetValue(draft.ThreadId, out var known) || draft.DateMs > known.DateMs))
+            var hasContent = !string.IsNullOrWhiteSpace(draft.Text) || draft.Attachments is not null;
+            if (hasContent && (!pending.TryGetValue(draft.ThreadId, out var known) || draft.DateMs > known.DateMs))
                 pending[draft.ThreadId] = draft;
         }
 

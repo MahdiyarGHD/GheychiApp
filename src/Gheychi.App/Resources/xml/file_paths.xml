@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- What AppFileProvider may hand to others: messages on their way to or from the carrier, and copies of attachments being opened or shared, and the photo a camera app writes. -->
+<paths>
+	<cache-path name="transfer" path="mms_transfer/" />
+	<cache-path name="shared" path="mms_shared/" />
+	<cache-path name="camera" path="mms_camera/" />
+</paths>

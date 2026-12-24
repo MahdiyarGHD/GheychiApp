@@ -5,6 +5,10 @@
                     xmlns:theme="clr-namespace:Gheychi.App.Theming"
                     xmlns:ui="clr-namespace:Gheychi.App.Ui"
                     xmlns:vm="clr-namespace:Gheychi.App.ViewModels">
+    <ResourceDictionary.MergedDictionaries>
+        <ResourceInclude Source="avares://Gheychi.App/Controls/ChatRows.Mms.axaml" />
+    </ResourceDictionary.MergedDictionaries>
+
     <!--
         Message row templates. The list builds a row once per kind and re-binds it to the next message of that kind
         (see ChatList), so what counts is the number of bindings per row, not the number of elements. Rare content
@@ -26,6 +30,14 @@
             <StackPanel Grid.Row="1" Grid.Column="2"
                         HorizontalAlignment="Left"
                         Spacing="{Binding RowSpacingForReaction}">
+                <TextBlock IsVisible="{Binding ShowsSender}"
+                           ui:TextDirection.KeepSide="True"
+                           Text="{Binding SenderName}"
+                           Margin="10,0"
+                           FontSize="{StaticResource ChatMetaSize}"
+                           TextTrimming="CharacterEllipsis"
+                           MaxLines="1"
+                           Foreground="#8A8F98" />
                 <Panel>
                     <c:BubbleBorder Tag="bubble"
                                     Padding="{Binding BubblePadding}"
@@ -99,6 +111,14 @@
             <StackPanel Grid.Row="1" Grid.Column="2"
                         HorizontalAlignment="Left"
                         Spacing="{Binding RowSpacingForReaction}">
+                <TextBlock IsVisible="{Binding ShowsSender}"
+                           ui:TextDirection.KeepSide="True"
+                           Text="{Binding SenderName}"
+                           Margin="10,0"
+                           FontSize="{StaticResource ChatMetaSize}"
+                           TextTrimming="CharacterEllipsis"
+                           MaxLines="1"
+                           Foreground="#8A8F98" />
                 <Panel>
                     <c:BubbleBorder Tag="bubble"
                                     Padding="{Binding BubblePadding}"
@@ -393,6 +413,14 @@
             <StackPanel Grid.Row="1" Grid.Column="2"
                         HorizontalAlignment="Left"
                         Spacing="{Binding RowSpacingForReaction}">
+                <TextBlock IsVisible="{Binding ShowsSender}"
+                           ui:TextDirection.KeepSide="True"
+                           Text="{Binding SenderName}"
+                           Margin="10,0"
+                           FontSize="{StaticResource ChatMetaSize}"
+                           TextTrimming="CharacterEllipsis"
+                           MaxLines="1"
+                           Foreground="#8A8F98" />
                 <Panel>
                     <c:BubbleBorder Tag="bubble"
                                     Padding="{Binding EmojiPadding}"
@@ -582,5 +610,9 @@
                              DateSeparatorTemplate="{StaticResource DateSeparatorTemplate}"
                              UnreadSeparatorTemplate="{StaticResource UnreadSeparatorTemplate}"
                              EmojiIncomingTemplate="{StaticResource EmojiIncomingTemplate}"
-                             EmojiOutgoingTemplate="{StaticResource EmojiOutgoingTemplate}" />
+                             EmojiOutgoingTemplate="{StaticResource EmojiOutgoingTemplate}"
+                             MmsInTemplate="{StaticResource MmsInTemplate}"
+                             MmsOutTemplate="{StaticResource MmsOutTemplate}"
+                             ContactInTemplate="{StaticResource ContactInTemplate}"
+                             ContactOutTemplate="{StaticResource ContactOutTemplate}" />
 </ResourceDictionary>

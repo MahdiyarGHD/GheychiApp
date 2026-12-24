@@ -27,6 +27,8 @@ public partial class SendingSettingsScreen : SettingsScreen
         _binding = true;
         CharCounterSwitch.IsChecked = AppPreferences.ShowCharCounter;
         QuickRepliesSwitch.IsChecked = AppPreferences.ShowQuickReplies;
+        MmsDownloadSwitch.IsChecked = MmsRoamingRow.IsVisible = AppPreferences.MmsAutoDownload;
+        MmsRoamingSwitch.IsChecked = AppPreferences.MmsDownloadRoaming;
         _binding = false;
         ShowQuickReplies();
     }
@@ -44,6 +46,18 @@ public partial class SendingSettingsScreen : SettingsScreen
 
         AppPreferences.ShowQuickReplies = QuickRepliesSwitch.IsChecked == true;
         ShowQuickReplies();
+    }
+
+    private void OnMmsDownloadToggled(object? sender, RoutedEventArgs e)
+    {
+        if (!_binding)
+            AppPreferences.MmsAutoDownload = MmsRoamingRow.IsVisible = MmsDownloadSwitch.IsChecked == true;
+    }
+
+    private void OnMmsRoamingToggled(object? sender, RoutedEventArgs e)
+    {
+        if (!_binding)
+            AppPreferences.MmsDownloadRoaming = MmsRoamingSwitch.IsChecked == true;
     }
 
     private void ShowQuickReplies()

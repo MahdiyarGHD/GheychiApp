@@ -10,8 +10,10 @@ using Android.Provider;
 using Android.Telephony;
 using AndroidX.Core.App;
 using AndroidX.Core.Content;
+using Gheychi.App.Platforms.Android.Mms;
 using Gheychi.App.Platforms.Android.Notifications;
 using Gheychi.Core.Backup;
+using Gheychi.Core.Mms;
 using Gheychi.Core.Models;
 using Gheychi.Core.Services;
 using Gheychi.Core.Spam;
@@ -27,6 +29,12 @@ public sealed class AndroidSmsService : ISmsService
     {
         _metadataRepo = metadataRepo;
         Gheychi.App.Platforms.Android.Receivers.SmsDeliverReceiver.SmsReceived += _ => InvalidateSearchCaches();
+        MmsEvents.RowChanged += (threadId, oldId, newId) =>
+        {
+            InvalidateSearchCaches();
+            if (oldId > 0 && newId > 0 && oldId != newId)
+                _ = _metadataRepo?.MoveAsync(oldId, newId);
+        };
     }
 
     private static readonly string[] SmsProjection =
@@ -152,10 +160,12 @@ public sealed class AndroidSmsService : ISmsService
                         var recipCol = cursor.GetColumnIndex("recipient_ids");
                         var snippetCol = cursor.GetColumnIndex("snippet");
                         var simCol = cursor.GetColumnIndex("last_sim_id");
+                        var mixedThreads = ReadMixedThreads(context, cancellationToken);
                         var failedThreads = ReadFailedThreads(context, cancellationToken);
-                        var unreadCounts = unreadCol < 0 ? ReadUnreadCounts(context, cancellationToken) : null;
+                        var unreadCounts = unreadCol < 0 || mixedThreads.Count > 0 ? ReadUnreadCounts(context, cancellationToken) : null;
                         var newestSims = simCol < 0 ? ReadNewestSims(context, cursor.Count, cancellationToken) : null;
 
+                        IReadOnlyCollection<string>? ownNumbers = null;
                         var list = new List<SmsThread>(cursor.Count);
                         while (cursor.MoveToNext())
                         {
@@ -174,32 +184,27 @@ public sealed class AndroidSmsService : ISmsService
                                 ? (cursor.IsNull(simCol) ? 1 : cursor.GetInt(simCol))
                                 : newestSims!.GetValueOrDefault(threadId) ?? 1;
 
+                            // With MMS in a conversation the threads table is wrong about it: the date is that of the last
+                            // change, the snippet at best a subject, and the read state that of one of the two stores.
+                            if (mixedThreads.TryGetValue(threadId, out var mixed))
+                            {
+                                dateMs = mixed.DateMs;
+                                snippet = mixed.Snippet;
+                                hasFailed = mixed.MmsFailed ?? hasFailed;
+                                unreadCount = unreadCounts!.GetValueOrDefault(threadId) + mixed.UnreadMms;
+                                if (mixed.SubId > 0)
+                                    subId = mixed.SubId;
+                            }
+
                             // A thread opened for a new conversation has no messages until the first send.
-                            if (countCol >= 0 && msgCount <= 0)
+                            if (countCol >= 0 && msgCount <= 0 && mixed is null)
                                 continue;
 
-                            var address = string.Empty;
-                            if (!string.IsNullOrEmpty(recipRaw))
-                            {
-                                var recipParts = recipRaw.Split(' ', StringSplitOptions.RemoveEmptyEntries);
-                                if (recipParts.Length > 0 && long.TryParse(recipParts[0], out var rId))
-                                {
-                                    canonicalAddresses.TryGetValue(rId, out address);
-                                }
-                            }
-                            address ??= string.Empty;
-
-                            string? contactName = null;
-                            var key = PhoneNumberNormalizer.ToLookupKey(address);
-                            if (contactMap.TryGetValue(key, out var foundName))
-                                contactName = foundName;
-                            else if (PhoneNumberNormalizer.IsAlphanumeric(address))
-                                contactName = address;
-
+                            var address = AddressOf(context, recipRaw, canonicalAddresses, ref ownNumbers);
                             list.Add(new SmsThread(
                                 threadId,
                                 address,
-                                contactName,
+                                NameOf(address, contactMap),
                                 snippet,
                                 DateTimeOffset.FromUnixTimeMilliseconds(dateMs).LocalDateTime,
                                 msgCount,
@@ -209,7 +214,7 @@ public sealed class AndroidSmsService : ISmsService
                         }
 
                         if (list.Count > 0)
-                            return list;
+                            return mixedThreads.Count > 0 ? list.OrderByDescending(t => t.Timestamp).ToList() : list;
                     }
                 }
                 catch (System.OperationCanceledException)
@@ -376,6 +381,83 @@ public sealed class AndroidSmsService : ISmsService
         return sims;
     }
 
+    /// <summary>A conversation that holds MMS: its newest one, and its newest SMS when that is newer still.</summary>
+    private sealed record MixedThread(SmsMessage Mms, MessageRow? NewerSms, int UnreadMms)
+    {
+        public long DateMs => NewerSms?.DateMs ?? MmsStore.DateMsOf(Mms);
+        public string Snippet => NewerSms?.Body ?? MmsStore.PreviewOf(Mms);
+        public int SubId => NewerSms?.SubId ?? Mms.SubId;
+
+        /// <summary>Null when the newest message is an SMS, which <see cref="ReadFailedThreads"/> judges.</summary>
+        public bool? MmsFailed => NewerSms is null ? Mms.HasFailed : null;
+    }
+
+    // SQLite takes no condition of a thousand steps.
+    private const int MixedThreadsPerQuery = 200;
+
+    /// <summary>Every conversation with MMS. None when either store gives no answer: the list is then what the SMS make of it.</summary>
+    private static Dictionary<long, MixedThread> ReadMixedThreads(Context context, CancellationToken cancellationToken)
+    {
+        var threads = new Dictionary<long, MixedThread>();
+        if (!MmsStore.HasAny(context) || Telephony.Sms.ContentUri is not { } smsUri)
+            return threads;
+
+        try
+        {
+            var newestMms = MmsStore.NewestByThread(context, cancellationToken);
+            if (newestMms.Count == 0)
+                return threads;
+
+            var unreadMms = MmsStore.UnreadByThread(context);
+            var newerIds = new List<long>();
+            foreach (var chunk in newestMms.Chunk(MixedThreadsPerQuery))
+            {
+                // Not the whole conversations: one without any SMS would have every row of the others walked. In the chat an
+                // MMS stands after an SMS of the same moment, see MessageMerge.
+                var newer = string.Join(" OR ", chunk.Select(t =>
+                    $"({Telephony.Sms.InterfaceConsts.ThreadId} = {t.Key} AND {Telephony.Sms.InterfaceConsts.Date} > {MmsStore.DateMsOf(t.Value)})"));
+                // Without the texts: of a conversation whose last MMS is long ago many rows are walked.
+                using var cursor = context.ContentResolver?.Query(
+                    smsUri,
+                    [Telephony.Sms.InterfaceConsts.ThreadId, Telephony.Sms.InterfaceConsts.Id],
+                    $"({newer}) AND {Telephony.Sms.InterfaceConsts.Type} <> {SmsStatusHelper.TypeDraft}",
+                    null,
+                    NewestFirst) ?? throw new InvalidOperationException("The SMS store gave no answer.");
+                var seen = new HashSet<long>();
+                while (seen.Count < chunk.Length && cursor.MoveToNext())
+                {
+                    cancellationToken.ThrowIfCancellationRequested();
+                    if (seen.Add(cursor.GetLong(0)))
+                        newerIds.Add(cursor.GetLong(1));
+                }
+            }
+
+            var newerSms = new Dictionary<long, MessageRow>();
+            if (newerIds.Count > 0)
+            {
+                ForEachMessage(context, $"{Telephony.Sms.InterfaceConsts.Id} IN ({string.Join(",", newerIds)})", null, int.MaxValue, cancellationToken, row =>
+                {
+                    newerSms[row.ThreadId] = row;
+                    return true;
+                });
+            }
+
+            foreach (var (threadId, mms) in newestMms)
+                threads[threadId] = new MixedThread(mms, newerSms.TryGetValue(threadId, out var sms) ? sms : null, unreadMms.GetValueOrDefault(threadId));
+        }
+        catch (System.OperationCanceledException)
+        {
+            throw;
+        }
+        catch (Exception ex)
+        {
+            System.Diagnostics.Debug.WriteLine($"Reading the conversations with MMS failed: {ex}");
+            threads.Clear();
+        }
+
+        return threads;
+    }
+
     private static IReadOnlyList<SmsThread> GetThreadsLegacy(Context context, Dictionary<string, string> contactMap, CancellationToken cancellationToken)
     {
         var dict = new Dictionary<long, ThreadBuilder>();
@@ -453,20 +535,38 @@ public sealed class AndroidSmsService : ISmsService
             return Array.Empty<SmsThread>();
         }
 
+        var mixedThreads = ReadMixedThreads(context, cancellationToken);
+        if (mixedThreads.Count > 0)
+        {
+            var addresses = MmsStore.Addresses(context, mixedThreads.Values.Select(m => MmsRowId.ToStore(m.Mms.Id)));
+            foreach (var (threadId, mixed) in mixedThreads)
+            {
+                if (!dict.TryGetValue(threadId, out var builder))
+                {
+                    var address = addresses.GetValueOrDefault(MmsRowId.ToStore(mixed.Mms.Id)) ?? string.Empty;
+                    dict[threadId] = builder = new ThreadBuilder { ThreadId = threadId, Address = address, SubId = 1 };
+                }
+
+                builder.Snippet = mixed.Snippet;
+                builder.Timestamp = DateTimeOffset.FromUnixTimeMilliseconds(mixed.DateMs).LocalDateTime;
+                builder.HasFailed = mixed.MmsFailed ?? builder.HasFailed;
+                builder.UnreadCount += mixed.UnreadMms;
+                // At least the one read here; only used to tell whether removing its SMS would empty the conversation.
+                builder.TotalCount++;
+                if (mixed.SubId > 0)
+                    builder.SubId = mixed.SubId;
+            }
+        }
+
+        var groups = ReadGroups(context, out _);
         var list = new List<SmsThread>(dict.Count);
         foreach (var b in dict.Values)
         {
-            string? contactName = null;
-            var key = PhoneNumberNormalizer.ToLookupKey(b.Address);
-            if (contactMap.TryGetValue(key, out var foundName))
-                contactName = foundName;
-            else if (PhoneNumberNormalizer.IsAlphanumeric(b.Address))
-                contactName = b.Address;
-
+            var address = groups.GetValueOrDefault(b.ThreadId) ?? b.Address;
             list.Add(new SmsThread(
                 b.ThreadId,
-                b.Address,
-                contactName,
+                address,
+                NameOf(address, contactMap),
                 b.Snippet,
                 b.Timestamp,
                 b.TotalCount,
@@ -475,7 +575,7 @@ public sealed class AndroidSmsService : ISmsService
                 b.SubId));
         }
 
-        return list;
+        return mixedThreads.Count > 0 ? list.OrderByDescending(t => t.Timestamp).ToList() : list;
     }
 
 
@@ -724,7 +824,9 @@ public sealed class AndroidSmsService : ISmsService
                     rows.Add(new ThreadTextRow(row.Id, row.DateMs, row.Body));
                     return true;
                 });
-            return rows;
+
+            var mms = MmsStore.ReadTextRows(context, threadId, cancellationToken);
+            return mms.Count > 0 ? MessageMerge.NewestFirst(rows, mms) : rows;
         }, cancellationToken);
 
     // ---- Search caches -------------------------------------------------------------------------
@@ -753,6 +855,8 @@ public sealed class AndroidSmsService : ISmsService
     private static IReadOnlyList<SmsThread>? _threadsCache;
     private static long _threadsCacheTick;
     private static (string Signature, HashSet<long> ThreadIds)? _starredThreadsCache;
+    private static List<SmsMessage>? _mmsMessages;
+    private static long _mmsMessagesTick;
 
     // Bumped on every invalidation. A scan that started before the bump must not store its result:
     // it was read from messages that have since changed.
@@ -767,6 +871,7 @@ public sealed class AndroidSmsService : ISmsService
             _linkRows = null;
             _threadsCache = null;
             _starredThreadsCache = null;
+            _mmsMessages = null;
         }
 
         // A message from a number with no thread yet adds a canonical-address row; the 60 s cache
@@ -784,6 +889,50 @@ public sealed class AndroidSmsService : ISmsService
             return _cacheVersion;
         }
     }
+
+    /// <summary>
+    /// Every MMS with its text, to be searched here: a subject is stored as bytes, and the text is spread over the parts,
+    /// so the provider cannot match either.
+    /// </summary>
+    private static List<SmsMessage> GetMmsMessages(Context context, CancellationToken cancellationToken)
+    {
+        if (!MmsStore.HasAny(context))
+            return [];
+
+        int version;
+        lock (SearchCacheLock)
+        {
+            if (_mmsMessages != null && System.Environment.TickCount64 - _mmsMessagesTick < SearchCacheTtlMs)
+                return _mmsMessages;
+            version = _cacheVersion;
+        }
+
+        try
+        {
+            var messages = MmsStore.Read(context, null, cancellationToken);
+            lock (SearchCacheLock)
+            {
+                if (version == _cacheVersion)
+                {
+                    _mmsMessages = messages;
+                    _mmsMessagesTick = System.Environment.TickCount64;
+                }
+            }
+            return messages;
+        }
+        catch (System.OperationCanceledException)
+        {
+            throw;
+        }
+        catch (Exception ex)
+        {
+            System.Diagnostics.Debug.WriteLine($"Reading the MMS to search failed: {ex}");
+            return [];
+        }
+    }
+
+    private static MessageRow ToRow(SmsMessage mms) =>
+        new(mms.Id, mms.ThreadId, mms.Address, MmsStore.PreviewOf(mms), MmsStore.DateMsOf(mms), mms.IsRead, mms.SubId);
 
     private async Task<IReadOnlyList<SmsThread>> GetThreadsForSearchAsync(CancellationToken cancellationToken)
     {
@@ -921,6 +1070,14 @@ public sealed class AndroidSmsService : ISmsService
             });
         }
 
+        var starred = kind == SearchFilterKind.Starred ? starredIds.ToHashSet() : null;
+        rows.AddRange(GetMmsMessages(context, cancellationToken)
+            .Where(m => (kind != SearchFilterKind.Unread || !m.IsRead)
+                && (kind != SearchFilterKind.Sim || simSubIds.Contains(m.SubId))
+                && (starred is null || starred.Contains(m.Id))
+                && (!hasText || SearchTextHelper.ContainsAny(m.Body, variants)))
+            .Select(ToRow));
+
         if (hasText)
         {
             lock (SearchCacheLock)
@@ -961,6 +1118,16 @@ public sealed class AndroidSmsService : ISmsService
             return true;
         });
 
+        var smsRows = rows.Count;
+        foreach (var mms in GetMmsMessages(context, cancellationToken))
+        {
+            var found = places ? PlaceDetector.Find(mms.Body) : LinkExtractor.Find(mms.Body);
+            if (found.Count > 0)
+                rows.Add(new LinkRow(ToRow(mms), found));
+        }
+        if (rows.Count > smsRows)
+            rows = rows.OrderByDescending(r => r.Row.DateMs).ThenByDescending(r => r.Row.Id).ToList();
+
         lock (SearchCacheLock)
         {
             if (version == _cacheVersion)
@@ -990,17 +1157,11 @@ public sealed class AndroidSmsService : ISmsService
 
     private static SmsThread ThreadFromMessage(MessageRow row, Dictionary<string, string> contactMap)
     {
-        string? contactName = null;
-        var key = PhoneNumberNormalizer.ToLookupKey(row.Address);
-        if (contactMap.TryGetValue(key, out var found))
-            contactName = found;
-        else if (PhoneNumberNormalizer.IsAlphanumeric(row.Address))
-            contactName = row.Address;
-
+        var address = ReadGroup(Platform.AppContext, row.ThreadId, out _) ?? row.Address;
         return new SmsThread(
             row.ThreadId,
-            row.Address,
-            contactName,
+            address,
+            NameOf(address, contactMap),
             row.Body,
             DateTimeOffset.FromUnixTimeMilliseconds(row.DateMs).LocalDateTime,
             1,
@@ -1013,6 +1174,9 @@ public sealed class AndroidSmsService : ISmsService
     {
         if (string.IsNullOrEmpty(address))
             return false;
+
+        if (GroupConversation.IsGroup(address))
+            return GroupConversation.People(address).Any(person => AddressMatches(person, variants));
 
         if (SearchTextHelper.ContainsAny(address, variants))
             return true;
@@ -1059,6 +1223,12 @@ public sealed class AndroidSmsService : ISmsService
             catch
             {
             }
+        }
+
+        if (messageIds.Any(MmsRowId.IsMms))
+        {
+            var starred = messageIds.ToHashSet();
+            threadIds.UnionWith(GetMmsMessages(context, cancellationToken).Where(m => starred.Contains(m.Id)).Select(m => m.ThreadId));
         }
         return threadIds;
     }
@@ -1202,6 +1372,20 @@ public sealed class AndroidSmsService : ISmsService
                         IsUnconfirmed: unconfirmed));
                 }
 
+                // A full page of SMS leaves no place for an MMS older than all of them.
+                var notBefore = messages.Count == limit ? MmsStore.DateMsOf(messages[^1]) : 0;
+                var mms = MmsStore.ReadPage(context, threadId, limit, newestFirst ? olderThan : null, cancellationToken, notBefore);
+                if (mms.Count > 0)
+                {
+                    if (!newestFirst)
+                        messages.Reverse();
+                    messages = MessageMerge.NewestFirst(messages, mms, limit);
+                    rawCount = messages.Count;
+                    oldest = new SmsPageCursor(MmsStore.DateMsOf(messages[^1]), messages[^1].Id);
+                    if (!newestFirst)
+                        messages.Reverse();
+                }
+
                 if (_metadataRepo != null && messages.Count > 0)
                 {
                     try
@@ -1231,6 +1415,9 @@ public sealed class AndroidSmsService : ISmsService
                 for (var i = messages.Count - 1; i >= 0; i--)
                 {
                     var msg = messages[i];
+                    // Folded away, a message with something attached would take that with it.
+                    if (msg.Mms is { Attachments.Count: > 0 })
+                        continue;
                     var parsed = ReactionHelper.TryParseReaction(msg.Body);
                     if (parsed.IsReaction && !string.IsNullOrEmpty(parsed.Snippet) && !string.IsNullOrEmpty(parsed.Emoji))
                     {
@@ -1328,6 +1515,7 @@ public sealed class AndroidSmsService : ISmsService
                     0));
             }
 
+            older.AddRange(MmsStore.ReadPage(context, threadId, 300, new SmsPageCursor(oldestMs, 0), CancellationToken.None, textOnly: true));
             if (older.Count == 0)
                 return;
 
@@ -1361,6 +1549,9 @@ public sealed class AndroidSmsService : ISmsService
     public Task<long> QueueOutgoingAsync(string address, string text, int subId, long threadId = 0, CancellationToken cancellationToken = default) =>
         Task.Run(() =>
         {
+            if (GroupConversation.IsGroup(address))
+                return 0;
+
             var id = InsertOutgoing(Platform.AppContext, address, text, subId, finalOk: null, threadId);
             if (id > 0)
                 InvalidateSearchCaches();
@@ -1669,6 +1860,10 @@ public sealed class AndroidSmsService : ISmsService
     public Task<SmsSendResult> SendSmsAsync(string address, string text, int subId, long messageId = 0, CancellationToken cancellationToken = default) =>
         Task.Run(async () =>
         {
+            // To a group everything goes through MmsOutbox.
+            if (MmsRowId.IsMms(messageId) || GroupConversation.IsGroup(address))
+                return SmsSendResult.Failed;
+
             var context = Platform.AppContext;
             SmsManager? smsManager = null;
 
@@ -1765,9 +1960,10 @@ public sealed class AndroidSmsService : ISmsService
                 $"{Telephony.Sms.InterfaceConsts.ThreadId} = ? AND {Telephony.Sms.InterfaceConsts.Read} = 0",
                 [threadId.ToString()]);
 
+            var mmsRows = MmsStore.MarkRead(context, threadId);
             InvalidateSearchCaches();
             MessageNotifier.Cancel(context, threadId);
-            return rows > 0;
+            return rows + mmsRows > 0;
         }
         catch (Exception)
         {
@@ -1787,16 +1983,26 @@ public sealed class AndroidSmsService : ISmsService
             {
                 // Only the newest incoming message: flagging the whole thread would show a badge
                 // of "every message in the chat" and put the unread divider at its very top.
-                long newestInboxId = 0;
+                long newestInboxId = 0, newestDateMs = 0;
                 using (var cursor = context.ContentResolver?.Query(
                     smsUri,
-                    [Telephony.Sms.InterfaceConsts.Id],
+                    [Telephony.Sms.InterfaceConsts.Id, Telephony.Sms.InterfaceConsts.Date],
                     $"{Telephony.Sms.InterfaceConsts.ThreadId} = ? AND {Telephony.Sms.InterfaceConsts.Type} = {(int)SmsMessageType.Inbox}",
                     [threadId.ToString()],
                     "date DESC LIMIT 1"))
                 {
                     if (cursor != null && cursor.MoveToFirst())
+                    {
                         newestInboxId = cursor.GetLong(0);
+                        newestDateMs = cursor.GetLong(1);
+                    }
+                }
+
+                if (MmsStore.NewestReceived(context, threadId) is { } mms && (newestInboxId <= 0 || mms.DateMs >= newestDateMs))
+                {
+                    var marked = MmsStore.MarkUnread(context, mms.StoreId);
+                    InvalidateSearchCaches();
+                    return marked;
                 }
 
                 if (newestInboxId <= 0)
@@ -1834,9 +2040,17 @@ public sealed class AndroidSmsService : ISmsService
 
             try
             {
+                var now = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+                // Not by the conversation's own URI, which would also delete an MMS that could not be kept, or arrived just
+                // now. The SMS go last: with them the provider drops the conversations left empty.
+                var stored = threadIds.Where(id => id > 0).ToList();
+                var mms = await TrashMmsAsync(context, $"thread_id IN ({string.Join(",", stored)})", now);
+                if (mms.Complete == true)
+                    MmsStore.DeleteHidden(context, stored);
+
                 var idStrings = threadIds.Select(id => id.ToString()).ToArray();
                 var placeholders = string.Join(",", threadIds.Select(_ => "?"));
-                await KeepInTrashAsync(context, $"{Telephony.Sms.InterfaceConsts.ThreadId} IN ({placeholders})", idStrings);
+                await KeepInTrashAsync(context, $"{Telephony.Sms.InterfaceConsts.ThreadId} IN ({placeholders})", idStrings, now);
                 var deleted = context.ContentResolver?.Delete(
                     smsUri,
                     $"{Telephony.Sms.InterfaceConsts.ThreadId} IN ({placeholders})",
@@ -1844,14 +2058,16 @@ public sealed class AndroidSmsService : ISmsService
 
                 if (_metadataRepo != null)
                 {
-                    await _metadataRepo.DeleteForThreadsAsync(threadIds);
+                    // An MMS that may still be there keeps its star.
+                    await _metadataRepo.DeleteForThreadsAsync(threadIds, keepMms: mms.Complete != true);
+                    await _metadataRepo.DeleteAsync(mms.Deleted);
                 }
 
                 // Not awaited: the rows are gone, and dismissing notifications is a service call the delete need not wait for.
                 _ = Task.Run(() => MessageNotifier.CancelMany(context, threadIds));
 
                 InvalidateSearchCaches();
-                return deleted > 0;
+                return deleted + mms.Deleted.Count > 0 && mms.Complete != false;
             }
             catch (Exception)
             {
@@ -1863,7 +2079,7 @@ public sealed class AndroidSmsService : ISmsService
     /// Copies the rows about to be deleted into the trash. A failure to keep them does not stop the delete: the user asked
     /// for it, and the messages are on their way out either way.
     /// </summary>
-    private static async Task KeepInTrashAsync(Context context, string where, string[] args)
+    private static async Task KeepInTrashAsync(Context context, string where, string[] args, long now)
     {
         try
         {
@@ -1872,7 +2088,6 @@ public sealed class AndroidSmsService : ISmsService
             if (trash is null || smsUri is null)
                 return;
 
-            var now = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
             var kept = new List<TrashedMessage>();
             using (var cursor = context.ContentResolver?.Query(
                 smsUri,
@@ -1901,6 +2116,152 @@ public sealed class AndroidSmsService : ISmsService
         }
     }
 
+    // Kept and deleted this many at a time: the files of a long conversation can take more room than the phone has twice.
+    private const int TrashBatchSize = 50;
+
+    /// <summary>
+    /// Moves MMS to the trash. Unlike an SMS, one that cannot be kept is not deleted: nothing else has its attachments.
+    /// Returns the ids that are gone, and whether those are all; null when the store cannot say whether there are any.
+    /// </summary>
+    private async Task<(List<long> Deleted, bool? Complete)> TrashMmsAsync(Context context, string where, long now)
+    {
+        var deleted = new List<long>();
+        var complete = true;
+        if (!MmsStore.HasAny(context))
+            return (deleted, complete);
+
+        List<SmsMessage> messages;
+        try
+        {
+            messages = MmsStore.Read(context, where, CancellationToken.None);
+        }
+        catch (Exception ex)
+        {
+            System.Diagnostics.Debug.WriteLine($"Reading the MMS to delete failed: {ex}");
+            return (deleted, null);
+        }
+
+        try
+        {
+            if (messages.Count == 0)
+                return (deleted, complete);
+            if (!IsDefaultSmsApp() || IPlatformApplication.Current?.Services.GetService<ITrashRepository>() is not { } trash)
+                return (deleted, false);
+
+            var folder = System.IO.Path.Combine(context.NoBackupFilesDir!.AbsolutePath, "mms", "trash");
+            // One conversation is one entry in the trash, so everyone in a group goes under the same number.
+            var addresses = new Dictionary<long, string>();
+            foreach (var batch in messages.Chunk(TrashBatchSize))
+            {
+                var kept = new List<TrashedMessage>();
+                var leaving = new List<long>();
+                foreach (var message in batch)
+                {
+                    if (KeepMms(context, folder, message, addresses, now) is { } entry)
+                    {
+                        kept.Add(entry);
+                        leaving.Add(message.Id);
+                    }
+                    else
+                    {
+                        complete = false;
+                    }
+                }
+
+                if (!await trash.AddAsync(kept))
+                {
+                    kept.ForEach(entry => System.IO.File.Delete(entry.MmsFile!));
+                    complete = false;
+                    continue;
+                }
+
+                var gone = await DeleteKeptAsync(context, trash, kept, leaving);
+                complete &= gone.Count == leaving.Count;
+                deleted.AddRange(gone);
+            }
+
+            await trash.DeleteOlderThanAsync(TrashPolicy.Cutoff(DateTime.Now));
+            DeleteOldTrashFiles(folder);
+        }
+        catch (Exception ex)
+        {
+            System.Diagnostics.Debug.WriteLine($"Moving MMS to the trash failed: {ex}");
+            complete = false;
+        }
+
+        return (deleted, complete);
+    }
+
+    /// <summary>
+    /// Deletes messages the trash holds now and returns those that are gone. One that is still in the store whole leaves the
+    /// trash again: put back later, it would be there twice.
+    /// </summary>
+    /// <param name="kept">The entry of each of <paramref name="ids"/>.</param>
+    private static async Task<List<long>> DeleteKeptAsync(Context context, ITrashRepository trash, List<TrashedMessage> kept, List<long> ids)
+    {
+        var storeIds = ids.ConvertAll(MmsRowId.ToStore);
+        try
+        {
+            if (MmsStore.DeleteMany(context, storeIds) == ids.Count)
+                return ids;
+        }
+        catch (Exception ex)
+        {
+            System.Diagnostics.Debug.WriteLine($"Deleting MMS failed: {ex.GetType().Name}");
+        }
+
+        var left = MmsStore.Existing(context, storeIds);
+        var doubled = kept.Where((entry, i) => left.Contains(storeIds[i]) && IsWhole(context, storeIds[i], entry.MmsFile!)).Select(entry => entry.MmsFile).ToHashSet();
+        if (doubled.Count > 0)
+            await trash.DeleteAsync((await trash.GetAllAsync()).Where(entry => entry.MmsFile is not null && doubled.Contains(entry.MmsFile)).Select(entry => entry.Id));
+        return ids.Where(id => !left.Contains(MmsRowId.ToStore(id))).ToList();
+    }
+
+    // The store deletes the files of a message before its row, and may fail in between: then the trash has the only copy.
+    private static bool IsWhole(Context context, long storeId, string file) =>
+        MmsStore.ReadArchived(context, storeId) is { } inStore && MmsArchive.Read(file) is { } inTrash
+        && inStore.Parts.Select(p => p.Data.Length).SequenceEqual(inTrash.Parts.Select(p => p.Data.Length));
+
+    private static TrashedMessage? KeepMms(Context context, string folder, SmsMessage message, Dictionary<long, string> addresses, long now)
+    {
+        try
+        {
+            if (MmsStore.ReadArchived(context, MmsRowId.ToStore(message.Id)) is not { } archived)
+                return null;
+
+            if (!addresses.TryGetValue(message.ThreadId, out var address))
+                addresses[message.ThreadId] = address = ReadGroup(context, message.ThreadId, out _) ?? archived.Sender ?? archived.Recipients.FirstOrDefault() ?? string.Empty;
+
+            var file = System.IO.Path.Combine(folder, $"{Guid.NewGuid():N}.mms");
+            MmsArchive.Write(file, archived);
+            // With words where it has no text: they are what the trash lists, and all that comes back without the file.
+            return new TrashedMessage(0, address, MmsStore.PreviewOf(message), MmsStore.DateMsOf(message), archived.Box, message.SubId, now, file);
+        }
+        catch (Exception ex)
+        {
+            System.Diagnostics.Debug.WriteLine($"Keeping an MMS in the trash failed: {ex.GetType().Name}");
+            return null;
+        }
+    }
+
+    // Emptied by an older version of the app, which does not know about the files, the trash leaves them behind.
+    private static void DeleteOldTrashFiles(string folder)
+    {
+        try
+        {
+            if (!System.IO.Directory.Exists(folder))
+                return;
+
+            var cutoff = TrashPolicy.Cutoff(DateTime.UtcNow);
+            foreach (var file in System.IO.Directory.EnumerateFiles(folder).Where(f => System.IO.File.GetLastWriteTimeUtc(f) < cutoff))
+                System.IO.File.Delete(file);
+        }
+        catch (Exception ex)
+        {
+            System.Diagnostics.Debug.WriteLine($"Deleting old trash files failed: {ex.GetType().Name}");
+        }
+    }
+
     // The provider recomputes the conversation for every row it takes. Restored in small batches, with a breath between,
     // it stays free for the chat that is being opened meanwhile.
     private const int RestoreBatchSize = 50;
@@ -1908,11 +2269,18 @@ public sealed class AndroidSmsService : ISmsService
     public Task<int> RestoreMessagesAsync(IReadOnlyList<TrashedMessage> messages) =>
         Task.Run(async () =>
         {
-            var threads = RestoreThreads(Platform.AppContext, TrashPolicy.ConversationAddresses(messages));
-            var restored = await InsertRestoredAsync(messages, threads, m => RestoredRow(m.Address, m.Body, m.DateMs, m.Type, read: true, m.SubId));
+            var mmsThreads = new List<long>();
+            var asSms = messages.Any(m => m.MmsFile is not null) ? await RestoreMmsAsync(messages, mmsThreads) : messages;
+            var threads = RestoreThreads(Platform.AppContext, TrashPolicy.ConversationAddresses(asSms));
+            var restored = await InsertRestoredAsync(asSms, threads, m => RestoredRow(m.Address, m.Body, m.DateMs, m.Type, read: true, m.SubId));
+            // An MMS that did not come back keeps the whole entry in the trash; tried again, these would come twice.
+            if (asSms.Count < messages.Count && restored == asSms.Count)
+                await ForgetTrashedAsync(asSms.Select(m => m.Id));
+
+            restored += mmsThreads.Count;
             if (restored > 0)
             {
-                var touched = threads.Values.Distinct().ToList();
+                var touched = threads.Values.Concat(mmsThreads).Distinct().ToList();
                 // The inbox and an open chat read the store again.
                 MainThread.BeginInvokeOnMainThread(() =>
                 {
@@ -1923,6 +2291,62 @@ public sealed class AndroidSmsService : ISmsService
 
             return restored;
         });
+
+    /// <summary>
+    /// Puts back the MMS among <paramref name="messages"/> and adds the conversation of each to <paramref name="threads"/>.
+    /// Returns the rest, to be put back as SMS: with them the MMS whose file is gone (a phone's backup leaves it out), of
+    /// which the text is left.
+    /// </summary>
+    private static async Task<List<TrashedMessage>> RestoreMmsAsync(IReadOnlyList<TrashedMessage> messages, List<long> threads)
+    {
+        var context = Platform.AppContext;
+        var asSms = new List<TrashedMessage>();
+        var threadOf = new Dictionary<string, long>();
+        foreach (var message in messages)
+        {
+            if (message.MmsFile is not { } file || !System.IO.File.Exists(file))
+            {
+                // A group's text has no one number to come back under, and stays readable in the trash.
+                if (message.MmsFile is null || !message.Address.Contains(';'))
+                    asSms.Add(message);
+                continue;
+            }
+
+            try
+            {
+                if (MmsArchive.Read(file) is not { } archived)
+                    continue;
+
+                // One person's messages go to one conversation, as their SMS do: see RestoreThreads.
+                long threadId = 0;
+                IReadOnlyList<string> people = archived.Sender is { } sender ? [sender, .. archived.Recipients] : archived.Recipients;
+                if (people is [var person])
+                {
+                    var key = PhoneNumberNormalizer.ToLookupKey(person);
+                    if (!threadOf.TryGetValue(key, out threadId))
+                        threadOf[key] = threadId = RestoreThreads(context, new Dictionary<string, string> { [key] = person }).GetValueOrDefault(key);
+                }
+
+                var storeId = MmsStore.InsertArchived(context, archived with { Read = true }, threadId);
+                if (storeId <= 0)
+                    continue;
+
+                await ForgetTrashedAsync([message.Id]);
+                threads.Add(MmsStore.ThreadOf(context, storeId));
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"Restoring an MMS failed: {ex}");
+            }
+        }
+
+        if (threads.Count > 0)
+            InvalidateSearchCaches();
+        return asSms;
+    }
+
+    private static Task ForgetTrashedAsync(IEnumerable<long> ids) =>
+        IPlatformApplication.Current?.Services.GetService<ITrashRepository>() is { } trash ? trash.DeleteAsync(ids) : Task.CompletedTask;
 
     public Task<IReadOnlyList<StoredSms>> GetAllMessagesAsync() =>
         Task.Run<IReadOnlyList<StoredSms>>(() =>
@@ -2049,7 +2473,7 @@ public sealed class AndroidSmsService : ISmsService
 
             try
             {
-                var threadId = open.TryGetValue(key, out var found) ? found : Telephony.Threads.GetOrCreateThreadId(context, address);
+                var threadId = open.TryGetValue(key, out var found) ? found : GetOrCreateThreadId(context, address);
                 if (threadId > 0)
                     threads[key] = threadId;
             }
@@ -2100,21 +2524,35 @@ public sealed class AndroidSmsService : ISmsService
 
             try
             {
-                var idStrings = messageIds.Select(id => id.ToString()).ToArray();
-                var placeholders = string.Join(",", messageIds.Select(_ => "?"));
-                await KeepInTrashAsync(context, $"{Telephony.Sms.InterfaceConsts.Id} IN ({placeholders})", idStrings);
-                var deleted = context.ContentResolver?.Delete(
-                    smsUri,
-                    $"{Telephony.Sms.InterfaceConsts.Id} IN ({placeholders})",
-                    idStrings) ?? 0;
+                var now = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+                var mmsDeleted = new List<long>();
+                bool? mmsComplete = true;
+                if (messageIds.Any(MmsRowId.IsMms))
+                {
+                    var storeIds = string.Join(",", messageIds.Where(MmsRowId.IsMms).Select(MmsRowId.ToStore));
+                    (mmsDeleted, mmsComplete) = await TrashMmsAsync(context, $"_id IN ({storeIds})", now);
+                    messageIds = messageIds.Where(id => !MmsRowId.IsMms(id)).ToList();
+                }
+
+                var deleted = mmsDeleted.Count;
+                if (messageIds.Count > 0)
+                {
+                    var idStrings = messageIds.Select(id => id.ToString()).ToArray();
+                    var placeholders = string.Join(",", messageIds.Select(_ => "?"));
+                    await KeepInTrashAsync(context, $"{Telephony.Sms.InterfaceConsts.Id} IN ({placeholders})", idStrings, now);
+                    deleted += context.ContentResolver?.Delete(
+                        smsUri,
+                        $"{Telephony.Sms.InterfaceConsts.Id} IN ({placeholders})",
+                        idStrings) ?? 0;
+                }
 
                 if (_metadataRepo != null)
                 {
-                    await _metadataRepo.DeleteAsync(messageIds);
+                    await _metadataRepo.DeleteAsync(messageIds.Concat(mmsDeleted));
                 }
 
                 InvalidateSearchCaches();
-                return deleted > 0;
+                return deleted > 0 && mmsComplete == true;
             }
             catch (Exception)
             {
@@ -2352,6 +2790,8 @@ public sealed class AndroidSmsService : ISmsService
             var sent = new List<SentSms>();
             try
             {
+                // A text another app sent to a group has a row for each member, all of them in the group's conversation.
+                var groups = ReadGroups(context, out _);
                 using var cursor = context.ContentResolver?.Query(
                     smsUri,
                     [Telephony.Sms.InterfaceConsts.ThreadId, Telephony.Sms.InterfaceConsts.Address, Telephony.Sms.InterfaceConsts.Date],
@@ -2363,7 +2803,7 @@ public sealed class AndroidSmsService : ISmsService
                     cancellationToken.ThrowIfCancellationRequested();
                     var address = cursor.GetString(1) ?? string.Empty;
                     var key = PhoneNumberNormalizer.ToLookupKey(address);
-                    if (key.Length > 0 && contactMap.TryGetValue(key, out var name))
+                    if (key.Length > 0 && !groups.ContainsKey(cursor.GetLong(0)) && contactMap.TryGetValue(key, out var name))
                         sent.Add(new SentSms(key, cursor.GetLong(0), address, name, cursor.GetLong(2)));
                 }
             }
@@ -2422,7 +2862,8 @@ public sealed class AndroidSmsService : ISmsService
                 cancellationToken.ThrowIfCancellationRequested();
 
                 var name = nameCol >= 0 ? cursor.GetString(nameCol) : null;
-                var number = numCol >= 0 ? cursor.GetString(numCol) : null;
+                // What stands after a pause or a wait sign is dialled in a call, and is no part of the number.
+                var number = numCol >= 0 ? cursor.GetString(numCol)?.Split(',', ';')[0] : null;
                 if (string.IsNullOrWhiteSpace(name) || string.IsNullOrWhiteSpace(number))
                     continue;
 
@@ -2468,7 +2909,7 @@ public sealed class AndroidSmsService : ISmsService
 
             try
             {
-                return Telephony.Threads.GetOrCreateThreadId(Platform.AppContext, address);
+                return GetOrCreateThreadId(Platform.AppContext, address);
             }
             catch (Exception)
             {
@@ -2568,6 +3009,86 @@ public sealed class AndroidSmsService : ISmsService
 
         return map;
     }
+
+    // ---- Groups ---------------------------------------------------------------------------------
+
+    /// <summary>Everyone in the conversation, see <see cref="GroupConversation"/>; null when it is with one person.</summary>
+    /// <param name="isRead">False when the phone did not say who is in it: null does not mean one person then.</param>
+    internal static string? ReadGroup(Context context, long threadId, out bool isRead) =>
+        ReadGroups(context, out isRead, threadId).GetValueOrDefault(threadId);
+
+    /// <summary>The oldest conversation with just these people, the phone's own number aside; 0 when there is none.</summary>
+    internal static long FindGroup(Context context, IReadOnlyCollection<string> people) =>
+        ReadGroups(context, out _).Where(g => GroupConversation.HasSamePeople(GroupConversation.People(g.Value), people))
+            .Select(g => g.Key).DefaultIfEmpty().Min();
+
+    /// <param name="threadId">Null for all conversations.</param>
+    private static Dictionary<long, string> ReadGroups(Context context, out bool isRead, long? threadId = null)
+    {
+        isRead = false;
+        var groups = new Dictionary<long, string>();
+        try
+        {
+            var uri = global::Android.Net.Uri.Parse("content://mms-sms/conversations?simple=true");
+            using var cursor = uri == null ? null : context.ContentResolver?.Query(
+                uri, ["_id", "recipient_ids"], threadId is { } id ? $"_id = {id}" : null, null, null);
+            IReadOnlyCollection<string>? ownNumbers = null;
+            while (cursor is not null && cursor.MoveToNext())
+            {
+                var recipients = cursor.GetString(1);
+                isRead |= !string.IsNullOrWhiteSpace(recipients);
+                if (recipients?.Trim().Contains(' ') != true)
+                    continue;
+
+                var address = AddressOf(context, recipients, LoadCanonicalAddresses(context), ref ownNumbers);
+                // Also with a member nobody knows: it is not to be taken for a conversation with one of the others.
+                if (address.Contains(';'))
+                    groups[cursor.GetLong(0)] = address;
+            }
+        }
+        catch (Exception ex)
+        {
+            isRead = false;
+            System.Diagnostics.Debug.WriteLine($"Reading the groups failed: {ex}");
+        }
+
+        return groups;
+    }
+
+    /// <param name="recipientIds">As the threads table has them: "12 31 7".</param>
+    /// <param name="ownNumbers">Asked for once, and only when there is a group.</param>
+    private static string AddressOf(
+        Context context, string? recipientIds, Dictionary<long, string> canonicalAddresses, ref IReadOnlyCollection<string>? ownNumbers)
+    {
+        var ids = (recipientIds ?? string.Empty).Split(' ', StringSplitOptions.RemoveEmptyEntries)
+            .Select(id => long.TryParse(id, out var number) ? number : -1).ToList();
+        if (ids.Count <= 1)
+            return ids.Count == 1 ? canonicalAddresses.GetValueOrDefault(ids[0]) ?? string.Empty : string.Empty;
+
+        if (!ids.TrueForAll(canonicalAddresses.ContainsKey))
+        {
+            // Kept from before one of them was first written to.
+            lock (CanonicalAddressesLock)
+                _cachedCanonicalAddresses = null;
+            canonicalAddresses = LoadCanonicalAddresses(context);
+        }
+
+        ownNumbers ??= MmsSims.OwnNumbers(context);
+        // With a name in place of a number the conversation cannot be answered: nobody may be left out without a word.
+        return GroupConversation.AddressOf(ids.ConvertAll(id => canonicalAddresses.GetValueOrDefault(id) ?? MmsConversation.UnknownSender), ownNumbers);
+    }
+
+    private static string? NameOf(string address, Dictionary<string, string> contactMap)
+    {
+        string? Saved(string number) => contactMap.GetValueOrDefault(PhoneNumberNormalizer.ToLookupKey(number));
+        return GroupConversation.IsGroup(address) ? GroupConversation.KnownTitle(address, Saved)
+            : Saved(address) ?? (PhoneNumberNormalizer.IsAlphanumeric(address) ? address : null);
+    }
+
+    private static long GetOrCreateThreadId(Context context, string address) =>
+        GroupConversation.IsGroup(address)
+            ? Telephony.Threads.GetOrCreateThreadId(context, GroupConversation.People(address).ToList())
+            : Telephony.Threads.GetOrCreateThreadId(context, address);
 
     private static readonly object ContactsLock = new();
     private static Dictionary<string, string>? _cachedContactMap;
@@ -2705,11 +3226,11 @@ public sealed class AndroidSmsService : ISmsService
     {
         public long ThreadId { get; init; }
         public string Address { get; init; } = string.Empty;
-        public string Snippet { get; init; } = string.Empty;
-        public DateTime Timestamp { get; init; }
+        public string Snippet { get; set; } = string.Empty;
+        public DateTime Timestamp { get; set; }
         public int TotalCount { get; set; }
         public int UnreadCount { get; set; }
         public bool HasFailed { get; set; }
-        public int SubId { get; init; }
+        public int SubId { get; set; }
     }
 }
