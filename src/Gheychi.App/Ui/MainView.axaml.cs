@@ -685,7 +685,13 @@ public partial class MainView : UserControl
         e.Handled = true;
     }
 
-    private void OnPointerReleased(object? sender, PointerReleasedEventArgs e) => FinishSwipe(cancelled: false, e.Pointer);
+    private void OnPointerReleased(object? sender, PointerReleasedEventArgs e)
+    {
+        // A finger that stopped before letting go sends no more moves: without this its old speed would still count.
+        if (_swipe is { IsDragging: true })
+            AddSample(e.GetPosition(this).X);
+        FinishSwipe(cancelled: false, e.Pointer);
+    }
 
     private void OnPointerCaptureLost(object? sender, PointerCaptureLostEventArgs e)
     {

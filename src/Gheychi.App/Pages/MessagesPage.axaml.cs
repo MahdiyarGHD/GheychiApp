@@ -32,11 +32,6 @@ public partial class MessagesPage : UserControl, IPageSwipeClient
     private const int OverlayZIndex = 3;
     private const int ProfileZIndex = 4;
     private const double InboxParallax = 0.25;
-    private const double FlingVelocity = 250;
-    private const double CommitProgress = 0.22;
-
-    // A chat closes by distance alone: a quick flick that did not come this far puts it back.
-    private const double ChatCloseProgress = 0.4;
 
     private bool _animating;
     private long _lastScrollTime;
@@ -1398,7 +1393,7 @@ public partial class MessagesPage : UserControl, IPageSwipeClient
 
     private async Task EndChatSwipeAsync(double progress, double velocity, bool cancelled)
     {
-        var close = !cancelled && progress > ChatCloseProgress;
+        var close = !cancelled && PageSwipeRule.Commits(progress * PageWidth, velocity, PageWidth);
         var duration = SettleDuration(close ? 1 - progress : progress, velocity);
         MoveChatSwipe(progress);
         if (close)
@@ -1966,13 +1961,8 @@ public partial class MessagesPage : UserControl, IPageSwipeClient
         var heading = wasOpen ? -OpenSwipeSign : OpenSwipeSign;
         var toward = velocityDpPerSecond * heading;
 
-        bool open;
-        if (cancelled)
-            open = wasOpen;
-        else if (!wasOpen)
-            open = toward > FlingVelocity || (toward > -FlingVelocity && progress > CommitProgress);
-        else
-            open = !(toward > FlingVelocity || (toward > -FlingVelocity && progress < 1 - CommitProgress));
+        var travel = PageWidth * (wasOpen ? 1 - progress : progress);
+        var open = !cancelled && PageSwipeRule.Commits(travel, toward, PageWidth) ? !wasOpen : wasOpen;
 
         _ = SettleArchiveAsync(open, progress, Math.Abs(velocityDpPerSecond));
     }
