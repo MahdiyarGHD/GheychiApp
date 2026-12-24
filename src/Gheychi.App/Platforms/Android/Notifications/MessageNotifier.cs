@@ -46,6 +46,9 @@ internal static class MessageNotifier
             var cancelled = false;
             foreach (var threadId in threadIds)
             {
+                if (ChatPresence.IsThreadInBubble(threadId) && ChatBubbles.HideNotification(context, threadId))
+                    continue;
+
                 var id = NotificationIds.ForThread(threadId);
                 if (!active.Remove(id))
                     continue;
@@ -121,7 +124,11 @@ internal static class MessageNotifier
         builder.SetGroup(NotificationIds.GroupKey);
         builder.SetOnlyAlertOnce(onlyAlertOnce);
         builder.SetSilent(silent);
-        builder.SetContentIntent(OpenIntent(context, threadId, address, name, subId));
+        builder.SetContentIntent(Gheychi.App.Services.AppPreferences.OpenInSmallWindow
+            ? ActivityIntent(context, ChatIntent(context, typeof(ChatWindowActivity), threadId, address, name, subId), threadId, PendingIntentFlags.Immutable)
+            : OpenIntent(context, threadId, address, name, subId));
+        if (Gheychi.App.Services.AppPreferences.ChatBubbles && ThreadProfileActions.CanReply(address))
+            ChatBubbles.Attach(context, builder, threadId, address, name, subId);
         // A code that is still fresh is one tap from the clipboard, before the other actions.
         if (FreshCode(last) is { } code)
             builder.AddAction(BuildCopyCodeAction(context, threadId, address, subId, code));
@@ -193,20 +200,27 @@ internal static class MessageNotifier
             context, NotificationIds.SummaryId, intent, PendingIntentFlags.UpdateCurrent | PendingIntentFlags.Immutable);
     }
 
-    internal static PendingIntent? OpenIntent(Context context, long threadId, string address, string name, int subId)
+    internal static PendingIntent? OpenIntent(Context context, long threadId, string address, string name, int subId) =>
+        ActivityIntent(context, ChatIntent(context, typeof(MainActivity), threadId, address, name, subId), threadId, PendingIntentFlags.Immutable);
+
+    /// <summary>Opens a conversation in one of the app's activities: the app itself, the small window or a bubble.</summary>
+    internal static Intent ChatIntent(Context context, Type activity, long threadId, string address, string name, int subId)
     {
-        var intent = new Intent(context, typeof(MainActivity));
+        var intent = new Intent(context, activity);
         intent.SetFlags(ActivityFlags.NewTask | ActivityFlags.ClearTop);
         intent.PutExtra(NotificationIds.ExtraThreadId, threadId);
         intent.PutExtra(NotificationIds.ExtraAddress, address);
         intent.PutExtra(NotificationIds.ExtraName, name);
         intent.PutExtra(NotificationIds.ExtraSubId, subId);
-        return PendingIntent.GetActivity(
+        return intent;
+    }
+
+    internal static PendingIntent? ActivityIntent(Context context, Intent intent, long threadId, PendingIntentFlags mutability) =>
+        PendingIntent.GetActivity(
             context,
             NotificationIds.RequestCode(threadId, NotificationIds.PendingSlot.Open),
             intent,
-            PendingIntentFlags.UpdateCurrent | PendingIntentFlags.Immutable);
-    }
+            PendingIntentFlags.UpdateCurrent | mutability);
 
     private static OtpCode? FreshCode(UnreadMessage message)
     {

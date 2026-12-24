@@ -1252,13 +1252,15 @@ public sealed class ChatViewModel : INotifyPropertyChanged
     /// <summary>Raised after messages were appended to the open chat (so the view can follow them).</summary>
     public event Action? MessagesAppended;
 
-    public void StartLiveUpdates()
+    /// <summary>In the small window the app's own chat, if one is open behind it, stays the active one.</summary>
+    public void StartLiveUpdates(bool inWindow = false)
     {
         if (_live)
             return;
 
         _live = true;
-        _active = this;
+        if (!inWindow)
+            _active = this;
         SmsDeliverReceiver.SmsReceived += OnIncomingSms;
         // A held message sent by the alarm while the app was away: its bubble is gone, and only this brings the row in.
         NotificationActionReceiver.ThreadsChanged += OnIncomingSms;
@@ -1345,7 +1347,7 @@ public sealed class ChatViewModel : INotifyPropertyChanged
         var sendInFlight = Messages.Any(m => m.Id == 0 && m.IsOutgoing && !m.IsHeld);
 
         var appended = 0;
-        var seen = ChatPresence.IsAppVisible;
+        var seen = ChatPresence.IsAppVisible || ChatPresence.IsThreadInWindow(threadId);
         ChatMessage? lastIncoming = null;
 
         foreach (var fetched in data.Messages)
@@ -1387,9 +1389,15 @@ public sealed class ChatViewModel : INotifyPropertyChanged
     }
 
     /// <summary>The app is back on screen: what arrived while it was away is seen now.</summary>
-    public static void MarkActiveThreadSeen() => _active?.MarkThreadSeen();
+    public static void MarkActiveThreadSeen()
+    {
+        // The small window may have sent or changed the draft that was saved when the app was left.
+        if (_active is { _drafts: not null, Thread.ThreadId: > 0 } chat)
+            chat.RestoreDraft();
+        _active?.MarkThreadSeen();
+    }
 
-    private void MarkThreadSeen()
+    public void MarkThreadSeen()
     {
         if (Thread.ThreadId <= 0)
             return;

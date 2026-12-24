@@ -41,13 +41,19 @@ internal static class ContactPhotos
                 && (!known.Photo.IsCompleted || known.Photo.Result is not null || now - known.At < Fresh.TotalMilliseconds))
                 return known.Photo;
 
-            var photo = Task.Run(() => Load(key, large));
+            var photo = Task.Run(() => Load(key, large, s => Bitmap.DecodeToWidth(s, large ? LargeWidth : SmallWidth)));
             Cache[cacheKey] = new Entry(photo, now);
             return photo;
         }
     }
 
-    private static Bitmap? Load(string key, bool large)
+    /// <summary>The small picture as Android's own bitmap, for an icon the system draws. Reads the contacts: call it off the UI thread.</summary>
+    public static global::Android.Graphics.Bitmap? LoadForSystem(string address) =>
+        PhoneNumberNormalizer.IsAlphanumeric(address) || PhoneNumberNormalizer.ToLookupKey(address) is not { Length: > 0 } key
+            ? null
+            : Load(key, large: false, global::Android.Graphics.BitmapFactory.DecodeStream);
+
+    private static T? Load<T>(string key, bool large, Func<Stream, T?> decode) where T : class
     {
         try
         {
@@ -63,8 +69,8 @@ internal static class ContactPhotos
                 try
                 {
                     using var stream = context.ContentResolver?.OpenInputStream(global::Android.Net.Uri.Parse(uri)!);
-                    if (stream is not null)
-                        return Bitmap.DecodeToWidth(stream, large ? LargeWidth : SmallWidth);
+                    if (stream is not null && decode(stream) is { } picture)
+                        return picture;
                 }
                 catch (Exception)
                 {

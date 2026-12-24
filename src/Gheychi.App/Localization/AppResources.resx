@@ -2102,4 +2102,22 @@ Messages this phone does not have are added, and nothing is deleted. Your app se
   <data name="Restore_Failed" xml:space="preserve">
     <value>The restore did not finish. Nothing was deleted, and you can restore the same file again.</value>
   </data>
+  <data name="Settings_SmallWindow" xml:space="preserve">
+    <value>Open in a small window</value>
+  </data>
+  <data name="Settings_SmallWindowHint" xml:space="preserve">
+    <value>Tapping a message notification opens the chat over the app you are using</value>
+  </data>
+  <data name="Settings_Bubbles" xml:space="preserve">
+    <value>Chat bubbles</value>
+  </data>
+  <data name="Settings_BubblesHint" xml:space="preserve">
+    <value>New messages can float over other apps. Android also has to allow it</value>
+  </data>
+  <data name="ChatWindow_OpenFull" xml:space="preserve">
+    <value>Open the full chat</value>
+  </data>
+  <data name="ChatWindow_Close" xml:space="preserve">
+    <value>Close</value>
+  </data>
 </root>

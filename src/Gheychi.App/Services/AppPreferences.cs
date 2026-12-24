@@ -6,6 +6,8 @@ public static class AppPreferences
     private const string DefaultSubIdKey = "default_sim_sub_id_v1";
     private const string LockScreenContentKey = "notification_lock_screen_content_v1";
     private const string DeliveryNotificationsKey = "notification_delivery_reports_v1";
+    private const string SmallWindowKey = "notification_small_window_v1";
+    private const string ChatBubblesKey = "notification_bubbles_v1";
     private const string AutoCopyDynamicKey = "otp_auto_copy_dynamic_v1";
     private const string ThemeKey = "app_theme_v1";
     private const string LanguageKey = "app_language_v1";
@@ -121,6 +123,20 @@ public static class AppPreferences
     {
         get => Preferences.Default.Get(DeliveryNotificationsKey, false);
         set => Preferences.Default.Set(DeliveryNotificationsKey, value);
+    }
+
+    /// <summary>A tapped message notification opens the chat in a small window over the app in use, not in Gheychi.</summary>
+    public static bool OpenInSmallWindow
+    {
+        get => Preferences.Default.Get(SmallWindowKey, false);
+        set => Preferences.Default.Set(SmallWindowKey, value);
+    }
+
+    /// <summary>New messages may be shown as Android conversation bubbles (Android 11 and later).</summary>
+    public static bool ChatBubbles
+    {
+        get => Preferences.Default.Get(ChatBubblesKey, false);
+        set => Preferences.Default.Set(ChatBubblesKey, value);
     }
 
 #if SELF_UPDATE

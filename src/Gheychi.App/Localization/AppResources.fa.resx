@@ -2102,4 +2102,22 @@
   <data name="Restore_Failed" xml:space="preserve">
     <value>بازیابی کامل نشد. چیزی حذف نشده است و می‌توانید همین فایل را دوباره بازیابی کنید.</value>
   </data>
+  <data name="Settings_SmallWindow" xml:space="preserve">
+    <value>باز شدن در پنجره‌ی کوچک</value>
+  </data>
+  <data name="Settings_SmallWindowHint" xml:space="preserve">
+    <value>با زدن روی اعلان پیام، گفتگو روی همان برنامه‌ای که باز است نشان داده می‌شود</value>
+  </data>
+  <data name="Settings_Bubbles" xml:space="preserve">
+    <value>حباب گفتگو</value>
+  </data>
+  <data name="Settings_BubblesHint" xml:space="preserve">
+    <value>پیام‌های تازه می‌توانند روی برنامه‌های دیگر شناور بمانند. اندروید هم باید اجازه بدهد</value>
+  </data>
+  <data name="ChatWindow_OpenFull" xml:space="preserve">
+    <value>باز کردن گفتگوی کامل</value>
+  </data>
+  <data name="ChatWindow_Close" xml:space="preserve">
+    <value>بستن</value>
+  </data>
 </root>

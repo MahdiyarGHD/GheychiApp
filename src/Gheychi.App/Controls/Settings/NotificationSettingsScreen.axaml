@@ -42,6 +42,36 @@
                             </Grid>
                         </Border>
                         <Border Classes="divider" />
+                        <Border Classes="row">
+                            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="14">
+                                <Border Classes="badge">
+                                    <ui:Icon Classes="badgeIcon" Data="{StaticResource Icon.OpenInNew}"
+                                             Foreground="{theme:ThemeBrush Light=#393B3E, Dark=#DDDEDF}" />
+                                </Border>
+                                <StackPanel Grid.Column="1" Spacing="1" VerticalAlignment="Center">
+                                    <TextBlock Text="{loc:Translate Settings_SmallWindow}" Classes="rowTitle" />
+                                    <TextBlock Text="{loc:Translate Settings_SmallWindowHint}" Classes="rowSubtitle" />
+                                </StackPanel>
+                                <ToggleButton x:Name="SmallWindowSwitch" Grid.Column="2" Classes="setting"
+                                              IsCheckedChanged="OnSmallWindowToggled" />
+                            </Grid>
+                        </Border>
+                        <Border x:Name="BubblesDivider" Classes="divider" />
+                        <Border Classes="row" x:Name="BubblesRow">
+                            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="14">
+                                <Border Classes="badge">
+                                    <ui:Icon Classes="badgeIcon" Data="{StaticResource Icon.Chat}"
+                                             Foreground="{theme:ThemeBrush Light=#393B3E, Dark=#DDDEDF}" />
+                                </Border>
+                                <StackPanel Grid.Column="1" Spacing="1" VerticalAlignment="Center">
+                                    <TextBlock Text="{loc:Translate Settings_Bubbles}" Classes="rowTitle" />
+                                    <TextBlock Text="{loc:Translate Settings_BubblesHint}" Classes="rowSubtitle" />
+                                </StackPanel>
+                                <ToggleButton x:Name="BubblesSwitch" Grid.Column="2" Classes="setting"
+                                              IsCheckedChanged="OnBubblesToggled" />
+                            </Grid>
+                        </Border>
+                        <Border Classes="divider" />
                         <Border Classes="row" Tapped="OnSystemSettingsTapped">
                             <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="14">
                                 <Border Classes="badge">

@@ -80,6 +80,22 @@ public class NotificationPolicyTests
     }
 
     [Fact]
+    public void Active_chat_rule_follows_the_small_window_while_the_app_is_in_background()
+    {
+        var state = new ActiveChatState();
+        var rule = new ActiveChatRule(state);
+
+        state.SetOpenThread(8);
+        state.SetAppVisible(false);
+        state.SetWindowThread(7);
+        Assert.Equal(NotificationDecision.Suppress, rule.Evaluate(Message));
+        Assert.Equal(NotificationDecision.Show, rule.Evaluate(Message with { ThreadId = 8 }));
+
+        state.SetWindowThread(0);
+        Assert.Equal(NotificationDecision.Show, rule.Evaluate(Message));
+    }
+
+    [Fact]
     public void Unknown_thread_is_never_on_screen()
     {
         var state = new ActiveChatState();

@@ -12,6 +12,7 @@ public partial class NotificationSettingsScreen : SettingsScreen
     public NotificationSettingsScreen()
     {
         InitializeComponent();
+        BubblesRow.IsVisible = BubblesDivider.IsVisible = ChatBubbles.IsSupported;
     }
 
     public override void OnShown()
@@ -19,6 +20,8 @@ public partial class NotificationSettingsScreen : SettingsScreen
         _binding = true;
         LockScreenSwitch.IsChecked = AppPreferences.ShowContentOnLockScreen;
         DeliverySwitch.IsChecked = AppPreferences.DeliveryNotifications;
+        SmallWindowSwitch.IsChecked = AppPreferences.OpenInSmallWindow;
+        BubblesSwitch.IsChecked = AppPreferences.ChatBubbles;
         _binding = false;
     }
 
@@ -32,6 +35,31 @@ public partial class NotificationSettingsScreen : SettingsScreen
     {
         if (!_binding)
             AppPreferences.DeliveryNotifications = DeliverySwitch.IsChecked == true;
+    }
+
+    private void OnSmallWindowToggled(object? sender, RoutedEventArgs e)
+    {
+        if (!_binding)
+            AppPreferences.OpenInSmallWindow = SmallWindowSwitch.IsChecked == true;
+    }
+
+    private void OnBubblesToggled(object? sender, RoutedEventArgs e)
+    {
+        if (_binding)
+            return;
+
+        AppPreferences.ChatBubbles = BubblesSwitch.IsChecked == true;
+        try
+        {
+            if (AppPreferences.ChatBubbles)
+                ChatBubbles.AskIfBlocked(Platform.AppContext);
+            else
+                ChatBubbles.RemoveShortcuts(Platform.AppContext);
+        }
+        catch (Exception ex)
+        {
+            System.Diagnostics.Debug.WriteLine($"Changing the bubbles failed: {ex}");
+        }
     }
 
     private void OnSystemSettingsTapped(object? sender, TappedEventArgs e)

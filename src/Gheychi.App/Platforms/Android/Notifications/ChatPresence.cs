@@ -21,5 +21,24 @@ public static class ChatPresence
 
     public static void ChatClosed() => State?.ClearOpenThread();
 
+    private static long _bubbleThreadId;
+
+    public static bool IsThreadInWindow(long threadId) => State?.IsThreadInWindow(threadId) ?? false;
+
+    /// <summary>True while the conversation is being read in its bubble: cancelling its notification would close that bubble.</summary>
+    public static bool IsThreadInBubble(long threadId) => threadId > 0 && Interlocked.Read(ref _bubbleThreadId) == threadId;
+
+    public static void WindowShown(long threadId, bool isBubble)
+    {
+        Interlocked.Exchange(ref _bubbleThreadId, isBubble ? threadId : 0);
+        State?.SetWindowThread(threadId);
+    }
+
+    public static void WindowHidden()
+    {
+        State?.SetWindowThread(0);
+        Interlocked.Exchange(ref _bubbleThreadId, 0);
+    }
+
     public static void AppVisibilityChanged(bool visible) => State?.SetAppVisible(visible);
 }

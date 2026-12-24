@@ -45,6 +45,8 @@ public sealed record BackupSettings
     public int? Calendar { get; init; }
     public bool? ShowContentOnLockScreen { get; init; }
     public bool? DeliveryNotifications { get; init; }
+    public bool? OpenInSmallWindow { get; init; }
+    public bool? ChatBubbles { get; init; }
     public bool? AutoCopyDynamicPassword { get; init; }
     public int? SendDelaySeconds { get; init; }
     public bool? ShowCharCounter { get; init; }
