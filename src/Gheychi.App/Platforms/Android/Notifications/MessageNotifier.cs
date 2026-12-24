@@ -127,8 +127,8 @@ internal static class MessageNotifier
         builder.SetContentIntent(Gheychi.App.Services.AppPreferences.OpenInSmallWindow
             ? ActivityIntent(context, ChatIntent(context, typeof(ChatWindowActivity), threadId, address, name, subId), threadId, PendingIntentFlags.Immutable)
             : OpenIntent(context, threadId, address, name, subId));
-        if (Gheychi.App.Services.AppPreferences.ChatBubbles && ThreadProfileActions.CanReply(address))
-            ChatBubbles.Attach(context, builder, threadId, address, name, subId);
+        var bubble = Gheychi.App.Services.AppPreferences.ChatBubbles && ThreadProfileActions.CanReply(address);
+        ChatBubbles.Attach(context, builder, threadId, address, name, shownName, subId, bubble);
         // A code that is still fresh is one tap from the clipboard, before the other actions.
         if (FreshCode(last) is { } code)
             builder.AddAction(BuildCopyCodeAction(context, threadId, address, subId, code));
@@ -150,6 +150,8 @@ internal static class MessageNotifier
         conversations.Add(id);
 
         manager.Notify(id, notification);
+        if (!bubble)
+            ChatBubbles.Unpublish(context, address);
         if (conversations.Count >= MinConversationsForSummary)
             manager.Notify(NotificationIds.SummaryId, BuildSummary(context, conversations.Count));
     }
