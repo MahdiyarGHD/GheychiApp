@@ -338,11 +338,17 @@ public static class Sheet
                 AcceptsReturn = multiline,
                 TextWrapping = multiline ? TextWrapping.Wrap : TextWrapping.NoWrap,
                 MaxHeight = multiline ? 160 : double.PositiveInfinity,
-                MinHeight = multiline ? 72 : 48
+                MinHeight = multiline ? 32 : 48
             };
             box.Classes.Add("plain");
             if (maxLength > 0)
                 box.MaxLength = maxLength;
+            if (multiline)
+            {
+                // Without these the keyboard's Enter key is "Done", which closes it.
+                TextInputOptions.SetMultiline(box, true);
+                TextInputOptions.SetReturnKeyType(box, TextInputReturnKeyType.Return);
+            }
             if (password)
             {
                 box.PasswordChar = '•';
