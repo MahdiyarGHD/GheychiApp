@@ -32,8 +32,6 @@ public partial class MessagesPage : UserControl, IPageSwipeClient
     private const int OverlayZIndex = 3;
     private const int ProfileZIndex = 4;
     private const double InboxParallax = 0.25;
-    private const double FlingVelocity = 250;
-    private const double CommitProgress = 0.22;
 
     private bool _animating;
     private long _lastScrollTime;
@@ -1180,7 +1178,9 @@ public partial class MessagesPage : UserControl, IPageSwipeClient
     }
 
     // The tabs scroll sideways on their own: a drag that starts on them must not open the archive.
+    // In a chat, a drag on the message box moves the cursor.
     public bool CanSwipeFrom(Visual? source) =>
+        !IsChatClosed ? source?.FindAncestorOfType<TextBox>(includeSelf: true) is null :
         source is null || !FolderScroll.IsVisible || (!ReferenceEquals(source, FolderScroll) && !FolderScroll.IsVisualAncestorOf(source));
 
     private async void OnAddToFolderTapped(object? sender, TappedEventArgs e)
@@ -1207,13 +1207,17 @@ public partial class MessagesPage : UserControl, IPageSwipeClient
     // Only the bare inbox moves under a chat: the archive and the full overlays keep their place.
     private bool IsInboxUnderChat => !_archiveOpen && !HasFullOverlayUnderChat && InboxLayer.IsVisible;
 
-    private Task ShiftInboxAsync(bool shift, TimeSpan duration)
+    // How far the chat being swiped away has gone, 0 to 1; null while no finger is moving it.
+    private double? _chatSwipe;
+
+    /// <param name="from">How much of the chat covers the inbox: 0 none, 1 all of it.</param>
+    private Task ShiftInboxAsync(double from, double to, TimeSpan duration)
     {
         var shifted = -PageWidth * InboxParallax;
         ChatScrim.IsVisible = true;
         return Task.WhenAll(
-            OverlayAnimator.SlideXAsync(InboxLayer, shift ? 0 : shifted, shift ? shifted : 0, duration, decelerate: true),
-            OverlayAnimator.FadeAsync(ChatScrim, shift ? 0 : ChatScrimOpacity, shift ? ChatScrimOpacity : 0, duration, decelerate: true));
+            OverlayAnimator.SlideXAsync(InboxLayer, shifted * from, shifted * to, duration, decelerate: true),
+            OverlayAnimator.FadeAsync(ChatScrim, ChatScrimOpacity * from, ChatScrimOpacity * to, duration, decelerate: true));
     }
 
     private void ResetInboxShift()
@@ -1276,7 +1280,7 @@ public partial class MessagesPage : UserControl, IPageSwipeClient
                 _inboxShifted |= shiftInbox;
                 await Task.WhenAll(
                     OverlayAnimator.SlideXAsync(chat, width, 0, ChatOpenDuration, decelerate: true),
-                    shiftInbox ? ShiftInboxAsync(true, ChatOpenDuration) : Task.CompletedTask);
+                    shiftInbox ? ShiftInboxAsync(0, 1, ChatOpenDuration) : Task.CompletedTask);
             }
 
             CoverInbox();
@@ -1322,11 +1326,15 @@ public partial class MessagesPage : UserControl, IPageSwipeClient
 
     private bool HasFullOverlayUnderChat => !IsSearchClosed || !IsComposeClosed || !IsShareClosed;
 
-    private async Task CloseChatAsync()
+    private Task CloseChatAsync() => CloseChatAsync(ChatCloseDuration);
+
+    private async Task CloseChatAsync(TimeSpan duration)
     {
         if (_animating)
             return;
         _animating = true;
+        var from = _chatSwipe ?? 0;
+        _chatSwipe = null;
         try
         {
             await ChatOverlay.Close();
@@ -1334,8 +1342,8 @@ public partial class MessagesPage : UserControl, IPageSwipeClient
                 UncoverInbox();
 
             await Task.WhenAll(
-                OverlayAnimator.SlideXAsync(ChatOverlay, 0, PageWidth, ChatCloseDuration, decelerate: true),
-                _inboxShifted && InboxLayer.IsVisible ? ShiftInboxAsync(false, ChatCloseDuration) : Task.CompletedTask);
+                OverlayAnimator.SlideXAsync(ChatOverlay, PageWidth * from, PageWidth, duration, decelerate: true),
+                _inboxShifted && InboxLayer.IsVisible ? ShiftInboxAsync(1 - from, 0, duration) : Task.CompletedTask);
             ParkChatOverlay();
 
             // Replies sent, messages read or deleted inside the chat are not in the list yet.
@@ -1351,6 +1359,57 @@ public partial class MessagesPage : UserControl, IPageSwipeClient
             ParkChatOverlay();
             if (!HasFullOverlayUnderChat)
                 UncoverInbox();
+        }
+        finally
+        {
+            _animating = false;
+        }
+    }
+
+    // ---- Swiping the chat away: it follows the finger off the screen, over the page it was opened from ----
+
+    private void StartChatSwipe()
+    {
+        ChatOverlay.ReleaseInputFocus();
+        if (!HasFullOverlayUnderChat)
+            UncoverInbox();
+
+        // A chat opened without a slide (from a notification) has not shifted the inbox yet.
+        _inboxShifted |= IsInboxUnderChat;
+        ChatScrim.IsVisible = _inboxShifted;
+        MoveChatSwipe(0);
+    }
+
+    private void MoveChatSwipe(double progress)
+    {
+        _chatSwipe = progress;
+        OverlayAnimator.SetTranslation(ChatOverlay, PageWidth * progress, 0);
+        if (!_inboxShifted)
+            return;
+
+        OverlayAnimator.SetTranslation(InboxLayer, -PageWidth * InboxParallax * (1 - progress), 0);
+        OverlayAnimator.SetOpacity(ChatScrim, ChatScrimOpacity * (1 - progress));
+    }
+
+    private async Task EndChatSwipeAsync(double progress, double velocity, bool cancelled)
+    {
+        var close = !cancelled && PageSwipeRule.Commits(progress * PageWidth, velocity, PageWidth);
+        var duration = SettleDuration(close ? 1 - progress : progress, velocity);
+        MoveChatSwipe(progress);
+        if (close)
+        {
+            await CloseChatAsync(duration);
+            return;
+        }
+
+        _chatSwipe = null;
+        _animating = true;
+        try
+        {
+            await Task.WhenAll(
+                OverlayAnimator.SlideXAsync(ChatOverlay, PageWidth * progress, 0, duration, decelerate: true),
+                _inboxShifted ? ShiftInboxAsync(1 - progress, 1, duration) : Task.CompletedTask);
+            CoverInbox();
         }
         finally
         {
@@ -1843,7 +1902,10 @@ public partial class MessagesPage : UserControl, IPageSwipeClient
     {
         get
         {
-            if (_animating || _reorder.IsBusy || !IsChatClosed || !IsSearchClosed || !IsComposeClosed || !IsShareClosed || IsSelectBoxOpen || IsFolderMenuOpen || Vm?.IsSelectionMode == true
+            if (!IsChatClosed)
+                return !_animating && IsProfileClosed && ChatOverlay.CanSwipeAway ? -OpenSwipeSign : 0;
+
+            if (_animating || _reorder.IsBusy || !IsSearchClosed || !IsComposeClosed || !IsShareClosed || IsSelectBoxOpen || IsFolderMenuOpen || Vm?.IsSelectionMode == true
                 || IsDefaultAppGateShown)
                 return 0;
 
@@ -1856,6 +1918,12 @@ public partial class MessagesPage : UserControl, IPageSwipeClient
 
     public void OnSwipeStarted()
     {
+        if (!IsChatClosed)
+        {
+            StartChatSwipe();
+            return;
+        }
+
         _swipeDragging = true;
         EndWarm(ArchiveOverlay);
         var archive = ArchiveOverlay;
@@ -1868,6 +1936,9 @@ public partial class MessagesPage : UserControl, IPageSwipeClient
 
     public void OnSwipeMoved(double offsetDp)
     {
+        if (_chatSwipe is not null)
+            MoveChatSwipe(ChatProgressFor(offsetDp));
+
         if (!_swipeDragging)
             return;
 
@@ -1876,6 +1947,9 @@ public partial class MessagesPage : UserControl, IPageSwipeClient
 
     public void OnSwipeEnded(double offsetDp, double velocityDpPerSecond, bool cancelled)
     {
+        if (_chatSwipe is not null)
+            _ = EndChatSwipeAsync(ChatProgressFor(offsetDp), velocityDpPerSecond * -OpenSwipeSign, cancelled);
+
         if (!_swipeDragging)
             return;
         _swipeDragging = false;
@@ -1887,16 +1961,17 @@ public partial class MessagesPage : UserControl, IPageSwipeClient
         var heading = wasOpen ? -OpenSwipeSign : OpenSwipeSign;
         var toward = velocityDpPerSecond * heading;
 
-        bool open;
-        if (cancelled)
-            open = wasOpen;
-        else if (!wasOpen)
-            open = toward > FlingVelocity || (toward > -FlingVelocity && progress > CommitProgress);
-        else
-            open = !(toward > FlingVelocity || (toward > -FlingVelocity && progress < 1 - CommitProgress));
+        var travel = PageWidth * (wasOpen ? 1 - progress : progress);
+        var open = !cancelled && PageSwipeRule.Commits(travel, toward, PageWidth) ? !wasOpen : wasOpen;
 
         _ = SettleArchiveAsync(open, progress, Math.Abs(velocityDpPerSecond));
     }
+
+    private double ChatProgressFor(double offsetDp) => Math.Clamp(offsetDp * -OpenSwipeSign / PageWidth, 0, 1);
+
+    /// <summary>Time for the rest of the way after the finger lets go, at the finger's speed within limits.</summary>
+    private TimeSpan SettleDuration(double remaining, double velocity) =>
+        TimeSpan.FromMilliseconds(Math.Clamp(remaining * PageWidth / Math.Max(Math.Abs(velocity), 1100) * 1000, 110, 220));
 
     private double ProgressFor(double offsetDp)
     {
@@ -1930,8 +2005,7 @@ public partial class MessagesPage : UserControl, IPageSwipeClient
         {
             var width = PageWidth;
             var targetProgress = open ? 1.0 : 0.0;
-            var remainingDp = Math.Abs(targetProgress - fromProgress) * width;
-            var duration = TimeSpan.FromMilliseconds(Math.Clamp(remainingDp / Math.Max(velocity, 1100) * 1000, 110, 220));
+            var duration = SettleDuration(Math.Abs(targetProgress - fromProgress), velocity);
 
             if (!open)
                 ArchiveOverlay.IsHitTestVisible = false;

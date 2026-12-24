@@ -6,6 +6,8 @@ public static class AppPreferences
     private const string DefaultSubIdKey = "default_sim_sub_id_v1";
     private const string LockScreenContentKey = "notification_lock_screen_content_v1";
     private const string DeliveryNotificationsKey = "notification_delivery_reports_v1";
+    private const string SmallWindowKey = "notification_small_window_v1";
+    private const string ChatBubblesKey = "notification_bubbles_v1";
     private const string AutoCopyDynamicKey = "otp_auto_copy_dynamic_v1";
     private const string ThemeKey = "app_theme_v1";
     private const string LanguageKey = "app_language_v1";
@@ -16,6 +18,8 @@ public static class AppPreferences
     private const string TextSizeKey = "app_text_size_v1";
     private const string SendDelayKey = "send_delay_seconds_v1";
     private const string CharCounterKey = "char_counter_v1";
+    private const string ShowQuickRepliesKey = "quick_replies_shown_v1";
+    private const string QuickRepliesKey = "quick_replies_v1";
     private const string ExactAlarmAskedKey = "exact_alarm_asked_v1";
     private const string FolderCountsKey = "folder_counts_v1";
     private const string FolderBarKey = "folder_bar_v1";
@@ -76,6 +80,29 @@ public static class AppPreferences
         set => Preferences.Default.Set(CharCounterKey, value);
     }
 
+    /// <summary>The ready messages in the menu of a held message. Off until asked for.</summary>
+    public static bool ShowQuickReplies
+    {
+        get => Preferences.Default.Get(ShowQuickRepliesKey, false);
+        set => Preferences.Default.Set(ShowQuickRepliesKey, value);
+    }
+
+    /// <summary>The user's own list as <see cref="Gheychi.Core.Services.QuickReplies"/> stores it; null until it is changed, so the first ones follow the language.</summary>
+    public static string? SavedQuickReplies
+    {
+        get => Preferences.Default.Get<string?>(QuickRepliesKey, null);
+        set
+        {
+            if (value is null)
+                Preferences.Default.Remove(QuickRepliesKey);
+            else
+                Preferences.Default.Set(QuickRepliesKey, value);
+        }
+    }
+
+    public static string[] QuickReplies =>
+        Gheychi.Core.Services.QuickReplies.Parse(SavedQuickReplies ?? Localization.LocalizationManager.Instance["QuickReplies_Default"]);
+
     /// <summary>Whether the user has been asked to allow exact alarms; the question is not repeated.</summary>
     public static bool ExactAlarmAsked
     {
@@ -121,6 +148,20 @@ public static class AppPreferences
     {
         get => Preferences.Default.Get(DeliveryNotificationsKey, false);
         set => Preferences.Default.Set(DeliveryNotificationsKey, value);
+    }
+
+    /// <summary>A tapped message notification opens the chat in a small window over the app in use, not in Gheychi.</summary>
+    public static bool OpenInSmallWindow
+    {
+        get => Preferences.Default.Get(SmallWindowKey, false);
+        set => Preferences.Default.Set(SmallWindowKey, value);
+    }
+
+    /// <summary>New messages may be shown as Android conversation bubbles (Android 11 and later).</summary>
+    public static bool ChatBubbles
+    {
+        get => Preferences.Default.Get(ChatBubblesKey, false);
+        set => Preferences.Default.Set(ChatBubblesKey, value);
     }
 
 #if SELF_UPDATE

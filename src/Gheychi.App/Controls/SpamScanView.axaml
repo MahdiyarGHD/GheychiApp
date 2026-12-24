@@ -221,7 +221,7 @@
 
                                 <vm:ScanTemplateSelector.GroupTemplate>
                                     <DataTemplate x:DataType="vm:ScanGroupRow">
-                                        <Grid ColumnDefinitions="Auto,*,Auto,Auto" RowDefinitions="Auto,Auto" Background="Transparent">
+                                        <Grid ColumnDefinitions="Auto,*,Auto,Auto,Auto" RowDefinitions="Auto,Auto" Background="Transparent">
                                             <!-- The check: its own tap target, wider than it looks -->
                                             <Border Grid.RowSpan="2"
                                                     Tag="check"
@@ -229,18 +229,7 @@
                                                     Background="Transparent"
                                                     IsVisible="{Binding ShowCheck}"
                                                     VerticalAlignment="Center">
-                                                <Border Width="22"
-                                                        Height="22"
-                                                        CornerRadius="11"
-                                                        BorderThickness="1.5"
-                                                        Background="{Binding CheckFill}"
-                                                        BorderBrush="{Binding CheckStroke}">
-                                                    <TextBlock Text="{Binding CheckGlyph}"
-                                                               FontSize="12"
-                                                               Foreground="White"
-                                                               HorizontalAlignment="Center"
-                                                               VerticalAlignment="Center" />
-                                                </Border>
+                                                <ui:SelectionMark Width="22" Height="22" Checked="{Binding CheckState}" />
                                             </Border>
                                             <TextBlock Grid.Column="1"
                                                        Margin="16,10,8,0"
@@ -257,7 +246,19 @@
                                                        FontSize="12"
                                                        Foreground="#8A8F98"
                                                        VerticalAlignment="Center" />
-                                            <ui:Icon Grid.Column="3"
+                                            <!-- Report all of this sender's messages as spam -->
+                                            <Border Grid.Column="3"
+                                                    Grid.RowSpan="2"
+                                                    Tag="report"
+                                                    Width="44"
+                                                    Height="44"
+                                                    Background="Transparent"
+                                                    IsVisible="{x:Static app:AppBuildFeatures.FeedbackAndSpamReportingEnabled}"
+                                                    AutomationProperties.Name="{loc:Translate Scan_ReportSpam}"
+                                                    VerticalAlignment="Center">
+                                                <ui:Icon Data="{StaticResource Icon.Report}" Width="18" Height="18" Foreground="#8A8F98" />
+                                            </Border>
+                                            <ui:Icon Grid.Column="4"
                                                      Grid.RowSpan="2"
                                                      Margin="4,0,16,0"
                                                      Data="{StaticResource Icon.ChevronRight}"
@@ -291,18 +292,7 @@
                                                     Background="Transparent"
                                                     IsVisible="{Binding ShowCheck}"
                                                     VerticalAlignment="Top">
-                                                <Border Width="20"
-                                                        Height="20"
-                                                        CornerRadius="10"
-                                                        BorderThickness="1.5"
-                                                        Background="{Binding CheckFill}"
-                                                        BorderBrush="{Binding CheckStroke}">
-                                                    <TextBlock Text="{Binding CheckGlyph}"
-                                                               FontSize="11"
-                                                               Foreground="White"
-                                                               HorizontalAlignment="Center"
-                                                               VerticalAlignment="Center" />
-                                                </Border>
+                                                <ui:SelectionMark Width="20" Height="20" Checked="{Binding CheckState}" />
                                             </Border>
                                             <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" Margin="14,10,0,0">
                                                 <TextBlock Text="{Binding Percent}"

@@ -51,6 +51,8 @@ public sealed class SpamScanViewModel : INotifyPropertyChanged
     private readonly SpamViewModel _spam;
     private readonly IDateFormattingService _dates;
     private readonly List<ScanGroupRow> _groups = [];
+    // shortcut: forgotten when the app restarts, move it to the scan store if repeated reports show up in the dataset.
+    private readonly HashSet<string> _reported = new(StringComparer.Ordinal);
     private CancellationTokenSource? _stop;
     private SpamScanRecord? _scan;
     private Task? _pendingLoad;
@@ -289,6 +291,25 @@ public sealed class SpamScanViewModel : INotifyPropertyChanged
         SaveSelection(rows, false);
         RaiseAll();
     }
+
+    /// <summary>The sender's messages a bulk report would send: those on screen under the current filter, or all of them in a batch.</summary>
+    public List<ScanMessageRow> Unreported(ScanGroupRow group) =>
+        Unreported(group.All.Where(m => m.Item is not null || Visible(m)));
+
+    /// <summary>Leaves out what was already reported and what the user said is not spam.</summary>
+    public List<ScanMessageRow> Unreported(IEnumerable<ScanMessageRow> rows) =>
+        rows.Where(m => !m.Kept && !_reported.Contains(ReportKey(m))).ToList();
+
+    public void SetReported(ScanMessageRow row, bool reported)
+    {
+        if (reported)
+            _reported.Add(ReportKey(row));
+        else
+            _reported.Remove(ReportKey(row));
+    }
+
+    private static string ReportKey(ScanMessageRow row) =>
+        SpamHistoryScan.Fingerprint(row.Address, new DateTimeOffset(row.Time).ToUnixTimeMilliseconds());
 
     public ScanGroupRow? GroupOf(ScanMessageRow row) => _groups.FirstOrDefault(g => g.All.Contains(row));
 

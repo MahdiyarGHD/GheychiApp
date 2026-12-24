@@ -336,6 +336,15 @@
   <data name="Search_Chats" xml:space="preserve">
     <value>Chats</value>
   </data>
+  <data name="Search_MessagesSection" xml:space="preserve">
+    <value>Messages</value>
+  </data>
+  <data name="Search_ShowMore" xml:space="preserve">
+    <value>Show {0} more</value>
+  </data>
+  <data name="Search_ShowLess" xml:space="preserve">
+    <value>Show less</value>
+  </data>
   <data name="Search_Found" xml:space="preserve">
     <value>{0} found</value>
   </data>
@@ -1240,7 +1249,7 @@
     <value>Sending</value>
   </data>
   <data name="Settings_SendingHint" xml:space="preserve">
-    <value>Send delay, scheduled messages</value>
+    <value>Send delay, scheduled messages, quick replies</value>
   </data>
   <data name="Settings_SendDelay" xml:space="preserve">
     <value>Send delay</value>
@@ -1836,6 +1845,15 @@
   <data name="Scan_ReportSpam" xml:space="preserve">
     <value>Report as spam</value>
   </data>
+  <data name="Scan_ReportSenderTitle" xml:space="preserve">
+    <value>Report {0} messages from this sender as spam?</value>
+  </data>
+  <data name="Scan_ReportSenderBody" xml:space="preserve">
+    <value>Their text is sent to improve the filter. Phone numbers and links are removed, but names and other personal details are not. Mark any message that should stay out as "Not spam" first.</value>
+  </data>
+  <data name="Scan_NothingToReport" xml:space="preserve">
+    <value>Nothing left to report from this sender</value>
+  </data>
   <data name="Scan_ReportNotSpam" xml:space="preserve">
     <value>Report as not spam</value>
   </data>
@@ -1973,5 +1991,149 @@
   </data>
   <data name="Settings_IconLight" xml:space="preserve">
     <value>Light</value>
+  </data>
+  <data name="Settings_SectionBackup" xml:space="preserve">
+    <value>Backup and restore</value>
+  </data>
+  <data name="Settings_Backup" xml:space="preserve">
+    <value>Back up</value>
+  </data>
+  <data name="Settings_BackupHint" xml:space="preserve">
+    <value>Save messages, folders and settings to a file</value>
+  </data>
+  <data name="Settings_Restore" xml:space="preserve">
+    <value>Restore</value>
+  </data>
+  <data name="Settings_RestoreHint" xml:space="preserve">
+    <value>Add what is in a backup file to this phone</value>
+  </data>
+  <data name="Backup_PasswordTitle" xml:space="preserve">
+    <value>Protect the backup</value>
+  </data>
+  <data name="Backup_PasswordText" xml:space="preserve">
+    <value>Set a password to encrypt the file, or leave it empty. A forgotten password cannot be recovered.</value>
+  </data>
+  <data name="Backup_PasswordHint" xml:space="preserve">
+    <value>Password</value>
+  </data>
+  <data name="Backup_RepeatTitle" xml:space="preserve">
+    <value>Repeat the password</value>
+  </data>
+  <data name="Backup_RepeatText" xml:space="preserve">
+    <value>You will need it to restore this backup.</value>
+  </data>
+  <data name="Backup_Mismatch" xml:space="preserve">
+    <value>The passwords do not match</value>
+  </data>
+  <data name="Backup_Next" xml:space="preserve">
+    <value>Next</value>
+  </data>
+  <data name="Backup_PlainTitle" xml:space="preserve">
+    <value>Back up without a password?</value>
+  </data>
+  <data name="Backup_PlainText" xml:space="preserve">
+    <value>Anyone who gets the file can read all your messages.</value>
+  </data>
+  <data name="Backup_Working" xml:space="preserve">
+    <value>Backing up</value>
+  </data>
+  <data name="Backup_WorkingText" xml:space="preserve">
+    <value>Keep the app open.</value>
+  </data>
+  <data name="Backup_DoneTitle" xml:space="preserve">
+    <value>{0} messages backed up</value>
+  </data>
+  <data name="Backup_DoneText" xml:space="preserve">
+    <value>MMS, scheduled messages, Trash, Spam and wallpapers are not in the backup.</value>
+  </data>
+  <data name="Backup_Failed" xml:space="preserve">
+    <value>The backup could not be saved.</value>
+  </data>
+  <data name="Restore_PasswordTitle" xml:space="preserve">
+    <value>Backup password</value>
+  </data>
+  <data name="Restore_PasswordText" xml:space="preserve">
+    <value>This backup is encrypted. Enter the password it was made with.</value>
+  </data>
+  <data name="Restore_WrongPassword" xml:space="preserve">
+    <value>Wrong password, or the file is damaged. Try again.</value>
+  </data>
+  <data name="Restore_Opening" xml:space="preserve">
+    <value>Opening the backup</value>
+  </data>
+  <data name="Restore_ConfirmTitle" xml:space="preserve">
+    <value>Restore this backup?</value>
+  </data>
+  <data name="Restore_ConfirmText" xml:space="preserve">
+    <value>{0} messages, saved: {1}.
+
+Messages this phone does not have are added, and nothing is deleted. Your app settings are replaced, and the app restarts.</value>
+  </data>
+  <data name="Restore_Working" xml:space="preserve">
+    <value>Restoring</value>
+  </data>
+  <data name="Restore_WorkingText" xml:space="preserve">
+    <value>This can take several minutes. Keep the app open.</value>
+  </data>
+  <data name="Restore_Progress" xml:space="preserve">
+    <value>{0} of {1}</value>
+  </data>
+  <data name="Restore_DoneTitle" xml:space="preserve">
+    <value>Restore finished</value>
+  </data>
+  <data name="Restore_DoneText" xml:space="preserve">
+    <value>{0} messages were added.</value>
+  </data>
+  <data name="Restore_PartText" xml:space="preserve">
+    <value>{0} messages were added, but {1} could not be. Restore the same file again to try the rest.</value>
+  </data>
+  <data name="Restore_NotDefault" xml:space="preserve">
+    <value>Gheychi has to be the default SMS app to restore messages.</value>
+  </data>
+  <data name="Restore_NotABackup" xml:space="preserve">
+    <value>This file is not a Gheychi backup.</value>
+  </data>
+  <data name="Restore_NewerVersion" xml:space="preserve">
+    <value>This backup was made by a newer version of Gheychi. Update the app first.</value>
+  </data>
+  <data name="Restore_Damaged" xml:space="preserve">
+    <value>The backup file is damaged.</value>
+  </data>
+  <data name="Restore_Failed" xml:space="preserve">
+    <value>The restore did not finish. Nothing was deleted, and you can restore the same file again.</value>
+  </data>
+  <data name="Settings_QuickReplies" xml:space="preserve">
+    <value>Quick replies</value>
+  </data>
+  <data name="Settings_QuickRepliesHint" xml:space="preserve">
+    <value>Hold a received message to pick a ready reply. It goes in the message box, and you send it</value>
+  </data>
+  <data name="QuickReplies_Add" xml:space="preserve">
+    <value>Add a quick reply</value>
+  </data>
+  <data name="QuickReplies_Default" xml:space="preserve">
+    <value>Thanks!
+Got it, I will call you back soon.
+I am busy right now, I will reply later.
+Okay, sounds good.
+Please call me when you can.</value>
+  </data>
+  <data name="Settings_SmallWindow" xml:space="preserve">
+    <value>Open in a small window</value>
+  </data>
+  <data name="Settings_SmallWindowHint" xml:space="preserve">
+    <value>Tapping a message notification opens the chat over the app you are using</value>
+  </data>
+  <data name="Settings_Bubbles" xml:space="preserve">
+    <value>Chat bubbles</value>
+  </data>
+  <data name="Settings_BubblesHint" xml:space="preserve">
+    <value>New messages can float over other apps. Android also has to allow it</value>
+  </data>
+  <data name="ChatWindow_OpenFull" xml:space="preserve">
+    <value>Open the full chat</value>
+  </data>
+  <data name="ChatWindow_Close" xml:space="preserve">
+    <value>Close</value>
   </data>
 </root>

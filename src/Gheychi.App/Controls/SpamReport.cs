@@ -11,8 +11,9 @@ internal static class SpamReport
     /// <summary>
     /// Shows the message in an editable box so the user can take out anything personal before it leaves the phone,
     /// then sends what is left in the background and tells the user how it went. False when the user cancelled.
+    /// <paramref name="sent"/> runs on the main thread once the report went out.
     /// </summary>
-    public static async Task<bool> SubmitAsync(string body, bool isSpam)
+    public static async Task<bool> SubmitAsync(string body, bool isSpam, Action? sent = null)
     {
         if (string.IsNullOrWhiteSpace(body) || IPlatformApplication.Current?.Services.GetService<ISpamReporter>() is not { } reporter)
             return false;
@@ -32,7 +33,7 @@ internal static class SpamReport
         if (string.IsNullOrWhiteSpace(text))
             return false;
 
-        _ = SendAsync(reporter, text, isSpam);
+        _ = SendAsync(reporter, text, isSpam, sent);
         return true;
     }
 
@@ -50,7 +51,7 @@ internal static class SpamReport
             multiline: true);
     }
 
-    private static async Task SendAsync(ISpamReporter reporter, string text, bool isSpam)
+    private static async Task SendAsync(ISpamReporter reporter, string text, bool isSpam, Action? sent)
     {
         var loc = LocalizationManager.Instance;
         string result;
@@ -58,6 +59,8 @@ internal static class SpamReport
         {
             await Task.Run(() => reporter.ReportAsync(text, isSpam));
             result = loc["Spam_ReportThanks"];
+            if (sent is not null)
+                MainThread.BeginInvokeOnMainThread(sent);
         }
         catch (Exception ex)
         {

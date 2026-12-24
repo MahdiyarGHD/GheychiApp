@@ -1,3 +1,4 @@
+using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Gheychi.App.Localization;
@@ -5,6 +6,7 @@ using Gheychi.App.Platforms.Android.Services;
 using Gheychi.App.Services;
 using Gheychi.App.Ui;
 using Gheychi.Core.Scheduling;
+using Gheychi.Core.Services;
 
 namespace Gheychi.App.Controls.Settings;
 
@@ -24,13 +26,79 @@ public partial class SendingSettingsScreen : SettingsScreen
         ShowExact();
         _binding = true;
         CharCounterSwitch.IsChecked = AppPreferences.ShowCharCounter;
+        QuickRepliesSwitch.IsChecked = AppPreferences.ShowQuickReplies;
         _binding = false;
+        ShowQuickReplies();
     }
 
     private void OnCharCounterToggled(object? sender, RoutedEventArgs e)
     {
         if (!_binding)
             AppPreferences.ShowCharCounter = CharCounterSwitch.IsChecked == true;
+    }
+
+    private void OnQuickRepliesToggled(object? sender, RoutedEventArgs e)
+    {
+        if (_binding)
+            return;
+
+        AppPreferences.ShowQuickReplies = QuickRepliesSwitch.IsChecked == true;
+        ShowQuickReplies();
+    }
+
+    private void ShowQuickReplies()
+    {
+        var replies = AppPreferences.QuickReplies;
+        QuickRepliesEditor.IsVisible = AppPreferences.ShowQuickReplies;
+        QuickRepliesList.ItemsSource = replies;
+        AddQuickReplyRow.IsVisible = replies.Length < QuickReplies.MaxCount;
+    }
+
+    private async void OnAddQuickReplyTapped(object? sender, TappedEventArgs e)
+    {
+        try
+        {
+            if (await AskReplyAsync("QuickReplies_Add") is { } added)
+                SaveQuickReplies([.. AppPreferences.QuickReplies, added]);
+        }
+        catch (Exception ex)
+        {
+            System.Diagnostics.Debug.WriteLine($"Adding a quick reply failed: {ex}");
+        }
+    }
+
+    private async void OnQuickReplyTapped(object? sender, TappedEventArgs e)
+    {
+        if ((sender as Control)?.DataContext is not string reply)
+            return;
+
+        try
+        {
+            var loc = LocalizationManager.Instance;
+            var edit = loc["Folder_Edit"];
+            var delete = loc["Chat_Delete"];
+            var choice = await Dialogs.ActionSheetAsync(reply, loc["Chat_Cancel"], delete, edit);
+            if (choice == delete)
+                SaveQuickReplies(AppPreferences.QuickReplies.Where(r => r != reply));
+            else if (choice == edit && await AskReplyAsync("Folder_Edit", reply) is { } edited)
+                SaveQuickReplies(AppPreferences.QuickReplies.Select(r => r == reply ? edited : r));
+        }
+        catch (Exception ex)
+        {
+            System.Diagnostics.Debug.WriteLine($"Changing a quick reply failed: {ex}");
+        }
+    }
+
+    private static Task<string?> AskReplyAsync(string titleKey, string initial = "")
+    {
+        var loc = LocalizationManager.Instance;
+        return Sheet.PromptAsync(loc[titleKey], null, initial, null, loc["Folder_Save"], loc["Chat_Cancel"], QuickReplies.MaxLength, multiline: true);
+    }
+
+    private void SaveQuickReplies(IEnumerable<string> replies)
+    {
+        AppPreferences.SavedQuickReplies = QuickReplies.Serialize(replies);
+        ShowQuickReplies();
     }
 
     private static string DelayLabel(int seconds) => seconds == 0

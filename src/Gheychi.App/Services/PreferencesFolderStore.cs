@@ -110,6 +110,8 @@ public sealed class PreferencesFolderStore
         return Edit(book => book.SetMembership(ids, folderId, member));
     }
 
+    public bool Merge(IEnumerable<(Folder Folder, IReadOnlyCollection<long> ThreadIds)> folders) => Edit(book => book.Merge(folders));
+
     private bool Edit(Func<FolderBook, bool> change)
     {
         lock (_gate)

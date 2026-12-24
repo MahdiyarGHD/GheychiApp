@@ -40,6 +40,17 @@ public static class OverlayAnimator
         }
     }
 
+    /// <summary>Sets the opacity without animating, e.g. while following a finger.</summary>
+    public static void SetOpacity(Control control, double opacity)
+    {
+        control.Opacity = opacity;
+        if (ElementComposition.GetElementVisual(control) is { } visual)
+        {
+            visual.StopAnimation("Opacity");
+            visual.Opacity = (float)opacity;
+        }
+    }
+
     /// <param name="decelerate">Defaults to decelerating a fade-in and accelerating a fade-out.</param>
     public static async Task FadeAsync(Control control, double from, double to, TimeSpan duration, bool? decelerate = null)
     {
