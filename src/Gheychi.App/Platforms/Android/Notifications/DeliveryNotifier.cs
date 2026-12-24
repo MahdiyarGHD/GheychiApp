@@ -2,6 +2,7 @@ using Android.App;
 using Android.Content;
 using AndroidX.Core.App;
 using Gheychi.App.Localization;
+using Gheychi.App.Platforms.Android.Services;
 using Gheychi.App.Services;
 using Gheychi.Core.Services;
 
@@ -45,7 +46,10 @@ internal static class DeliveryNotifier
             builder.SetAutoCancel(true);
             // Its own group, or Android would fold it into the conversations' summary.
             builder.SetGroup(NotificationIds.DeliveryGroupKey);
-            builder.SetContentIntent(MessageNotifier.OpenIntent(context, message.ThreadId, message.Address, name, message.SubId));
+            // Another app's text to a group went to each member, and is in the group's conversation.
+            var group = AndroidSmsService.ReadGroup(context, message.ThreadId, out _);
+            builder.SetContentIntent(MessageNotifier.OpenIntent(context, message.ThreadId, group ?? message.Address,
+                group is null ? name : MessageNotifier.NameOf(context, group), message.SubId));
             builder.SetVisibility(NotificationCompat.VisibilityPrivate);
             builder.SetPublicVersion(new NotificationCompat.Builder(context, NotificationIds.ChannelDelivery)
                 .SetSmallIcon(MessageNotifier.SmallIcon(context))!

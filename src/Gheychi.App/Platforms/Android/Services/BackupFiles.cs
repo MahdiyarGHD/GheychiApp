@@ -6,8 +6,8 @@ namespace Gheychi.App.Platforms.Android.Services;
 /// <summary>Backup files, placed and found with the system's own file picker, which needs no storage permission.</summary>
 internal static class BackupFiles
 {
-    public static Task<global::Android.Net.Uri?> PickNewAsync(string name) =>
-        PickAsync(new Intent(Intent.ActionCreateDocument).SetType("application/octet-stream").PutExtra(Intent.ExtraTitle, name));
+    public static Task<global::Android.Net.Uri?> PickNewAsync(string name, string type = "application/octet-stream") =>
+        PickAsync(new Intent(Intent.ActionCreateDocument).SetType(type).PutExtra(Intent.ExtraTitle, name));
 
     public static Task<global::Android.Net.Uri?> PickExistingAsync() =>
         PickAsync(new Intent(Intent.ActionOpenDocument).SetType("*/*"));

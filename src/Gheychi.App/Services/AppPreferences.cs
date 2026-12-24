@@ -25,6 +25,8 @@ public static class AppPreferences
     private const string FolderBarKey = "folder_bar_v1";
     private const string RememberFolderKey = "folder_remember_v1";
     private const string LastFolderKey = "folder_last_v1";
+    private const string MmsAutoDownloadKey = "mms_auto_download_v1";
+    private const string MmsDownloadRoamingKey = "mms_download_roaming_v1";
 #if SELF_UPDATE
     private const string AutoUpdateCheckKey = "app_update_auto_check_v1";
     private const string UpdateNotifiedTagKey = "app_update_notified_tag_v1";
@@ -135,6 +137,20 @@ public static class AppPreferences
     {
         get => Preferences.Default.Get(LastFolderKey, string.Empty);
         set => Preferences.Default.Set(LastFolderKey, value);
+    }
+
+    /// <summary>Multimedia messages are downloaded as they arrive; off leaves each one to a tap.</summary>
+    public static bool MmsAutoDownload
+    {
+        get => Preferences.Default.Get(MmsAutoDownloadKey, true);
+        set => Preferences.Default.Set(MmsAutoDownloadKey, value);
+    }
+
+    /// <summary>The same while roaming, where it can cost extra. Off until asked for.</summary>
+    public static bool MmsDownloadRoaming
+    {
+        get => Preferences.Default.Get(MmsDownloadRoamingKey, false);
+        set => Preferences.Default.Set(MmsDownloadRoamingKey, value);
     }
 
     public static bool ShowContentOnLockScreen

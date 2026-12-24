@@ -109,7 +109,7 @@ public static class RichText
         if (message is null)
             return;
 
-        var text = message.Body;
+        var text = message.ShownText;
         var built = new List<Inline>();
         var position = 0;
         var linkBrush = GetLinkBrush(block);

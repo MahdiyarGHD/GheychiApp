@@ -3,6 +3,8 @@ using Android.Content;
 using AndroidX.Core.App;
 using Gheychi.App.Localization;
 using Gheychi.App.Platforms.Android.Receivers;
+using Gheychi.App.Platforms.Android.Services;
+using Gheychi.Core.Mms;
 using Gheychi.Core.Notifications;
 using Gheychi.Core.Services;
 using AndroidXPerson = AndroidX.Core.App.Person;
@@ -27,7 +29,7 @@ internal static class MessageNotifier
     /// <summary>A new message arrived: alert, unless <paramref name="silent"/>.</summary>
     public static void Show(Context context, IncomingMessage message, bool silent) =>
         Post(context, message.ThreadId, message.Address, message.SubId,
-            new UnreadMessage(message.Body, message.TimestampMillis), silent, onlyAlertOnce: false);
+            new UnreadMessage(message.Body, message.TimestampMillis, message.Address, message.IsMms), silent, onlyAlertOnce: false);
 
     /// <summary>Re-posts the conversation without alerting, e.g. to end an inline reply's progress spinner.</summary>
     public static void Refresh(Context context, long threadId, string address, int subId) =>
@@ -68,6 +70,8 @@ internal static class MessageNotifier
         }
     }
 
+    public static bool IsShown(Context context, long threadId) => ActiveConversationIds(context).Contains(NotificationIds.ForThread(threadId));
+
     private static HashSet<int> ActiveConversationIds(Context context)
     {
         var ids = new HashSet<int>();
@@ -90,9 +94,17 @@ internal static class MessageNotifier
         if (!manager.AreNotificationsEnabled())
             return;
 
+        // The caller knows the sender of one message; the notification, and the answer to it, are the conversation's.
+        var group = AndroidSmsService.ReadGroup(context, threadId, out var isRead);
+        address = group ?? address;
         var unread = ConversationReader.ReadUnread(context, threadId);
         if (unread.Count == 0 && incoming is { } fallback)
             unread.Add(fallback);
+
+        // An SMS is always from the one person of its conversation; who else an MMS went to, nobody could say.
+        var mayBeGroup = group is null && !isRead && (incoming?.IsMms == true || unread.Any(m => m.IsMms));
+        // The chat it opens then has a member it cannot write to, and takes no message for the sender alone.
+        var openAddress = mayBeGroup ? GroupConversation.AddressOf([address, MmsConversation.UnknownSender]) : address;
 
         var id = NotificationIds.ForThread(threadId);
         if (unread.Count == 0)
@@ -103,8 +115,7 @@ internal static class MessageNotifier
 
         NotificationChannels.Ensure(context);
 
-        var name = ConversationReader.ReadContactName(context, address)
-                   ?? (PhoneNumberNormalizer.IsAlphanumeric(address) ? address : PhoneNumberNormalizer.FormatDisplay(address));
+        var name = NameOf(context, address);
         // Drawn by the system in the phone's direction; the plain name still goes into the open intent below.
         var shownName = LtrNumbers.Wrap(name);
         var last = unread[^1];
@@ -114,7 +125,7 @@ internal static class MessageNotifier
         builder.SetColor(AccentColor);
         builder.SetContentTitle(shownName);
         builder.SetContentText(last.Body);
-        builder.SetStyle(BuildStyle(shownName, address, unread));
+        builder.SetStyle(BuildStyle(context, shownName, address, unread));
         builder.SetCategory(NotificationCompat.CategoryMessage);
         builder.SetPriority(NotificationCompat.PriorityHigh);
         builder.SetDefaults(NotificationCompat.DefaultAll);
@@ -125,15 +136,15 @@ internal static class MessageNotifier
         builder.SetOnlyAlertOnce(onlyAlertOnce);
         builder.SetSilent(silent);
         builder.SetContentIntent(Gheychi.App.Services.AppPreferences.OpenInSmallWindow
-            ? ActivityIntent(context, ChatIntent(context, typeof(ChatWindowActivity), threadId, address, name, subId), threadId, PendingIntentFlags.Immutable)
-            : OpenIntent(context, threadId, address, name, subId));
-        if (Gheychi.App.Services.AppPreferences.ChatBubbles && ThreadProfileActions.CanReply(address))
+            ? ActivityIntent(context, ChatIntent(context, typeof(ChatWindowActivity), threadId, openAddress, name, subId), threadId, PendingIntentFlags.Immutable)
+            : OpenIntent(context, threadId, openAddress, name, subId));
+        if (Gheychi.App.Services.AppPreferences.ChatBubbles && ThreadProfileActions.CanReply(openAddress))
             ChatBubbles.Attach(context, builder, threadId, address, name, subId);
         // A code that is still fresh is one tap from the clipboard, before the other actions.
         if (FreshCode(last) is { } code)
             builder.AddAction(BuildCopyCodeAction(context, threadId, address, subId, code));
         if (ThreadProfileActions.CanReply(address))
-            builder.AddAction(BuildReplyAction(context, threadId, address, subId));
+            builder.AddAction(BuildReplyAction(context, threadId, address, subId, mayBeGroup));
         builder.AddAction(BuildMarkReadAction(context, threadId, address, subId));
         if (!Gheychi.App.Services.AppPreferences.ShowContentOnLockScreen)
         {
@@ -154,14 +165,28 @@ internal static class MessageNotifier
             manager.Notify(NotificationIds.SummaryId, BuildSummary(context, conversations.Count));
     }
 
-    private static NotificationCompat.MessagingStyle BuildStyle(string name, string address, List<UnreadMessage> unread)
-    {
-        var me = new AndroidXPerson.Builder().SetName(LocalizationManager.Instance["Notification_You"])!.Build()!;
-        var sender = new AndroidXPerson.Builder().SetName(name)!.SetKey(address)!.Build()!;
+    internal static string NameOf(Context context, string address) =>
+        ConversationReader.ReadContactName(context, address)
+        ?? (PhoneNumberNormalizer.IsAlphanumeric(address) ? address : PhoneNumberNormalizer.FormatDisplay(address));
 
+    private static NotificationCompat.MessagingStyle BuildStyle(Context context, string name, string address, List<UnreadMessage> unread)
+    {
+        static AndroidXPerson PersonOf(string name, string key) => new AndroidXPerson.Builder().SetName(name)!.SetKey(key)!.Build()!;
+
+        var me = new AndroidXPerson.Builder().SetName(LocalizationManager.Instance["Notification_You"])!.Build()!;
         var style = new NotificationCompat.MessagingStyle(me);
+        var isGroup = GroupConversation.IsGroup(address);
+        if (isGroup)
+        {
+            style.SetConversationTitle(name);
+            style.SetGroupConversation(true);
+        }
+
+        // Without a sender Android would show the message as the user's own.
+        var people = unread.Select(m => m.Sender).Distinct().ToDictionary(sender => sender, sender =>
+            isGroup && sender.Length > 0 ? PersonOf(LtrNumbers.Wrap(NameOf(context, sender)), sender) : PersonOf(name, address));
         foreach (var message in unread)
-            style.AddMessage(new NotificationCompat.MessagingStyle.Message(message.Body, message.TimestampMillis, sender));
+            style.AddMessage(new NotificationCompat.MessagingStyle.Message(message.Body, message.TimestampMillis, people[message.Sender]));
         return style;
     }
 
@@ -258,8 +283,10 @@ internal static class MessageNotifier
         return action.Build()!;
     }
 
-    private static NotificationCompat.Action BuildReplyAction(Context context, long threadId, string address, int subId)
+    private static NotificationCompat.Action BuildReplyAction(Context context, long threadId, string address, int subId, bool mayBeGroup)
     {
+        var intent = ActionIntent(context, NotificationActionReceiver.ActionReply, threadId, address, subId);
+        intent.PutExtra(NotificationIds.ExtraMayBeGroup, mayBeGroup);
         var label = LocalizationManager.Instance["Notification_Reply"];
         var remoteInput = new AndroidXRemoteInput.Builder(ReplyKey).SetLabel(label)!.Build()!;
 
@@ -271,7 +298,7 @@ internal static class MessageNotifier
         var pending = PendingIntent.GetBroadcast(
             context,
             NotificationIds.RequestCode(threadId, NotificationIds.PendingSlot.Reply),
-            ActionIntent(context, NotificationActionReceiver.ActionReply, threadId, address, subId),
+            intent,
             flags);
 
         var action = new NotificationCompat.Action.Builder(0, label, pending);

@@ -28,21 +28,22 @@ public partial class ChatView
         CloseEmojiPanel();
 
         var loc = LocalizationManager.Instance;
-        if (string.IsNullOrWhiteSpace(vm.Draft))
+        if (string.IsNullOrWhiteSpace(vm.Draft) && !vm.Attachments.HasItems)
         {
             Toast.Show(loc["Chat_ScheduleEmpty"]);
             return;
         }
 
-        if (await PickSendTimeAsync(vm) is not { } at || !ReferenceEquals(vm, Vm))
+        if (!vm.CanSend())
+            return;
+
+        var threadId = vm.Thread.ThreadId;
+        if (await PickSendTimeAsync(vm) is not { } at || !IsStillOpen(threadId))
             return;
 
         await OfferExactAlarmsAsync(vm);
-        if (!vm.ScheduleDraft(at))
-            return;
-
-        ReleaseInputFocus();
-        Toast.Show(string.Format(loc[vm.Pending.CanFireExactly ? "Chat_Scheduled" : "Chat_ScheduledInexact"], vm.Pending.Describe(at)));
+        if (IsStillOpen(threadId) && vm.ScheduleDraft(at))
+            OnScheduled(vm, at);
     }
 
     // Asked once: without the permission Android sends a scheduled message a few minutes late, and the user may prefer that.
@@ -81,7 +82,7 @@ public partial class ChatView
         if (scheduled.Count == 0)
             return;
 
-        var labels = scheduled.Select(m => $"{vm.Pending.Describe(m.SendAtMillis)} · {PendingSends.Preview(m.Text)}").ToArray();
+        var labels = scheduled.Select(m => $"{vm.Pending.Describe(m.SendAtMillis)} · {vm.Pending.PreviewOf(m)}").ToArray();
         var picked = await Dialogs.ActionSheetAsync(loc["Chat_ScheduledTitle"], loc["Chat_Cancel"], null, labels);
         var index = picked is null ? -1 : Array.IndexOf(labels, picked);
         if (index < 0)
@@ -91,7 +92,7 @@ public partial class ChatView
         var sendNow = loc["Chat_ScheduledSendNow"];
         var change = loc["Chat_ScheduledChangeTime"];
         var delete = loc["Chat_ScheduledDelete"];
-        var action = await Dialogs.ActionSheetAsync(PendingSends.Preview(message.Text), loc["Chat_Cancel"], null, sendNow, change, delete);
+        var action = await Dialogs.ActionSheetAsync(vm.Pending.PreviewOf(message), loc["Chat_Cancel"], null, sendNow, change, delete);
         if (action == sendNow)
             vm.Pending.SendNow(message.Id);
         else if (action == delete)

@@ -22,7 +22,7 @@ public sealed class PreferencesDraftStore : IDraftStore
             var raw = Preferences.Default.Get(Key, string.Empty);
             if (!string.IsNullOrEmpty(raw) && JsonSerializer.Deserialize(raw, AppJsonContext.Default.ListMessageDraft) is { } saved)
             {
-                foreach (var draft in saved.Where(d => !string.IsNullOrWhiteSpace(d.Text)))
+                foreach (var draft in saved.Where(HasContent))
                     _drafts[draft.ThreadId] = draft;
             }
         }
@@ -55,7 +55,7 @@ public sealed class PreferencesDraftStore : IDraftStore
 
     public void Save(MessageDraft draft)
     {
-        if (string.IsNullOrWhiteSpace(draft.Text))
+        if (!HasContent(draft))
         {
             Remove(draft.ThreadId);
             return;
@@ -63,11 +63,23 @@ public sealed class PreferencesDraftStore : IDraftStore
 
         lock (_gate)
         {
-            if (_drafts.TryGetValue(draft.ThreadId, out var known) && known.Text == draft.Text)
+            if (_drafts.TryGetValue(draft.ThreadId, out var known) && known.Text == draft.Text
+                && known.Attachments == draft.Attachments && known.SendAtMillis == draft.SendAtMillis)
                 return;
 
             _drafts[draft.ThreadId] = draft;
             Persist();
+        }
+    }
+
+    public void SaveText(MessageDraft draft, bool onlyIfKept)
+    {
+        // The outbox removes drafts from another thread.
+        lock (_gate)
+        {
+            var known = _drafts.GetValueOrDefault(draft.ThreadId);
+            if (known is not null || !onlyIfKept)
+                Save(draft with { Attachments = known?.Attachments });
         }
     }
 
@@ -85,6 +97,9 @@ public sealed class PreferencesDraftStore : IDraftStore
                 Persist();
         }
     }
+
+    private static bool HasContent(MessageDraft draft) =>
+        !string.IsNullOrWhiteSpace(draft.Text) || draft.Attachments is not null || draft.SendAtMillis is not null;
 
     private void Persist()
     {

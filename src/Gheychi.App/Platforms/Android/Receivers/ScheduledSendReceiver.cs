@@ -1,5 +1,6 @@
 using Android.App;
 using Android.Content;
+using Gheychi.App.Platforms.Android.Mms;
 using Gheychi.App.Platforms.Android.Services;
 using Gheychi.Core.Models;
 using Gheychi.Core.Scheduling;
@@ -45,6 +46,13 @@ public sealed class ScheduledSendReceiver : BroadcastReceiver
         var sms = services?.GetService<ISmsService>();
         if (store is null || sms is null || store.Claim(id) is not { } message)
             return null;
+
+        if (message.IsMultimedia)
+        {
+            var outcome = await MmsOutbox.SendWaitingAsync(Platform.AppContext, message);
+            await outcome.HandedOver;
+            return outcome.IsAccepted ? SmsSendResult.Pending : SmsSendResult.Failed;
+        }
 
         // Stored in the conversation's thread before sending, and the open chat told: its held bubble went at the claim,
         // and without the thread the provider can file the row under a differently written number, leaving the chat empty.

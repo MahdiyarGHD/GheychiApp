@@ -1,4 +1,5 @@
 using System.Diagnostics.CodeAnalysis;
+using Gheychi.Core.Mms;
 using Gheychi.Core.Models;
 using Gheychi.Core.Services;
 using SQLite;
@@ -188,6 +189,18 @@ public sealed class MessageMetadataRepository : IMessageMetadataRepository
         }
     }
 
+    public async Task MoveAsync(long fromId, long toId)
+    {
+        try
+        {
+            await EnsureInitializedAsync();
+            await _db.ExecuteAsync("UPDATE OR REPLACE MessageMetadata SET MessageId = ? WHERE MessageId = ?", toId, fromId);
+        }
+        catch
+        {
+        }
+    }
+
     public async Task DeleteAsync(IEnumerable<long> messageIds)
     {
         try
@@ -209,7 +222,7 @@ public sealed class MessageMetadataRepository : IMessageMetadataRepository
         }
     }
 
-    public async Task DeleteForThreadsAsync(IEnumerable<long> threadIds)
+    public async Task DeleteForThreadsAsync(IEnumerable<long> threadIds, bool keepMms = false)
     {
         try
         {
@@ -219,7 +232,10 @@ public sealed class MessageMetadataRepository : IMessageMetadataRepository
                 return;
 
             var placeholders = string.Join(",", idList.Select(_ => "?"));
-            await _db.ExecuteAsync($"DELETE FROM MessageMetadata WHERE ThreadId IN ({placeholders})", idList.Cast<object>().ToArray());
+            var where = $"ThreadId IN ({placeholders})";
+            if (keepMms)
+                where += $" AND MessageId <= {MmsRowId.FromStore(0)}";
+            await _db.ExecuteAsync($"DELETE FROM MessageMetadata WHERE {where}", idList.Cast<object>().ToArray());
         }
         catch
         {
