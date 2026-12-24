@@ -1333,6 +1333,11 @@ public partial class ChatView : UserControl
         }
     }
 
+    /// <summary>False while something is open in the chat that a back press would close first.</summary>
+    public bool CanSwipeAway =>
+        !_emojiOpen && !IsTextSelected && !LinkPopup.IsOpen && !MenuMotion.IsOpen(HeaderMenuOverlay) && !IsSearching &&
+        !MessageInfoModal.IsVisible && !SelectionOverlay.IsVisible && Vm?.IsSelectionMode != true;
+
     public bool HandleBack()
     {
         if (_emojiOpen)
