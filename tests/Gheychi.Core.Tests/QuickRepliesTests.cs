@@ -8,7 +8,7 @@ public class QuickRepliesTests
     [Fact]
     public void List_ReadsBackTheSame()
     {
-        string[] replies = ["Thanks!", "الان سرم شلوغه، بعداً جواب می‌دم.", "👍 OK"];
+        string[] replies = ["Thanks!", "الان سرم شلوغه، بعداً جواب می‌دم.", "👍 OK", "Ali\n\n12 Main St", @"C:\new\\n", "ends with \\", "\\\nb"];
 
         Assert.Equal(replies, QuickReplies.Parse(QuickReplies.Serialize(replies)));
     }
@@ -22,7 +22,7 @@ public class QuickRepliesTests
 
     [Fact]
     public void ReplyWithLineBreaks_StaysOneReply() =>
-        Assert.Equal(["one two"], QuickReplies.Parse(QuickReplies.Serialize([" one\r\n two "])));
+        Assert.Equal(["one\n two"], QuickReplies.Parse(QuickReplies.Serialize([" one\r\n two "])));
 
     [Fact]
     public void Parse_StopsAtTheLimit() =>
