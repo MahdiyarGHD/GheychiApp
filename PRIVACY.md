@@ -6,7 +6,7 @@
 
 <p align="center">
   <b>Gheychi</b> (<code>com.evergreen.gheychiapp</code> · Google Play: <code>ir.whdyr.gheychiapp</code>) · Open-source Android SMS/MMS manager<br>
-  Effective date: 2026-11-27 · License: GNU GPL-3.0
+  Effective date: 2026-12-24 · License: GNU GPL-3.0
 </p>
 
 <p align="center">
