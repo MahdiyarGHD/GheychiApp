@@ -614,7 +614,9 @@ public sealed class AndroidSmsService : ISmsService
                     archivedIds.Contains(threadId),
                     false,
                     starredThreadIds.Contains(threadId),
-                    isKnown));
+                    isKnown,
+                    hasText && kind != SearchFilterKind.Starred &&
+                        (SearchTextHelper.ContainsAny(thread.ContactName, variants) || AddressMatches(thread.Address, variants))));
             }
 
             if (!hasText)

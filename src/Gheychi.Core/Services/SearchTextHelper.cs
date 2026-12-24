@@ -119,4 +119,16 @@ public static class SearchTextHelper
         }
         return new string(chars);
     }
+
+    /// <summary>Whether two neighbouring Arabic-script letters are written joined, so a cut between them needs a joiner.</summary>
+    public static bool LettersConnect(char left, char right) =>
+        IsArabicLetter(left) && IsArabicLetter(right) && right is not ('\u0621' or '\u0674') && !EndsJoin(left);
+
+    private static bool IsArabicLetter(char c) => c is >= '\u0620' and <= '\u06FF' && char.IsLetter(c);
+
+    // Letters that never connect to the one after them, such as alef, dal, reh and waw.
+    private static bool EndsJoin(char c) => c is (>= '\u0621' and <= '\u0625') or '\u0627' or '\u0629'
+        or (>= '\u062F' and <= '\u0632') or '\u0648' or (>= '\u0671' and <= '\u0677') or (>= '\u0688' and <= '\u0699')
+        or '\u06C0' or (>= '\u06C3' and <= '\u06CB') or '\u06CD' or '\u06CF' or '\u06D2' or '\u06D3' or '\u06D5'
+        or '\u06EE' or '\u06EF';
 }

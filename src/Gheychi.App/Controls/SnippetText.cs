@@ -2,6 +2,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Documents;
 using Gheychi.App.ViewModels;
+using Gheychi.Core.Services;
 
 namespace Gheychi.App.Controls;
 
@@ -43,12 +44,23 @@ public static class SnippetText
         for (var i = 0; i < runs.Length; i++)
         {
             var run = runs[i];
+            var text = run.Text;
+
+            // Each run is shaped alone, so Persian letters cut apart by the colour need a zero-width joiner to stay joined.
+            if (i > 0 && Connect(runs[i - 1], run))
+                text = '\u200D' + text;
+            if (i + 1 < runs.Length && Connect(run, runs[i + 1]))
+                text += '\u200D';
+
             built[i] = run.IsMatch
-                ? new Run(run.Text) { Foreground = run.Foreground, FontFamily = AppFonts.Bold }
-                : new Run(run.Text) { Foreground = run.Foreground };
+                ? new Run(text) { Foreground = run.Foreground, FontFamily = AppFonts.Bold }
+                : new Run(text) { Foreground = run.Foreground };
         }
 
         inlines.AddRange(built);
         Ui.TextDirection.ApplyToInlines(block);
     }
+
+    private static bool Connect(SnippetRun left, SnippetRun right) =>
+        left.Text.Length > 0 && right.Text.Length > 0 && SearchTextHelper.LettersConnect(left.Text[^1], right.Text[0]);
 }

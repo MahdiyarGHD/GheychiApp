@@ -410,12 +410,105 @@
                 </Grid>
             </Border>
 
-            <!-- Rows are picked by item type: SearchResultItem, or the deep-search footer the list ends with. -->
+            <!-- Rows are picked by item type: a section header, a chat found by name, the show-more row, a SearchResultItem,
+                 or the deep-search footer the list ends with. -->
             <ItemsControl x:Name="ChatResultsList"
                           Grid.Row="1"
                           Classes="results"
                           IsVisible="{Binding HasResults}">
                 <ItemsControl.DataTemplates>
+                    <DataTemplate DataType="vm:SearchSectionHeader">
+                        <StackPanel>
+                            <Border Height="1"
+                                    Margin="0,8,0,0"
+                                    IsVisible="{Binding IsMessages}"
+                                    Background="{theme:ThemeBrush Light=#EEF0F2, Dark=#2A2C30}" />
+                            <Grid ColumnDefinitions="*,Auto" Margin="16,14,16,4">
+                                <TextBlock Text="{Binding Title}"
+                                           FontSize="12"
+                                           FontFamily="{x:Static app:AppFonts.Bold}"
+                                           Foreground="{theme:ThemeBrush Light=#595C61, Dark=#8A8F98}" />
+                                <TextBlock Grid.Column="1"
+                                           Text="{Binding Count}"
+                                           FontSize="12"
+                                           Foreground="{theme:ThemeBrush Light=#74787D, Dark=#8A8F98}" />
+                            </Grid>
+                        </StackPanel>
+                    </DataTemplate>
+
+                    <DataTemplate DataType="vm:SearchNameRow">
+                        <Grid Height="60"
+                              ColumnDefinitions="Auto,*,Auto"
+                              ColumnSpacing="14"
+                              Background="Transparent"
+                              Tapped="OnNameRowTapped">
+                            <Border Width="42"
+                                    Height="42"
+                                    Margin="16,0,0,0"
+                                    CornerRadius="21"
+                                    VerticalAlignment="Center"
+                                    ui:AvatarPhoto.Address="{Binding Chat.PhotoAddress}"
+                                    Background="{Binding Chat.AvatarBgColor}">
+                                <Panel>
+                                    <ui:Icon IsVisible="{Binding Chat.HasNoInitials}"
+                                             Data="{StaticResource Icon.Person}"
+                                             Width="22"
+                                             Height="22"
+                                             CenterGeometry="True"
+                                             Foreground="{Binding Chat.AvatarTextColor}"
+                                             HorizontalAlignment="Center"
+                                             VerticalAlignment="Center" />
+                                    <ui:AvatarText Text="{Binding Chat.Initials}"
+                                                   FontSize="16"
+                                                   FontFamily="{x:Static app:AppFonts.Bold}"
+                                                   Foreground="{Binding Chat.AvatarTextColor}" />
+                                </Panel>
+                            </Border>
+
+                            <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
+                                <TextBlock ctrl:SnippetText.Runs="{Binding NameRuns}"
+                                           ui:TextDirection.KeepSide="True"
+                                           FontSize="15"
+                                           FontFamily="{x:Static app:AppFonts.Bold}"
+                                           TextTrimming="CharacterEllipsis"
+                                           MaxLines="1" />
+                                <TextBlock Text="{Binding NumberText}"
+                                           ui:TextDirection.KeepSide="True"
+                                           IsVisible="{Binding HasNumber}"
+                                           FontSize="12"
+                                           Foreground="{theme:ThemeBrush Light=#74787D, Dark=#8A8F98}"
+                                           TextTrimming="CharacterEllipsis"
+                                           MaxLines="1" />
+                            </StackPanel>
+
+                            <Border Grid.Column="2"
+                                    IsVisible="{Binding Chat.IsArchivedOrSpam}"
+                                    Margin="0,0,16,0"
+                                    Padding="7,2"
+                                    CornerRadius="6"
+                                    Background="{Binding Chat.MatchBgColor}"
+                                    VerticalAlignment="Center">
+                                <TextBlock Text="{Binding Chat.DeepSearchTag}"
+                                           FontSize="10"
+                                           FontFamily="{x:Static app:AppFonts.Bold}"
+                                           Foreground="{Binding Chat.MatchTextColor}" />
+                            </Border>
+                        </Grid>
+                    </DataTemplate>
+
+                    <DataTemplate DataType="vm:SearchMoreRow">
+                        <Border Height="44"
+                                Padding="72,0,16,0"
+                                Background="Transparent"
+                                Tapped="OnMoreChatsTapped">
+                            <TextBlock Text="{Binding Title}"
+                                       FontSize="13"
+                                       FontFamily="{x:Static app:AppFonts.Bold}"
+                                       Foreground="{theme:AccentBrush Role=Text}"
+                                       VerticalAlignment="Center" />
+                        </Border>
+                    </DataTemplate>
+
                     <DataTemplate DataType="vm:SearchResultItem">
                         <Grid Height="78"
                               ColumnDefinitions="Auto,*"

@@ -372,6 +372,34 @@ public partial class SearchView : UserControl
         SearchResultTapped?.Invoke(this, item);
     }
 
+    private void OnNameRowTapped(object? sender, TappedEventArgs e)
+    {
+        if (ItemOf<SearchNameRow>(sender)?.Chat is not { } chat)
+            return;
+
+        if (!string.IsNullOrWhiteSpace(Vm?.SearchText))
+            Vm.AddRecentSearch(Vm.SearchText);
+
+        // Without a message the page opens the chat at its end, with no search running in it.
+        SearchResultTapped?.Invoke(this, new SearchResultItem
+        {
+            ThreadId = chat.ThreadId,
+            Address = chat.Address,
+            DisplayName = chat.DisplayName,
+            Initials = chat.Initials,
+            SubId = chat.SubId,
+            Time = chat.Time,
+            IsUnread = chat.IsUnread,
+            IsKnown = chat.IsKnown
+        });
+    }
+
+    private void OnMoreChatsTapped(object? sender, TappedEventArgs e)
+    {
+        e.Handled = true;
+        Vm?.ToggleAllChats();
+    }
+
     private void OnFrequentTapped(object? sender, TappedEventArgs e)
     {
         if (ItemOf<FrequentContactItem>(sender) is not { } item)

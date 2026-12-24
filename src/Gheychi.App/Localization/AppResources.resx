@@ -336,6 +336,15 @@
   <data name="Search_Chats" xml:space="preserve">
     <value>Chats</value>
   </data>
+  <data name="Search_MessagesSection" xml:space="preserve">
+    <value>Messages</value>
+  </data>
+  <data name="Search_ShowMore" xml:space="preserve">
+    <value>Show {0} more</value>
+  </data>
+  <data name="Search_ShowLess" xml:space="preserve">
+    <value>Show less</value>
+  </data>
   <data name="Search_Found" xml:space="preserve">
     <value>{0} found</value>
   </data>
