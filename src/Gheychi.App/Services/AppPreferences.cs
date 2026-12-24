@@ -25,6 +25,7 @@ public static class AppPreferences
     private const string FolderBarKey = "folder_bar_v1";
     private const string RememberFolderKey = "folder_remember_v1";
     private const string LastFolderKey = "folder_last_v1";
+    private const string AttachPanelCollapsedKey = "attach_panel_collapsed_v1";
     private const string MmsAutoDownloadKey = "mms_auto_download_v1";
     private const string MmsDownloadRoamingKey = "mms_download_roaming_v1";
 #if SELF_UPDATE
@@ -171,6 +172,13 @@ public static class AppPreferences
     {
         get => Preferences.Default.Get(SmallWindowKey, false);
         set => Preferences.Default.Set(SmallWindowKey, value);
+    }
+
+    /// <summary>The size the user last gave the attach panel, which it opens with.</summary>
+    public static bool AttachPanelCollapsed
+    {
+        get => Preferences.Default.Get(AttachPanelCollapsedKey, false);
+        set => Preferences.Default.Set(AttachPanelCollapsedKey, value);
     }
 
     /// <summary>New messages may be shown as Android conversation bubbles (Android 11 and later).</summary>

@@ -146,7 +146,7 @@ public partial class ChatView
         if (_attachOpen)
         {
             if (!_attachWaitsForKeyboardDown)
-                _attachPanel?.Open();
+                _attachPanel?.Expand();
             return;
         }
 
