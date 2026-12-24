@@ -1,4 +1,5 @@
 using Android.App;
+using Android.Graphics.Drawables;
 using Android.Views;
 using Avalonia;
 using Avalonia.Controls;
@@ -216,6 +217,20 @@ public partial class ChatWindowView : UserControl
 
     private void OnFullChatTapped(object? sender, TappedEventArgs e) => FullChatRequested?.Invoke();
 
+    // Avalonia makes every window it opens opaque and white, whatever the activity's theme says.
+    private void MakeSeeThrough(TopLevel root)
+    {
+        root.Background = Brushes.Transparent;
+        root.TransparencyLevelHint = [WindowTransparencyLevel.Transparent];
+        if (OperatingSystem.IsAndroidVersionAtLeast(30))
+            return;
+
+        // Below Android 11 Avalonia turns the hint down and keeps its two white layers.
+        Host?.Window?.SetBackgroundDrawable(new ColorDrawable(global::Android.Graphics.Color.Transparent));
+        if (root.GetVisualDescendants().OfType<Border>().FirstOrDefault(b => b.Name == "PART_TransparencyFallback") is { } fallback)
+            fallback.Background = null;
+    }
+
     protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
     {
         base.OnAttachedToVisualTree(e);
@@ -224,11 +239,7 @@ public partial class ChatWindowView : UserControl
             return;
 
         if (!IsBubble)
-        {
-            // The activity's theme makes the window see-through; without these Avalonia paints it white.
-            _topLevel.Background = Brushes.Transparent;
-            _topLevel.TransparencyBackgroundFallback = Brushes.Transparent;
-        }
+            MakeSeeThrough(_topLevel);
 
         _topLevel.ScalingChanged += OnWindowChanged;
         _topLevel.SizeChanged += OnWindowSizeChanged;
