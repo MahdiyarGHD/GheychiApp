@@ -18,7 +18,7 @@ public sealed class BackupFileTests
         Drafts: [new BackupDraft("BANK", "Bank", "نیمه‌کاره", 5)],
         Blocked: ["1000"],
         Trusted: ["2000"],
-        new BackupSettings { Language = "fa", TextSize = 2, SpamThreshold = 0.7f });
+        new BackupSettings { Language = "fa", TextSize = 2, SpamThreshold = 0.7f, ShowQuickReplies = true, QuickReplies = "ممنون!\nOK" });
 
     private static byte[] Write(string? password)
     {

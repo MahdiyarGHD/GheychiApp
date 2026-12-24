@@ -726,13 +726,37 @@
                             BoxShadow="0 4 12 0 #33000000"
                             HorizontalAlignment="Left"
                             Tapped="OnMenuTapEater">
-                        <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
-                            <TextBlock Text="👍" FontSize="20" Padding="5,2" Background="Transparent" VerticalAlignment="Center" Tapped="OnReactionThumbTapped" />
-                            <TextBlock Text="❤️" FontSize="20" Padding="5,2" Background="Transparent" VerticalAlignment="Center" Tapped="OnReactionHeartTapped" />
-                            <TextBlock Text="😂" FontSize="20" Padding="5,2" Background="Transparent" VerticalAlignment="Center" Tapped="OnReactionJoyTapped" />
-                            <TextBlock Text="👎" FontSize="20" Padding="5,2" Background="Transparent" VerticalAlignment="Center" Tapped="OnReactionDislikeTapped" />
-                            <TextBlock Text="‼️" FontSize="20" Padding="5,2" Background="Transparent" VerticalAlignment="Center" Tapped="OnReactionEmphasizeTapped" />
-                            <TextBlock Text="❓" FontSize="20" Padding="5,2" Background="Transparent" VerticalAlignment="Center" Tapped="OnReactionQuestionTapped" />
+                        <StackPanel>
+                            <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                                <TextBlock Text="👍" FontSize="20" Padding="5,2" Background="Transparent" VerticalAlignment="Center" Tapped="OnReactionThumbTapped" />
+                                <TextBlock Text="❤️" FontSize="20" Padding="5,2" Background="Transparent" VerticalAlignment="Center" Tapped="OnReactionHeartTapped" />
+                                <TextBlock Text="😂" FontSize="20" Padding="5,2" Background="Transparent" VerticalAlignment="Center" Tapped="OnReactionJoyTapped" />
+                                <TextBlock Text="👎" FontSize="20" Padding="5,2" Background="Transparent" VerticalAlignment="Center" Tapped="OnReactionDislikeTapped" />
+                                <TextBlock Text="‼️" FontSize="20" Padding="5,2" Background="Transparent" VerticalAlignment="Center" Tapped="OnReactionEmphasizeTapped" />
+                                <TextBlock Text="❓" FontSize="20" Padding="5,2" Background="Transparent" VerticalAlignment="Center" Tapped="OnReactionQuestionTapped" />
+                            </StackPanel>
+                            <StackPanel x:Name="QuickRepliesPanel" IsVisible="False">
+                                <Border Height="1" Margin="4,6,4,4" Background="{theme:ThemeBrush Light=#EEEFF0, Dark=#2A2E35}" />
+                                <!-- Five rows fit; a longer list scrolls here and shows half of the sixth, so the message and its menu stay on the screen. -->
+                                <ScrollViewer MaxHeight="220" VerticalScrollBarVisibility="Hidden">
+                                    <ItemsControl x:Name="QuickRepliesList">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate x:DataType="x:String">
+                                                <Border MinHeight="40" Padding="8,9" Background="Transparent" Tapped="OnQuickReplyTapped">
+                                                    <TextBlock Text="{Binding}"
+                                                               ui:TextDirection.KeepSide="True"
+                                                               VerticalAlignment="Center"
+                                                               FontSize="14"
+                                                               TextWrapping="Wrap"
+                                                               TextTrimming="CharacterEllipsis"
+                                                               MaxLines="2"
+                                                               Foreground="{theme:ThemeBrush Light=#1B1E24, Dark=#E8EAED}" />
+                                                </Border>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </ScrollViewer>
+                            </StackPanel>
                         </StackPanel>
                     </Border>
 

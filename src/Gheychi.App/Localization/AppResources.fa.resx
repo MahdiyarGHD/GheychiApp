@@ -1249,7 +1249,7 @@
     <value>ارسال</value>
   </data>
   <data name="Settings_SendingHint" xml:space="preserve">
-    <value>تأخیر ارسال، پیام‌های زمان‌بندی‌شده</value>
+    <value>تأخیر ارسال، پیام‌های زمان‌بندی‌شده، پاسخ‌های آماده</value>
   </data>
   <data name="Settings_SendDelay" xml:space="preserve">
     <value>تأخیر ارسال</value>
@@ -2101,6 +2101,22 @@
   </data>
   <data name="Restore_Failed" xml:space="preserve">
     <value>بازیابی کامل نشد. چیزی حذف نشده است و می‌توانید همین فایل را دوباره بازیابی کنید.</value>
+  </data>
+  <data name="Settings_QuickReplies" xml:space="preserve">
+    <value>پاسخ‌های آماده</value>
+  </data>
+  <data name="Settings_QuickRepliesHint" xml:space="preserve">
+    <value>پیام دریافتی را نگه دارید و یک پاسخ آماده انتخاب کنید. متن در کادر پیام قرار می‌گیرد و ارسال با شماست</value>
+  </data>
+  <data name="QuickReplies_Add" xml:space="preserve">
+    <value>افزودن پاسخ آماده</value>
+  </data>
+  <data name="QuickReplies_Default" xml:space="preserve">
+    <value>ممنون!
+متوجه شدم، به‌زودی باهاتون تماس می‌گیرم.
+الان سرم شلوغه، بعداً جواب می‌دم.
+باشه، خوبه.
+لطفاً هر وقت تونستید باهام تماس بگیرید.</value>
   </data>
   <data name="Settings_SmallWindow" xml:space="preserve">
     <value>باز شدن در پنجره‌ی کوچک</value>

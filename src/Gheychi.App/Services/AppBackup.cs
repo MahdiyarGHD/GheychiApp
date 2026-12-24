@@ -134,6 +134,8 @@ public sealed class AppBackup(
         AutoCopyDynamicPassword = AppPreferences.AutoCopyDynamicPassword,
         SendDelaySeconds = AppPreferences.SendDelaySeconds,
         ShowCharCounter = AppPreferences.ShowCharCounter,
+        ShowQuickReplies = AppPreferences.ShowQuickReplies,
+        QuickReplies = AppPreferences.SavedQuickReplies,
         ShowFolderCounts = AppPreferences.ShowFolderCounts,
         ShowFolderBar = AppPreferences.ShowFolderBar,
         RememberLastFolder = AppPreferences.RememberLastFolder,
@@ -172,6 +174,8 @@ public sealed class AppBackup(
         AppPreferences.AutoCopyDynamicPassword = saved.AutoCopyDynamicPassword ?? AppPreferences.AutoCopyDynamicPassword;
         AppPreferences.SendDelaySeconds = saved.SendDelaySeconds ?? AppPreferences.SendDelaySeconds;
         AppPreferences.ShowCharCounter = saved.ShowCharCounter ?? AppPreferences.ShowCharCounter;
+        AppPreferences.ShowQuickReplies = saved.ShowQuickReplies ?? AppPreferences.ShowQuickReplies;
+        AppPreferences.SavedQuickReplies = saved.QuickReplies ?? AppPreferences.SavedQuickReplies;
         AppPreferences.ShowFolderCounts = saved.ShowFolderCounts ?? AppPreferences.ShowFolderCounts;
         AppPreferences.ShowFolderBar = saved.ShowFolderBar ?? AppPreferences.ShowFolderBar;
         AppPreferences.RememberLastFolder = saved.RememberLastFolder ?? AppPreferences.RememberLastFolder;

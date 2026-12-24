@@ -18,6 +18,8 @@ public static class AppPreferences
     private const string TextSizeKey = "app_text_size_v1";
     private const string SendDelayKey = "send_delay_seconds_v1";
     private const string CharCounterKey = "char_counter_v1";
+    private const string ShowQuickRepliesKey = "quick_replies_shown_v1";
+    private const string QuickRepliesKey = "quick_replies_v1";
     private const string ExactAlarmAskedKey = "exact_alarm_asked_v1";
     private const string FolderCountsKey = "folder_counts_v1";
     private const string FolderBarKey = "folder_bar_v1";
@@ -77,6 +79,29 @@ public static class AppPreferences
         get => Preferences.Default.Get(CharCounterKey, false);
         set => Preferences.Default.Set(CharCounterKey, value);
     }
+
+    /// <summary>The ready messages in the menu of a held message. Off until asked for.</summary>
+    public static bool ShowQuickReplies
+    {
+        get => Preferences.Default.Get(ShowQuickRepliesKey, false);
+        set => Preferences.Default.Set(ShowQuickRepliesKey, value);
+    }
+
+    /// <summary>The user's own list as <see cref="Gheychi.Core.Services.QuickReplies"/> stores it; null until it is changed, so the first ones follow the language.</summary>
+    public static string? SavedQuickReplies
+    {
+        get => Preferences.Default.Get<string?>(QuickRepliesKey, null);
+        set
+        {
+            if (value is null)
+                Preferences.Default.Remove(QuickRepliesKey);
+            else
+                Preferences.Default.Set(QuickRepliesKey, value);
+        }
+    }
+
+    public static string[] QuickReplies =>
+        Gheychi.Core.Services.QuickReplies.Parse(SavedQuickReplies ?? Localization.LocalizationManager.Instance["QuickReplies_Default"]);
 
     /// <summary>Whether the user has been asked to allow exact alarms; the question is not repeated.</summary>
     public static bool ExactAlarmAsked
