@@ -1,5 +1,6 @@
 <settings:SettingsScreen xmlns="https://github.com/avaloniaui"
                          xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                         xmlns:app="clr-namespace:Gheychi.App"
                          xmlns:loc="clr-namespace:Gheychi.App.Localization"
                          xmlns:theme="clr-namespace:Gheychi.App.Theming"
                          xmlns:ui="clr-namespace:Gheychi.App.Ui"
@@ -64,6 +65,56 @@
                                           IsCheckedChanged="OnCharCounterToggled" />
                         </Grid>
                     </Border>
+                </Border>
+
+                <Border Classes="card" Margin="16,12,16,0">
+                    <StackPanel>
+                        <Border Classes="row">
+                            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="14">
+                                <Border Classes="badge">
+                                    <ui:Icon Classes="badgeIcon" Data="{StaticResource Icon.Compose}"
+                                             Foreground="{theme:ThemeBrush Light=#393B3E, Dark=#DDDEDF}" />
+                                </Border>
+                                <StackPanel Grid.Column="1" Spacing="1" VerticalAlignment="Center">
+                                    <TextBlock Text="{loc:Translate Settings_QuickReplies}" Classes="rowTitle" />
+                                    <TextBlock Text="{loc:Translate Settings_QuickRepliesHint}" Classes="rowSubtitle" />
+                                </StackPanel>
+                                <ToggleButton x:Name="QuickRepliesSwitch" Grid.Column="2" Classes="setting"
+                                              IsCheckedChanged="OnQuickRepliesToggled" />
+                            </Grid>
+                        </Border>
+                        <StackPanel x:Name="QuickRepliesEditor">
+                            <ItemsControl x:Name="QuickRepliesList">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="x:String">
+                                        <StackPanel>
+                                            <Border Classes="divider" />
+                                            <Border Classes="row" Tapped="OnQuickReplyTapped">
+                                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="14" Margin="54,0,0,0">
+                                                    <TextBlock Text="{Binding}" Classes="rowTitle" ui:TextDirection.KeepSide="True"
+                                                               FontFamily="{x:Static app:AppFonts.Regular}" VerticalAlignment="Center" />
+                                                    <ui:Icon Grid.Column="1" Classes="chevron" Data="{StaticResource Icon.ChevronRight}" />
+                                                </Grid>
+                                            </Border>
+                                        </StackPanel>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                            <StackPanel x:Name="AddQuickReplyRow">
+                                <Border Classes="divider" />
+                                <Border Classes="row" Tapped="OnAddQuickReplyTapped">
+                                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="14">
+                                        <Border Classes="badge" Background="{theme:AccentBrush Role=Soft}">
+                                            <ui:Icon Classes="badgeIcon" Data="{StaticResource Icon.Plus}"
+                                                     Foreground="{theme:AccentBrush Role=Text}" />
+                                        </Border>
+                                        <TextBlock Grid.Column="1" Text="{loc:Translate QuickReplies_Add}" Classes="rowTitle"
+                                                   VerticalAlignment="Center" />
+                                    </Grid>
+                                </Border>
+                            </StackPanel>
+                        </StackPanel>
+                    </StackPanel>
                 </Border>
 
                 <Border Classes="card" Margin="16,12,16,0">

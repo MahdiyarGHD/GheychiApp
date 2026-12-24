@@ -1061,6 +1061,11 @@ public partial class ChatView : UserControl
         SelectionOverlay.IsVisible = true;
         SelectionOverlay.Opacity = 0;
         ReactionDock.IsVisible = !msg.IsOutgoing;
+        var replies = Gheychi.App.Services.AppPreferences.ShowQuickReplies && !msg.IsOutgoing && Vm?.CanReply == true
+            ? Gheychi.App.Services.AppPreferences.QuickReplies
+            : [];
+        QuickRepliesPanel.IsVisible = replies.Length > 0;
+        QuickRepliesList.ItemsSource = replies;
         SelectionOverlay.UpdateLayout();
 
         _ = OverlayAnimator.FadeAsync(SelectionOverlay, 0, 1, OverlayOpen);
@@ -1139,6 +1144,17 @@ public partial class ChatView : UserControl
         {
             TriggerHaptic();
             await Vm.SetReactionAsync(_targetMessage, emoji);
+        }
+        await DismissSelectionOverlayAsync();
+    }
+
+    // Only put in the box, never sent: a slip of the finger would cost a message.
+    private async void OnQuickReplyTapped(object? sender, TappedEventArgs e)
+    {
+        if ((sender as Control)?.DataContext is string reply && Vm is { } vm)
+        {
+            vm.Draft = QuickReplies.AddTo(vm.Draft, reply);
+            TriggerHaptic();
         }
         await DismissSelectionOverlayAsync();
     }
