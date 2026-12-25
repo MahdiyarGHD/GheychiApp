@@ -118,6 +118,42 @@
                 </Border>
 
                 <Border Classes="card" Margin="16,12,16,0">
+                    <StackPanel>
+                        <Border Classes="row">
+                            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="14">
+                                <Border Classes="badge">
+                                    <ui:Icon Classes="badgeIcon" Data="{StaticResource Icon.Download}"
+                                             Foreground="{theme:ThemeBrush Light=#393B3E, Dark=#DDDEDF}" />
+                                </Border>
+                                <StackPanel Grid.Column="1" Spacing="1" VerticalAlignment="Center">
+                                    <TextBlock Text="{loc:Translate Settings_MmsDownload}" Classes="rowTitle" MaxLines="3" />
+                                    <TextBlock Text="{loc:Translate Settings_MmsDownloadHint}" Classes="rowSubtitle" />
+                                </StackPanel>
+                                <ToggleButton x:Name="MmsDownloadSwitch" Grid.Column="2" Classes="setting"
+                                              IsCheckedChanged="OnMmsDownloadToggled" />
+                            </Grid>
+                        </Border>
+                        <StackPanel x:Name="MmsRoamingRow">
+                            <Border Classes="divider" />
+                            <Border Classes="row">
+                                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="14">
+                                    <Border Classes="badge">
+                                        <ui:Icon Classes="badgeIcon" Data="{StaticResource Icon.SimCard}"
+                                                 Foreground="{theme:ThemeBrush Light=#393B3E, Dark=#DDDEDF}" />
+                                    </Border>
+                                    <StackPanel Grid.Column="1" Spacing="1" VerticalAlignment="Center">
+                                        <TextBlock Text="{loc:Translate Settings_MmsRoaming}" Classes="rowTitle" />
+                                        <TextBlock Text="{loc:Translate Settings_MmsRoamingHint}" Classes="rowSubtitle" />
+                                    </StackPanel>
+                                    <ToggleButton x:Name="MmsRoamingSwitch" Grid.Column="2" Classes="setting"
+                                                  IsCheckedChanged="OnMmsRoamingToggled" />
+                                </Grid>
+                            </Border>
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+
+                <Border Classes="card" Margin="16,12,16,0">
                     <Border Classes="row">
                         <Grid ColumnDefinitions="Auto,*" ColumnSpacing="14">
                             <Border Classes="badge" Background="{theme:AccentBrush Role=Soft}">

@@ -1,0 +1,67 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:app="clr-namespace:Gheychi.App"
+             xmlns:loc="clr-namespace:Gheychi.App.Localization"
+             xmlns:ui="clr-namespace:Gheychi.App.Ui"
+             x:Class="Gheychi.App.Controls.PhotoViewer"
+             ClipToBounds="False">
+
+    <UserControl.Styles>
+        <Style Selector="Button.viewer">
+            <Setter Property="Focusable" Value="False" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="Template">
+                <ControlTemplate TargetType="Button">
+                    <!-- The screen reader looks for the button right above what the finger touches, so nothing inside is hit. -->
+                    <Border Background="{TemplateBinding Background}" CornerRadius="28">
+                        <ContentPresenter Content="{TemplateBinding Content}" IsHitTestVisible="False"
+                                          HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    </Border>
+                </ControlTemplate>
+            </Setter>
+        </Style>
+        <Style Selector="Button.viewer:pressed">
+            <Setter Property="Background" Value="#33FFFFFF" />
+        </Style>
+        <Style Selector="Button.viewer TextBlock">
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="Foreground" Value="White" />
+            <Setter Property="HorizontalAlignment" Value="Center" />
+        </Style>
+    </UserControl.Styles>
+
+    <Panel>
+        <!-- Reaches out under the system bars, which the overlay layer keeps clear of. -->
+        <Border Margin="-200" Background="Black" />
+
+        <Panel x:Name="Stage" Background="Transparent" ClipToBounds="True" />
+
+        <Panel Height="56" VerticalAlignment="Top" Background="#A6000000">
+            <TextBlock x:Name="Counter"
+                       FontSize="16"
+                       FontFamily="{x:Static app:AppFonts.Bold}"
+                       Foreground="White"
+                       HorizontalAlignment="Center"
+                       VerticalAlignment="Center" />
+            <Button Classes="viewer" Width="56" Height="56" HorizontalAlignment="Left"
+                    Click="OnCloseClicked" AutomationProperties.Name="{loc:Translate Attach_Close}">
+                <ui:Icon Data="{StaticResource Icon.Close}" Width="22" Height="22" Foreground="White" />
+            </Button>
+        </Panel>
+
+        <Grid Height="68" VerticalAlignment="Bottom" ColumnDefinitions="*,*" Background="#A6000000">
+            <Button Classes="viewer" Width="112" Click="OnSaveClicked" AutomationProperties.Name="{loc:Translate Mms_Save}">
+                <StackPanel Spacing="4">
+                    <ui:Icon Data="{StaticResource Icon.Download}" Width="24" Height="24" Foreground="White" HorizontalAlignment="Center" />
+                    <TextBlock Text="{loc:Translate Mms_Save}" />
+                </StackPanel>
+            </Button>
+            <Button Grid.Column="1" Classes="viewer" Width="112" Click="OnShareClicked" AutomationProperties.Name="{loc:Translate Mms_Share}">
+                <StackPanel Spacing="4">
+                    <ui:Icon Data="{StaticResource Icon.Share}" Width="24" Height="24" Foreground="White" HorizontalAlignment="Center" />
+                    <TextBlock Text="{loc:Translate Mms_Share}" />
+                </StackPanel>
+            </Button>
+        </Grid>
+    </Panel>
+</UserControl>

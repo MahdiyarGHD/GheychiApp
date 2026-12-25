@@ -22,15 +22,15 @@
 
 ## 🔒 Local-Only Data & On-Device Processing
 
-- **SMS & MMS messages:** Your SMS inbox, conversations, drafts, folders, pinned chats, scheduled sends, trash, and spam quarantine records are stored locally on your device (in Android's Telephony storage and the app's local SQLite database and preferences).
+- **SMS & MMS messages:** Your SMS inbox, conversations, drafts, folders, pinned chats, scheduled sends, trash, and spam quarantine records are stored locally on your device (in Android's Telephony storage and the app's local SQLite database, files, and preferences). Photos and files you attach are copied into the app's private storage until the message is sent or removed, and deleted multimedia messages stay there until the trash is emptied.
 - **On-device spam filtering:** Spam classification runs locally on your phone using an embedded spam model (`SpamModelStore` / `LinearSpamClassifier`). Incoming and historical messages are **never** automatically uploaded or sent to any server for filtering.
-- **Contacts:** Saved contacts are read locally on your device to display contact names and photos and to avoid treating messages from known contacts as spam. Contact names, numbers, and photos never leave your device.
-- **Backup files:** Only when you tap **Back up** in Settings, Gheychi writes your SMS messages, stars and reactions, folders, pinned and archived chats, drafts, blocked and trusted senders, and app settings to one file, in the place you choose. Gheychi does not upload it, but if you choose a cloud folder such as Google Drive, that service receives the file. With a password the file is encrypted (AES-256); **without one, anyone who has the file can read it.** Gheychi keeps no copy of the file or the password, and removing the app does not delete the file.
+- **Contacts:** Saved contacts are read locally on your device to display contact names and photos and to avoid treating messages from known contacts as spam. Contact names, numbers, and photos never leave your device, unless you attach a contact to a message yourself: its name and numbers then go to the people you send it to.
+- **Backup files:** Only when you tap **Back up** in Settings, Gheychi writes your SMS messages (not multimedia messages or attachments), stars and reactions, folders, pinned and archived chats, drafts, blocked and trusted senders, and app settings to one file, in the place you choose. Gheychi does not upload it, but if you choose a cloud folder such as Google Drive, that service receives the file. With a password the file is encrypted (AES-256); **without one, anyone who has the file can read it.** Gheychi keeps no copy of the file or the password, and removing the app does not delete the file.
 - **No user accounts:** Gheychi has no accounts, sign-in, or cloud sync service.
 
 ## 🌐 Network Requests & Optional Data Sharing
 
-Gheychi does not run background telemetry or tracking. **The Google Play build makes no network connections at all:** it does not ask for the `INTERNET` permission, so Android blocks it from the network, and its spam model only changes when Google Play updates the app. Everything in this section applies only to the standalone GitHub APK build, which uses network access (`INTERNET` / `ACCESS_NETWORK_STATE`) only for:
+Gheychi does not run background telemetry or tracking. **The Google Play build makes no network connections at all:** it does not ask for the `INTERNET` permission, so Android blocks it from the network, and its spam model only changes when Google Play updates the app. Multimedia messages (MMS) are sent and downloaded by Android's own messaging service through your mobile carrier, in both builds, just as SMS are; the location and other camera details stored in a photo are removed before it is sent, while videos and other files are sent as they are. Everything else in this section applies only to the standalone GitHub APK build, which uses network access (`INTERNET` / `ACCESS_NETWORK_STATE`) only for:
 
 ### Optional User-Initiated Spam / Not-Spam Reports
 - **When it happens:** Only when you explicitly choose to report messages as **Spam** or **Not spam** and confirm it.
@@ -51,7 +51,7 @@ Gheychi does not run background telemetry or tracking. **The Google Play build m
 
 | Permission | Purpose |
 |---|---|
-| `READ_SMS`, `RECEIVE_SMS`, `SEND_SMS`, `RECEIVE_MMS`, `RECEIVE_WAP_PUSH` | Core default SMS app functionality: reading, receiving, organizing, and sending messages. |
+| `READ_SMS`, `RECEIVE_SMS`, `SEND_SMS`, `RECEIVE_MMS`, `RECEIVE_WAP_PUSH` | Core default SMS app functionality: reading, receiving, organizing, and sending SMS and MMS messages. |
 | `READ_CONTACTS` | Displaying contact names/photos and excluding saved contacts from spam filtering (local only). |
 | `POST_NOTIFICATIONS` | Showing local message, delivery report, and daily spam summary notifications. |
 | `SCHEDULE_EXACT_ALARM`, `RECEIVE_BOOT_COMPLETED` | Delivering scheduled messages and daily spam summary notifications on time and restoring alarms after reboot. |

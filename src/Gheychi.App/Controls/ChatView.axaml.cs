@@ -87,6 +87,7 @@ public partial class ChatView : UserControl
 
         var initialVm = new ChatViewModel();
         initialVm.SafeDispatcher = SafePrependItems;
+        initialVm.RowDispatcher = ChangeRow;
         DataContext = initialVm;
 
         _blocked = IPlatformApplication.Current?.Services.GetService<IBlockedSenders>();
@@ -110,13 +111,14 @@ public partial class ChatView : UserControl
         MessagesList.AddHandler(HoldingEvent, OnMessageHolding);
         InitTextSelection();
         InitEmoji();
+        InitAttach();
 
         // A touch released on a button that cannot take focus hands focus to the nearest parent that can, PageContent,
         // and the keyboard closes with the box. Handled before it reaches the send or SIM button, the release gives no
         // focus away; it still taps, since gestures do not look at Handled.
         Composer.AddHandler(PointerReleasedEvent, (_, e) =>
         {
-            if (e.Source is Visual source && source.GetSelfAndVisualAncestors().Any(v => v == SendButton || v == SimButton))
+            if (e.Source is Visual source && source.GetSelfAndVisualAncestors().Any(v => v == SendButton || v == SimButton || v == AttachButton))
                 e.Handled = true;
         }, RoutingStrategies.Tunnel);
 
@@ -172,10 +174,12 @@ public partial class ChatView : UserControl
             DetachLiveUpdates();
             _liveVm = Vm;
             _liveVm.MessagesAppended += OnMessagesAppended;
+            _liveVm.AttachmentsChanged += UpdateAttachments;
             _liveVm.Pending.Attach();
         }
 
         _liveVm.StartLiveUpdates();
+        UpdateAttachments();
     }
 
     private void DetachLiveUpdates()
@@ -184,6 +188,7 @@ public partial class ChatView : UserControl
             return;
 
         _liveVm.MessagesAppended -= OnMessagesAppended;
+        _liveVm.AttachmentsChanged -= UpdateAttachments;
         _liveVm.Pending.Detach();
         _liveVm.StopLiveUpdates();
         _liveVm = null;
@@ -196,6 +201,9 @@ public partial class ChatView : UserControl
         else
             ShowScrollToBottomButton();
     }
+
+    // The view model stays when the conversation changes: whoever waited for something asks this before going on.
+    private bool IsStillOpen(long threadId) => !_closing && Vm?.Thread.ThreadId == threadId;
 
     private PreparedChatData? PrepareForTransitionCore(ThreadItem thread)
     {
@@ -211,10 +219,11 @@ public partial class ChatView : UserControl
         _lastFirstVisibleIndex = -1;
         _loadingOlder = false;
         HideScrollToBottomButton();
+        CloseAttachPanel(slide: false);
 
         if (Vm is not { } vm)
         {
-            vm = new ChatViewModel();
+            vm = new ChatViewModel { RowDispatcher = ChangeRow };
             DataContext = vm;
         }
 
@@ -281,6 +290,7 @@ public partial class ChatView : UserControl
         _initialLayoutSettled = false;
         _lastFirstVisibleIndex = -1;
         vm.SafeDispatcher = SafePrependItems;
+        vm.RowDispatcher = ChangeRow;
         HideSkeleton();
         HideScrollToBottomButton();
         DataContext = vm;
@@ -331,19 +341,28 @@ public partial class ChatView : UserControl
         BlockedBar.IsVisible = blocked;
         NoReplyBar.IsVisible = noReply;
         Composer.IsVisible = !blocked && !noReply;
+        if (!Composer.IsVisible)
+            CloseAttachPanel();
     }
 
     // The whole pill is the input, not only the line of text in it.
-    private void OnInputBarTapped(object? sender, TappedEventArgs e) => MessageEntry.Focus();
+    private void OnInputBarTapped(object? sender, TappedEventArgs e)
+    {
+        if (_attachOpen)
+            CloseAttachPanel(showKeyboard: true);
+        else
+            MessageEntry.Focus();
+    }
 
-    // The send button is there while the box holds something to send, and grows in when the first character is typed.
+    // The send button is there while there is something to send, and grows in when the first character is typed.
     private void UpdateSendButton()
     {
-        var show = !string.IsNullOrWhiteSpace(MessageEntry.Text);
+        var show = !string.IsNullOrWhiteSpace(MessageEntry.Text) || Vm?.Attachments.HasItems == true;
         if (show == SendButton.IsVisible)
             return;
 
         SendButton.IsVisible = show;
+        AttachButton.IsVisible = !show;
         if (!show)
             return;
 
@@ -359,11 +378,11 @@ public partial class ChatView : UserControl
         UpdateCounter();
     }
 
-    // "52 / 2": characters left in the current part, then the number of parts. Hidden while the send button is.
+    // "52 / 2": characters left in the current part, then the number of parts. Hidden while the send button is, and where no SMS goes.
     private void UpdateCounter()
     {
         var text = MessageEntry.Text;
-        if (!_counterOn || string.IsNullOrWhiteSpace(text))
+        if (!_counterOn || string.IsNullOrWhiteSpace(text) || Vm?.Attachments.HasItems == true || Vm?.Thread.IsGroup == true)
         {
             SegmentCounter.IsVisible = false;
             _counterParts = -1;
@@ -403,6 +422,8 @@ public partial class ChatView : UserControl
         _closing = true;
         _pressPointer = null;
         _pressMoved = true;
+        // Asked about this conversation, and another one may come in its place.
+        Sheet.DismissAll();
         MenuMotion.Hide(HeaderMenuOverlay);
         LinkPopup.Hide();
         CloseSearch();
@@ -449,6 +470,7 @@ public partial class ChatView : UserControl
         MenuMotion.Hide(HeaderMenuOverlay);
         LinkPopup.Hide();
         CloseEmojiPanel();
+        CloseAttachPanel(slide: false);
         Vm?.ExitSelectionMode();
     }
 
@@ -514,6 +536,15 @@ public partial class ChatView : UserControl
             MessagesList.RestoreAnchor(anchors);
 
         _lastFirstVisibleIndex = -1;
+    }
+
+    // A photo that takes the place of its announcement is taller: at the end of the chat the end stays in view.
+    private void ChangeRow(Action change)
+    {
+        var atEnd = _followTail && MessagesList.IsAtBottom;
+        SafePrependItems(change);
+        if (atEnd)
+            ScrollToEnd();
     }
 
     private void OnScrollToBottomTapped(object? sender, TappedEventArgs e)
@@ -666,6 +697,7 @@ public partial class ChatView : UserControl
             return;
 
         _loadingOlder = true;
+        var threadId = vm.Thread.ThreadId;
 
         // Posted, never started from the scroll event: the load may complete at once and change the list mid-layout.
         MainThread.BeginInvokeOnMainThread(async () =>
@@ -685,7 +717,7 @@ public partial class ChatView : UserControl
             }
 
             // A fling that outran the page ended at the top, where no scroll event follows to ask for the next one.
-            if (loaded && _initialLayoutSettled && vm.HasMore && ReferenceEquals(vm, Vm) && MessagesList.FirstVisibleIndex is >= 0 and <= OlderTriggerAhead)
+            if (loaded && _initialLayoutSettled && vm.HasMore && IsStillOpen(threadId) && MessagesList.FirstVisibleIndex is >= 0 and <= OlderTriggerAhead)
                 TriggerLoadOlder();
         });
     }
@@ -769,10 +801,14 @@ public partial class ChatView : UserControl
             return;
         }
 
-        if (_holdFired || _stoppedFling || Vm is not { } vm || (e.Source as StyledElement)?.DataContext is not ChatMessage message)
+        if (_holdFired || _stoppedFling || Vm is not { } vm || MessageOf(e.Source) is not { } message)
             return;
 
-        switch (PartOf(e.Source as Visual))
+        var part = PartOf(e.Source as Visual);
+        if (vm.IsSelectionMode && part?.StartsWith(MmsPart, StringComparison.Ordinal) == true)
+            part = "bubble";
+
+        switch (part)
         {
             case "failed":
                 Retry(vm, message);
@@ -795,11 +831,17 @@ public partial class ChatView : UserControl
                     vm.ToggleMessageSelection(message);
                 else if (message.HasLink && LinkAt(e, message) is { } link)
                     ShowLinkMenu(message, link.Span, link.Anchor);
+                else if (message.OnlyLine is not null)
+                    OnMmsPartTapped("mms.line", message, e);
                 else if (!message.IsOutgoing)
                 {
                     vm.ToggleSimTag(message);
                     NoteSimToggled(message);
                 }
+                break;
+
+            case not null when part.StartsWith(MmsPart, StringComparison.Ordinal):
+                OnMmsPartTapped(part, message, e);
                 break;
 
             default:
@@ -840,12 +882,13 @@ public partial class ChatView : UserControl
             return;
 
         // Held beside the bubble, on the row: the message is the first one picked in the selection mode.
-        if (Vm is { } vm && (e.Source as StyledElement)?.DataContext is ChatMessage row)
+        if (Vm is { } vm && MessageOf(e.Source) is { } row)
         {
             _holdFired = true;
             e.Handled = true;
             TriggerHaptic(global::Android.Views.FeedbackConstants.LongPress);
             CloseEmojiPanel();
+            CloseAttachPanel(slide: false);
             SafePrependItems(() => vm.EnterSelectionMode(row));
         }
     }
@@ -906,8 +949,8 @@ public partial class ChatView : UserControl
     private void ShowLinkMenu(ChatMessage message, LinkSpan span, Rect anchor)
     {
         TriggerHaptic();
-        var shown = message.Body.Substring(span.Start, span.Length);
-        var target = TextLinker.Target(message.Body, span);
+        var shown = message.ShownText.Substring(span.Start, span.Length);
+        var target = TextLinker.Target(message.ShownText, span);
         LinkPopup.Show(anchor, span.Kind, shown, target);
         if (span.Kind == LinkKind.Phone)
             _ = ShowLinkContactAsync(shown, target);
@@ -917,8 +960,10 @@ public partial class ChatView : UserControl
     private async void Retry(ChatViewModel vm, ChatMessage message)
     {
         var loc = LocalizationManager.Instance;
-        if (message.IsUnconfirmed && !await Dialogs.AlertAsync(
-                loc["Chat_ResendTitle"], loc["Chat_ResendUnconfirmedMessage"], loc["Chat_ResendButton"], loc["Chat_Cancel"]))
+        var threadId = vm.Thread.ThreadId;
+        if (message.IsUnconfirmed && (!await Dialogs.AlertAsync(
+                loc["Chat_ResendTitle"], loc["Chat_ResendUnconfirmedMessage"], loc["Chat_ResendButton"], loc["Chat_Cancel"]) ||
+            !IsStillOpen(threadId)))
             return;
 
         vm.Retry(message);
@@ -945,13 +990,21 @@ public partial class ChatView : UserControl
 
         // The same text again while the first one is still on its way: most likely sent again because it looked stuck.
         var loc = LocalizationManager.Instance;
+        var threadId = vm.Thread.ThreadId;
         if (vm.IsUnsettled(vm.Draft) && (!await Dialogs.AlertAsync(
                 loc["Chat_StillSendingTitle"], loc["Chat_StillSendingMessage"], loc["Chat_SendAnyway"], loc["Chat_Cancel"]) ||
-            !ReferenceEquals(vm, Vm)))
+            !IsStillOpen(threadId)))
             return;
+
+        if (vm.HasMoreThanText || vm.Attachments.SendAtMillis is not null)
+        {
+            await SendAttachedAsync(vm);
+            return;
+        }
 
         var count = vm.Items.Count;
         vm.Send();
+        NoteSent();
         if (vm.Items.Count > count)
             ScrollToEnd();
     }
@@ -982,10 +1035,11 @@ public partial class ChatView : UserControl
         }
 
         CloseEmojiPanel();
+        CloseAttachPanel(slide: false);
         _targetMessage = msg;
         _heldAnchors = MessagesList.CaptureAnchors();
 
-        ElevatedBubbleBody.Text = msg.Body;
+        ElevatedBubbleBody.Text = msg.MenuText;
         ElevatedBubbleTime.Text = msg.Time;
 
         var isDark = ThemeState.IsDark;
@@ -1028,7 +1082,8 @@ public partial class ChatView : UserControl
         ContextActionMenu.HorizontalAlignment = side;
 
         CopyUrlActionRow.IsVisible = msg.HasUrl;
-        MenuReportRow.IsVisible = global::Gheychi.App.AppBuildFeatures.FeedbackAndSpamReportingEnabled && !msg.IsOutgoing;
+        MenuCopyRow.IsVisible = msg.Body.Length > 0;
+        MenuReportRow.IsVisible = global::Gheychi.App.AppBuildFeatures.FeedbackAndSpamReportingEnabled && !msg.IsOutgoing && msg.Body.Length > 0;
 
         // A message still in the send delay is not stored yet: only copying makes sense.
         var stored = !msg.IsHeld;
@@ -1060,10 +1115,13 @@ public partial class ChatView : UserControl
 
         SelectionOverlay.IsVisible = true;
         SelectionOverlay.Opacity = 0;
-        ReactionDock.IsVisible = !msg.IsOutgoing;
         var replies = Gheychi.App.Services.AppPreferences.ShowQuickReplies && !msg.IsOutgoing && Vm?.CanReply == true
             ? Gheychi.App.Services.AppPreferences.QuickReplies
             : [];
+        // A reaction is an SMS with the message's text in it, which a multimedia message does not go into. A group gets no SMS.
+        var canReact = msg.Mms is null && Vm?.Thread.IsGroup != true;
+        ReactionRow.IsVisible = QuickRepliesDivider.IsVisible = canReact;
+        ReactionDock.IsVisible = !msg.IsOutgoing && (canReact || replies.Length > 0);
         QuickRepliesPanel.IsVisible = replies.Length > 0;
         QuickRepliesList.ItemsSource = replies;
         SelectionOverlay.UpdateLayout();
@@ -1172,11 +1230,25 @@ public partial class ChatView : UserControl
     private async void OnCopyTextTapped(object? sender, TappedEventArgs e)
     {
         if (_targetMessage is not null)
-        {
-            await Clipboard.Default.SetTextAsync(_targetMessage.Body);
-            TriggerHaptic();
-        }
+            await CopyAsync(_targetMessage.Body);
         await DismissSelectionOverlayAsync();
+    }
+
+    // Android takes what is copied in one piece of about 1 MB, and a few long multimedia messages together are more.
+    private static async Task<bool> CopyAsync(string text)
+    {
+        try
+        {
+            await Clipboard.Default.SetTextAsync(text);
+            TriggerHaptic();
+            return true;
+        }
+        catch (Exception ex)
+        {
+            System.Diagnostics.Debug.WriteLine($"Copying failed: {ex.GetType().Name}");
+            Toast.Show(LocalizationManager.Instance["Chat_CopyTooLong"]);
+            return false;
+        }
     }
 
     private async void OnMenuStarTapped(object? sender, TappedEventArgs e)
@@ -1196,6 +1268,7 @@ public partial class ChatView : UserControl
         if (target is not null && Vm is not null)
         {
             CloseEmojiPanel();
+            CloseAttachPanel(slide: false);
             SafePrependItems(() => Vm.EnterSelectionMode(target));
             TriggerHaptic();
         }
@@ -1221,13 +1294,15 @@ public partial class ChatView : UserControl
 
     private async void OnMenuInfoTapped(object? sender, TappedEventArgs e)
     {
-        var msg = _targetMessage;
+        var msg = _targetMessage?.Current;
         await DismissSelectionOverlayAsync();
         if (msg is null)
             return;
 
         var loc = LocalizationManager.Instance;
-        InfoTypeLabel.Text = msg.IsOutgoing ? loc["Chat_InfoSent"] : loc["Chat_InfoReceived"];
+        InfoTypeLabel.Text = msg.Mms is null ? msg.IsOutgoing ? loc["Chat_InfoSent"] : loc["Chat_InfoReceived"]
+            : msg.MmsBytes > 0 ? $"MMS · {ChatMessage.SizeText(msg.MmsBytes)}"
+            : "MMS";
         InfoTimeLabel.Text = FormatInfoTime(msg.Timestamp);
         InfoStatusLabel.Text = SmsStatusHelper.GetInfoStatus(msg.IsOutgoing, msg.HasFailed, msg.IsDelivered, msg.IsSending, msg.IsUnconfirmed) switch
         {
@@ -1309,12 +1384,10 @@ public partial class ChatView : UserControl
         if (Vm is null)
             return;
         var text = Vm.GetSelectedMessagesText();
-        if (!string.IsNullOrEmpty(text))
-        {
-            await Clipboard.Default.SetTextAsync(text);
-            TriggerHaptic();
+        if (string.IsNullOrEmpty(text))
+            Toast.Show(LocalizationManager.Instance["Chat_CopyNothing"]);
+        else if (await CopyAsync(text))
             ExitSelection();
-        }
     }
 
     private async void OnStarSelectedTapped(object? sender, TappedEventArgs e)
@@ -1351,7 +1424,7 @@ public partial class ChatView : UserControl
 
     /// <summary>False while something is open in the chat that a back press would close first.</summary>
     public bool CanSwipeAway =>
-        !_emojiOpen && !IsTextSelected && !LinkPopup.IsOpen && !MenuMotion.IsOpen(HeaderMenuOverlay) && !IsSearching &&
+        !_emojiOpen && !_attachOpen && !IsTextSelected && !LinkPopup.IsOpen && !MenuMotion.IsOpen(HeaderMenuOverlay) && !IsSearching &&
         !MessageInfoModal.IsVisible && !SelectionOverlay.IsVisible && Vm?.IsSelectionMode != true;
 
     public bool HandleBack()
@@ -1359,6 +1432,12 @@ public partial class ChatView : UserControl
         if (_emojiOpen)
         {
             CloseEmojiPanel();
+            return true;
+        }
+
+        if (_attachOpen)
+        {
+            CloseAttachPanel();
             return true;
         }
 

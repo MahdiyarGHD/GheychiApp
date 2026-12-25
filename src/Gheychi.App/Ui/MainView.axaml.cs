@@ -146,13 +146,14 @@ public partial class MainView : UserControl
     }
 
     // The splash theme paints the bars in the phone's light or dark page colour; both take the page's.
-    private static void ColorSystemBars()
+    internal static void ColorSystemBars(bool black = false)
     {
         if (Platform.CurrentActivity?.Window is not { } window)
             return;
 
-        window.SetStatusBarColor(global::Android.Graphics.Color.ParseColor(ThemeState.IsDark ? "#121212" : "#F1F3F4"));
-        window.SetNavigationBarColor(global::Android.Graphics.Color.ParseColor(ThemeState.IsDark ? "#121212" : "#F1F3F4"));
+        var color = global::Android.Graphics.Color.ParseColor(black ? "#000000" : ThemeState.IsDark ? "#121212" : "#F1F3F4");
+        window.SetStatusBarColor(color);
+        window.SetNavigationBarColor(color);
     }
 
     private void OnAppResumed()

@@ -3,6 +3,7 @@ using System.Globalization;
 using System.Runtime.CompilerServices;
 using Avalonia;
 using Avalonia.Media;
+using Gheychi.App.Localization;
 using Gheychi.App.Theming;
 using Gheychi.Core.Services;
 
@@ -37,7 +38,30 @@ public sealed class ThreadItem : INotifyPropertyChanged
         get => _preview;
         init => _preview = MessagePreview.SingleLine(value);
     }
+    /// <summary>The number as it is shown. Empty for a group: what is done to one person must not be done to a member of it.</summary>
     public string Phone { get; init; } = string.Empty;
+
+    /// <summary>Everyone of a group, see <see cref="GroupConversation"/>; empty for a conversation with one person.</summary>
+    public string GroupAddress { get; private init; } = string.Empty;
+
+    /// <summary>Sets <see cref="Phone"/> or <see cref="GroupAddress"/>, whichever it is.</summary>
+    public string Address
+    {
+        init
+        {
+            if (GroupConversation.IsGroup(value))
+                GroupAddress = value;
+            else
+                Phone = Gheychi.Core.Services.PhoneNumberNormalizer.FormatDisplay(value);
+        }
+    }
+
+    public bool IsGroup => GroupAddress.Length > 0;
+
+    /// <summary>"3 people"</summary>
+    public string PeopleText => IsGroup
+        ? string.Format(LocalizationManager.Instance["Group_People"], LocalizedNumbers.Number(GroupConversation.People(GroupAddress).Count))
+        : string.Empty;
 
     /// <summary>The number to look the contact's picture up by; none for a sender name, which is nobody's contact.</summary>
     public string? PhotoAddress =>
@@ -155,7 +179,7 @@ public sealed class ThreadItem : INotifyPropertyChanged
     public FontFamily PreviewFont => _isUnread ? AppFonts.Bold : AppFonts.Regular;
     public IBrush TimeColor => HasFailed ? DangerBrush : _isUnread ? TimeUnreadBrush : TimeNormalBrush;
     private (IBrush Bg, IBrush Fg)? _avatarColors;
-    private (IBrush Bg, IBrush Fg) AvatarColors => _avatarColors ??= AvatarPalette.For(Phone, Name);
+    private (IBrush Bg, IBrush Fg) AvatarColors => _avatarColors ??= AvatarPalette.For(IsGroup ? GroupAddress : Phone, Name);
 
     public IBrush PreviewColor => HasFailed ? DangerBrush : _isUnread ? PreviewUnreadBrush : PreviewBrush;
     public IBrush AvatarBgColor => IsSelected ? AvatarBgSelectedBrush : AvatarColors.Bg;
@@ -171,6 +195,7 @@ public sealed class ThreadItem : INotifyPropertyChanged
         Time == other.Time &&
         Preview == other.Preview &&
         Phone == other.Phone &&
+        GroupAddress == other.GroupAddress &&
         HasFailed == other.HasFailed &&
         HasDraft == other.HasDraft &&
         IsPinned == other.IsPinned &&
@@ -210,7 +235,7 @@ public sealed class ThreadItem : INotifyPropertyChanged
             ThreadId = threadId,
             SubId = Math.Max(0, subId),
             Name = title,
-            Phone = phone,
+            Address = address,
             Initials = GenerateInitials(title),
             IconFile = DetectIcon(title, address),
             Time = string.Empty,
@@ -252,6 +277,10 @@ public sealed class ThreadItem : INotifyPropertyChanged
 
     public static string? DetectIcon(string name, string address)
     {
+        // A name among several says nothing about what the conversation is.
+        if (GroupConversation.IsGroup(address))
+            return IsNumber(name) ? "person.png" : null;
+
         var combined = $"{name} {address}".ToLowerInvariant();
         if (combined.Contains("bank") || combined.Contains("بانک") || combined.Contains("mellat") ||
             combined.Contains("melli") || combined.Contains("saman") || combined.Contains("pasargad") ||

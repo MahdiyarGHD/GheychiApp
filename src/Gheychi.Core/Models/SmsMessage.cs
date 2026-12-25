@@ -1,3 +1,5 @@
+using Gheychi.Core.Mms;
+
 namespace Gheychi.Core.Models;
 
 public sealed record SmsMessage(
@@ -14,5 +16,6 @@ public sealed record SmsMessage(
     bool IsStarred = false,
     string? Reaction = null,
     bool IsSent = false,
-    bool IsUnconfirmed = false
+    bool IsUnconfirmed = false,
+    MmsContent? Mms = null
 );

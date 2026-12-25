@@ -1575,6 +1575,12 @@
   <data name="Chat_Copy" xml:space="preserve">
     <value>Copy</value>
   </data>
+  <data name="Chat_CopyTooLong" xml:space="preserve">
+    <value>Too long to copy</value>
+  </data>
+  <data name="Chat_CopyNothing" xml:space="preserve">
+    <value>No text to copy</value>
+  </data>
   <data name="Chat_CopyLink" xml:space="preserve">
     <value>Copy link</value>
   </data>
@@ -2135,5 +2141,206 @@ Please call me when you can.</value>
   </data>
   <data name="ChatWindow_Close" xml:space="preserve">
     <value>Close</value>
+  </data>
+  <data name="Mms_Photo" xml:space="preserve">
+    <value>Photo</value>
+  </data>
+  <data name="Mms_Video" xml:space="preserve">
+    <value>Video</value>
+  </data>
+  <data name="Mms_Audio" xml:space="preserve">
+    <value>Audio</value>
+  </data>
+  <data name="Mms_File" xml:space="preserve">
+    <value>File</value>
+  </data>
+  <data name="Mms_Contact" xml:space="preserve">
+    <value>Contact</value>
+  </data>
+  <data name="Mms_PhotoCount" xml:space="preserve">
+    <value>{0} photos</value>
+  </data>
+  <data name="Mms_ItemCount" xml:space="preserve">
+    <value>{0} attachments</value>
+  </data>
+  <data name="Mms_Message" xml:space="preserve">
+    <value>Multimedia message</value>
+  </data>
+  <data name="Mms_TapToDownload" xml:space="preserve">
+    <value>{0}, tap to download</value>
+  </data>
+  <data name="Mms_TapToDownloadPlain" xml:space="preserve">
+    <value>Tap to download</value>
+  </data>
+  <data name="Mms_Downloading" xml:space="preserve">
+    <value>Downloading…</value>
+  </data>
+  <data name="Mms_DownloadFailed" xml:space="preserve">
+    <value>Not downloaded · Retry</value>
+  </data>
+  <data name="Mms_Expires" xml:space="preserve">
+    <value>Expires {0}</value>
+  </data>
+  <data name="Mms_Expired" xml:space="preserve">
+    <value>No longer available</value>
+  </data>
+  <data name="Mms_TapToOpen" xml:space="preserve">
+    <value>{0}, tap to open</value>
+  </data>
+  <data name="Mms_Kilobytes" xml:space="preserve">
+    <value>{0} KB</value>
+  </data>
+  <data name="Mms_OpenFailed" xml:space="preserve">
+    <value>No app can open this file</value>
+  </data>
+  <data name="Mms_ReadFailed" xml:space="preserve">
+    <value>Could not open</value>
+  </data>
+  <data name="Mms_Save" xml:space="preserve">
+    <value>Save</value>
+  </data>
+  <data name="Mms_Share" xml:space="preserve">
+    <value>Share</value>
+  </data>
+  <data name="Mms_Saved" xml:space="preserve">
+    <value>Saved</value>
+  </data>
+  <data name="Mms_SaveFailed" xml:space="preserve">
+    <value>Could not save</value>
+  </data>
+  <data name="Mms_ErrorNetwork" xml:space="preserve">
+    <value>No mobile connection for MMS. Turn on mobile data and try again</value>
+  </data>
+  <data name="Mms_NotDownloaded" xml:space="preserve">
+    <value>Could not download</value>
+  </data>
+  <data name="Mms_ErrorCarrier" xml:space="preserve">
+    <value>The carrier did not accept the message</value>
+  </data>
+  <data name="Mms_ErrorSettings" xml:space="preserve">
+    <value>This SIM has no MMS settings (APN)</value>
+  </data>
+  <data name="Mms_ErrorSim" xml:space="preserve">
+    <value>The SIM for this message is not in the phone</value>
+  </data>
+  <data name="Mms_ErrorStopped" xml:space="preserve">
+    <value>The app was closed before this was sent</value>
+  </data>
+  <data name="Mms_ErrorRecipient" xml:space="preserve">
+    <value>One of the numbers cannot receive this message</value>
+  </data>
+  <data name="Mms_ErrorStore" xml:space="preserve">
+    <value>Could not send. Make sure this is your default SMS app</value>
+  </data>
+  <data name="Contact_Message" xml:space="preserve">
+    <value>Message</value>
+  </data>
+  <data name="Contact_Save" xml:space="preserve">
+    <value>Save</value>
+  </data>
+  <data name="Contact_SavedAs" xml:space="preserve">
+    <value>Saved as {0}</value>
+  </data>
+  <data name="Settings_MmsDownload" xml:space="preserve">
+    <value>Download multimedia messages</value>
+  </data>
+  <data name="Settings_MmsDownloadHint" xml:space="preserve">
+    <value>Photos and files are fetched as they arrive</value>
+  </data>
+  <data name="Settings_MmsRoaming" xml:space="preserve">
+    <value>Also while roaming</value>
+  </data>
+  <data name="Settings_MmsRoamingHint" xml:space="preserve">
+    <value>Your carrier may charge more abroad</value>
+  </data>
+  <data name="Attach_Open" xml:space="preserve">
+    <value>Attach</value>
+  </data>
+  <data name="Attach_Close" xml:space="preserve">
+    <value>Close</value>
+  </data>
+  <data name="Attach_Gallery" xml:space="preserve">
+    <value>Gallery</value>
+  </data>
+  <data name="Attach_Camera" xml:space="preserve">
+    <value>Camera</value>
+  </data>
+  <data name="Attach_File" xml:space="preserve">
+    <value>File</value>
+  </data>
+  <data name="Attach_Contact" xml:space="preserve">
+    <value>Contact</value>
+  </data>
+  <data name="Attach_Location" xml:space="preserve">
+    <value>Location</value>
+  </data>
+  <data name="Attach_Schedule" xml:space="preserve">
+    <value>Schedule</value>
+  </data>
+  <data name="Attach_Expand" xml:space="preserve">
+    <value>Expand</value>
+  </data>
+  <data name="Attach_Collapse" xml:space="preserve">
+    <value>Collapse</value>
+  </data>
+  <data name="Attach_More" xml:space="preserve">
+    <value>Attach more</value>
+  </data>
+  <data name="Attach_Remove" xml:space="preserve">
+    <value>Remove {0}</value>
+  </data>
+  <data name="Attach_DropTime" xml:space="preserve">
+    <value>Remove the time</value>
+  </data>
+  <data name="Attach_MmsLabel" xml:space="preserve">
+    <value>MMS</value>
+  </data>
+  <data name="Attach_ItemOne" xml:space="preserve">
+    <value>1 item</value>
+  </data>
+  <data name="Attach_Items" xml:space="preserve">
+    <value>{0} items</value>
+  </data>
+  <data name="Attach_SummaryMms" xml:space="preserve">
+    <value>{0}, {1} MMS</value>
+  </data>
+  <data name="Attach_SummarySms" xml:space="preserve">
+    <value>{0}, {1} SMS</value>
+  </data>
+  <data name="Attach_SendsAt" xml:space="preserve">
+    <value>Sends {0}</value>
+  </data>
+  <data name="Attach_Preparing" xml:space="preserve">
+    <value>Preparing…</value>
+  </data>
+  <data name="Attach_TooMany" xml:space="preserve">
+    <value>{0} items is the most for one send</value>
+  </data>
+  <data name="Attach_TooBig" xml:space="preserve">
+    <value>{0} is too big. This carrier allows {1}</value>
+  </data>
+  <data name="Attach_MmsOff" xml:space="preserve">
+    <value>MMS is turned off for this SIM</value>
+  </data>
+  <data name="Attach_TooManyPeople" xml:space="preserve">
+    <value>This carrier allows {0} people in a group message</value>
+  </data>
+  <data name="Attach_NoMap" xml:space="preserve">
+    <value>No map app found</value>
+  </data>
+  <data name="Attach_LocationHint" xml:space="preserve">
+    <value>Choose a place, then share it to Gheychi</value>
+  </data>
+  <data name="Attach_Failed" xml:space="preserve">
+    <value>Could not attach this</value>
+  </data>
+  <data name="Attach_NoApp" xml:space="preserve">
+    <value>No app can do this</value>
+  </data>
+  <data name="Group_People" xml:space="preserve">
+    <value>{0} people</value>
+  </data>
+  <data name="Group_MessageHint" xml:space="preserve">
+    <value>Message everyone</value>
   </data>
 </root>

@@ -40,6 +40,7 @@ public partial class ChatView
             return;
 
         CloseEmojiPanel();
+        CloseAttachPanel(slide: false);
         CloseSearch();
         _searchVm = vm;
         vm.Search.CurrentHitChanged += OnSearchHitChanged;
@@ -86,6 +87,7 @@ public partial class ChatView
     private void OnHeaderMenuTapped(object? sender, TappedEventArgs e)
     {
         PrepareHeaderMenu();
+        MenuAttachRow.IsVisible = Composer.IsVisible;
         MenuMotion.Open(HeaderMenuOverlay);
     }
 
@@ -105,6 +107,7 @@ public partial class ChatView
         MenuMuteIcon.Data = Avalonia.Application.Current?.FindResource(muted ? "Icon.Notifications" : "Icon.NotificationsOff") as Avalonia.Media.Geometry;
         MenuMuteLabel.Text = loc[muted ? "Messages_Unmute" : "Messages_Mute"];
 
+        MenuDetailsRow.IsVisible = MenuSpamRow.IsVisible = !vm.Thread.IsGroup;
         var address = PhoneNumberNormalizer.ToSendAddress(vm.Thread.Phone);
         MenuBlockRow.IsVisible = _blocked is not null && !string.IsNullOrWhiteSpace(address);
         MenuBlockLabel.Text = loc[_blocked?.IsBlocked(address) == true ? "Profile_Unblock" : "Profile_Block"];
@@ -113,7 +116,7 @@ public partial class ChatView
     private void OnMenuDetailsTapped(object? sender, TappedEventArgs e)
     {
         MenuMotion.Close(HeaderMenuOverlay);
-        if (Vm is { } vm)
+        if (Vm is { Thread.IsGroup: false } vm)
             ProfileLauncher.ShowContact(PhoneNumberNormalizer.ToSendAddress(vm.Thread.Phone));
     }
 
@@ -265,10 +268,11 @@ public partial class ChatView
         if (Vm is not { } vm)
             return;
 
+        var threadId = vm.Thread.ThreadId;
         for (var wait = 0; !_initialLayoutSettled && wait < 20; wait++)
             await Task.Delay(30);
 
-        if (!await vm.EnsureLoadedThroughAsync(row) || !ReferenceEquals(vm, Vm))
+        if (!IsStillOpen(threadId) || !await vm.EnsureLoadedThroughAsync(row) || !IsStillOpen(threadId))
             return;
 
         var message = vm.Messages.FirstOrDefault(m => m.Id == messageId);

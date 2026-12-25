@@ -1,3 +1,4 @@
+using Gheychi.Core.Mms;
 using Gheychi.Infrastructure.Data;
 using Xunit;
 
@@ -24,6 +25,23 @@ public sealed class MessageMetadataRepositoryTests : IDisposable
         catch
         {
         }
+    }
+
+    [Fact]
+    public async Task MoveAsync_TakesStarAndReactionToTheNewId()
+    {
+        await _repository.SetStarredAsync(301, 3, true);
+        await _repository.SetReactionAsync(301, 3, "👍", true);
+        await _repository.SetStarredAsync(302, 3, false);
+
+        await _repository.MoveAsync(301, 302);
+        await _repository.MoveAsync(999, 1000);
+
+        Assert.Null(await _repository.GetAsync(301));
+        Assert.Null(await _repository.GetAsync(1000));
+        var moved = await _repository.GetAsync(302);
+        Assert.True(moved!.IsStarred);
+        Assert.Equal("👍", moved.Reaction);
     }
 
     [Fact]
@@ -115,5 +133,19 @@ public sealed class MessageMetadataRepositoryTests : IDisposable
         Assert.Null(item501);
         Assert.Null(item502);
         Assert.NotNull(item601);
+    }
+
+    // Android gives the id of a deleted SMS to the next one, which would come starred.
+    [Fact]
+    public async Task DeleteForThreadsAsync_CanLeaveTheMms()
+    {
+        var mms = MmsRowId.FromStore(1);
+        await _repository.SetStarredAsync(501, 5, true);
+        await _repository.SetStarredAsync(mms, 5, true);
+
+        await _repository.DeleteForThreadsAsync([5], keepMms: true);
+
+        Assert.Null(await _repository.GetAsync(501));
+        Assert.NotNull(await _repository.GetAsync(mms));
     }
 }

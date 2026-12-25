@@ -1,5 +1,8 @@
 using Android.Content;
 using Android.Telecom;
+using Gheychi.Core.Mms;
+using Gheychi.Core.Services;
+using AndroidUri = global::Android.Net.Uri;
 
 namespace Gheychi.App.Platforms.Android.Notifications;
 
@@ -7,12 +10,14 @@ namespace Gheychi.App.Platforms.Android.Notifications;
 /// What another app asked for: a conversation with a number (a contact's "message" button, an sms: link), a text to
 /// send somewhere (the share sheet), or both (a number and the text to start it with), plus any SIM hint passed by the dialer.
 /// </summary>
+/// <param name="Photos">Shared photos, as the other app named them: whoever reads them has to ask first whether they may be read.</param>
 public sealed record ExternalSendRequest(
     string? Address,
     string? Text,
     int SubId = 0,
     int SlotIndex = 0,
-    string? PhoneAccountId = null)
+    string? PhoneAccountId = null,
+    IReadOnlyList<AndroidUri>? Photos = null)
 {
     public bool HasAddress => !string.IsNullOrWhiteSpace(Address);
 }
@@ -42,7 +47,7 @@ public static class ExternalSendRequests
         var request = intent.Action switch
         {
             Intent.ActionSendto or Intent.ActionView => FromSmsUri(intent),
-            Intent.ActionSend => FromShare(intent),
+            Intent.ActionSend or Intent.ActionSendMultiple => FromShare(intent),
             _ => null
         };
 
@@ -68,7 +73,7 @@ public static class ExternalSendRequests
 
     private const string HandledExtra = "gheychi.external_handled";
 
-    // "smsto:+98912...?body=Hi", "sms:+98912...;+98935..." (a group: the first one), with the text also given as "sms_body".
+    // "smsto:+98912...?body=Hi", "sms:+98912...;+98935..." (a group), with the text also given as "sms_body".
     private static ExternalSendRequest? FromSmsUri(Intent intent)
     {
         var data = intent.Data;
@@ -84,13 +89,16 @@ public static class ExternalSendRequests
             specific = specific[..at];
         }
 
-        var address = specific.TrimStart('/').Split(',', ';').Select(Uri.UnescapeDataString).FirstOrDefault(a => !string.IsNullOrWhiteSpace(a));
+        // ";phone-context=+1" and ";body=Hello" belong to the link, they are nobody.
+        var address = specific.TrimStart('/').Split(',', ';').Select(a => Uri.UnescapeDataString(a).Trim()).Where(a => a.Length > 0 && !a.Contains('=')).ToList() is { Count: > 0 } people
+            ? GroupConversation.AddressOf(people, [])
+            : null;
         var text = intent.GetCharSequenceExtra("sms_body")?.ToString() ?? intent.GetCharSequenceExtra(Intent.ExtraText)?.ToString() ?? BodyFrom(query);
         var (subId, slotIndex, accountId) = ReadSimHint(intent, query);
 
         return string.IsNullOrWhiteSpace(address) && string.IsNullOrEmpty(text)
             ? null
-            : new ExternalSendRequest(address?.Trim(), text, subId, slotIndex, accountId);
+            : new ExternalSendRequest(address, text, subId, slotIndex, accountId);
     }
 
     private static string? BodyFrom(string query)
@@ -107,15 +115,53 @@ public static class ExternalSendRequests
 
     private static ExternalSendRequest? FromShare(Intent intent)
     {
+        var photos = intent.Type?.StartsWith("image/", StringComparison.OrdinalIgnoreCase) == true ? ReadPhotos(intent) : [];
         var text = intent.GetCharSequenceExtra(Intent.ExtraText)?.ToString();
-        if (string.IsNullOrEmpty(text))
+        // The subject of a photo is its file's name.
+        if (string.IsNullOrEmpty(text) && photos.Count == 0)
             text = intent.GetCharSequenceExtra(Intent.ExtraSubject)?.ToString();
 
         var address = intent.GetStringExtra("address");
         var (subId, slotIndex, accountId) = ReadSimHint(intent, string.Empty);
-        return string.IsNullOrEmpty(text) && string.IsNullOrWhiteSpace(address)
+        return string.IsNullOrEmpty(text) && string.IsNullOrWhiteSpace(address) && photos.Count == 0
             ? null
-            : new ExternalSendRequest(address, text, subId, slotIndex, accountId);
+            : new ExternalSendRequest(address, text, subId, slotIndex, accountId, photos.Count > 0 ? photos : null);
+    }
+
+    private static List<AndroidUri> ReadPhotos(Intent intent)
+    {
+        List<AndroidUri> photos = [];
+        try
+        {
+            var many = intent.Action == Intent.ActionSendMultiple;
+#pragma warning disable CA1416, CA1422
+            // The typed ones of Android 13 fail on some lists.
+            if (OperatingSystem.IsAndroidVersionAtLeast(34))
+            {
+                var type = Java.Lang.Class.FromType(typeof(AndroidUri));
+                photos = many
+                    ? (intent.GetParcelableArrayListExtra(Intent.ExtraStream, type) ?? Array.Empty<object>()).OfType<AndroidUri>().ToList()
+                    : intent.GetParcelableExtra(Intent.ExtraStream, type) is AndroidUri one ? [one] : [];
+            }
+            else
+            {
+                photos = many
+                    ? (intent.GetParcelableArrayListExtra(Intent.ExtraStream) ?? Array.Empty<object>()).OfType<AndroidUri>().ToList()
+                    : intent.GetParcelableExtra(Intent.ExtraStream) is AndroidUri one ? [one] : [];
+            }
+#pragma warning restore CA1416, CA1422
+
+            if (photos.Count == 0 && intent.ClipData is { } clip)
+                photos = Enumerable.Range(0, clip.ItemCount).Select(i => clip.GetItemAt(i)?.Uri).OfType<AndroidUri>().ToList();
+        }
+        catch (Exception ex)
+        {
+            // Another app can put anything in there.
+            System.Diagnostics.Debug.WriteLine($"Reading shared photos failed: {ex.GetType().Name}");
+        }
+
+        // One more than can be attached, so that the user is told.
+        return photos.Take(MmsFit.MaxItems + 1).ToList();
     }
 
     private static readonly string[] SubIdExtraKeys =

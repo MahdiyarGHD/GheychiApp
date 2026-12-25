@@ -83,7 +83,7 @@ public partial class ChatWindowView : UserControl
     {
         Close();
         var thread = ThreadItem.ForConversation(request.ThreadId, request.SubId, request.Name, request.Address);
-        var vm = new ChatViewModel { Thread = thread };
+        var vm = new ChatViewModel { Thread = thread, RowDispatcher = ChangeRow };
         _vm = vm;
         _loaded = false;
         DataContext = vm;
@@ -134,9 +134,17 @@ public partial class ChatWindowView : UserControl
 
     private void OnMessagesAppended() => MessagesList.ScrollToEnd();
 
+    private void ChangeRow(Action change)
+    {
+        var atEnd = MessagesList.IsAtBottom;
+        change();
+        if (atEnd)
+            MessagesList.ScrollToEnd();
+    }
+
     private async void OnMessageTapped(object? sender, TappedEventArgs e)
     {
-        if (_vm is not { } vm || (e.Source as StyledElement)?.DataContext is not ChatMessage message)
+        if (_vm is not { } vm || ChatView.MessageOf(e.Source) is not { } message)
             return;
 
         // A link is opened from the full chat, where its menu shows the real address first.
@@ -152,14 +160,18 @@ public partial class ChatWindowView : UserControl
             .Select(c => c.Tag as string)
             .FirstOrDefault(tag => tag is not null);
 
-        if (part == "copycode" && message is { CopyableCode: { } code, CodeCopied: false } && OtpClipboard.Copy(Platform.AppContext, code))
+        // The photo, the file or the contact is opened from the full chat too.
+        if (part?.StartsWith(ChatView.MmsPart, StringComparison.Ordinal) == true || (part == "bubble" && message.OnlyLine is not null))
+        {
+            FullChatRequested?.Invoke();
+        }
+        else if (part == "copycode" && message is { CopyableCode: { } code, CodeCopied: false } && OtpClipboard.Copy(Platform.AppContext, code))
         {
             message.CodeCopied = true;
             await Task.Delay(ChatView.CodeCopiedShown);
             message.CodeCopied = false;
         }
-        else if (part == "failed"
-            && (!message.IsUnconfirmed || await ConfirmAsync("Chat_ResendTitle", "Chat_ResendUnconfirmedMessage", "Chat_ResendButton")))
+        else if (part == "failed" && (!message.IsUnconfirmed || await ConfirmAsync("Chat_ResendTitle", "Chat_ResendUnconfirmedMessage", "Chat_ResendButton")))
         {
             vm.Retry(message);
         }
@@ -172,11 +184,22 @@ public partial class ChatWindowView : UserControl
         if (_vm is not { } vm || string.IsNullOrWhiteSpace(vm.Draft))
             return;
 
+        // The draft has attachments or a time, which are not shown here: only the text would go, and at once.
+        if (vm.Attachments.IsBusy || vm.Attachments.HasItems || vm.Attachments.SendAtMillis is not null)
+        {
+            FullChatRequested?.Invoke();
+            return;
+        }
+
         if (vm.IsUnsettled(vm.Draft)
             && (!await ConfirmAsync("Chat_StillSendingTitle", "Chat_StillSendingMessage", "Chat_SendAnyway") || !ReferenceEquals(vm, _vm)))
             return;
 
-        vm.Send();
+        // Text alone, to a group.
+        if (vm.HasMoreThanText)
+            await vm.SendAttachedAsync();
+        else
+            vm.Send();
         MessagesList.ScrollToEnd();
     }
 

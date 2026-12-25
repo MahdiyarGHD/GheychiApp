@@ -8,6 +8,7 @@ using Avalonia.VisualTree;
 using Gheychi.App.Controls;
 using Gheychi.App.Gestures;
 using Gheychi.App.Localization;
+using Gheychi.App.Platforms.Android;
 using Gheychi.App.Platforms.Android.Notifications;
 using Gheychi.App.Services;
 using Gheychi.App.Ui;
@@ -31,6 +32,7 @@ public partial class MessagesPage : UserControl, IPageSwipeClient
     private const int ShareZIndex = 2;
     private const int OverlayZIndex = 3;
     private const int ProfileZIndex = 4;
+    private const int PhotoZIndex = 5;
     private const double InboxParallax = 0.25;
 
     private bool _animating;
@@ -58,8 +60,10 @@ public partial class MessagesPage : UserControl, IPageSwipeClient
     private ArchiveView? _archiveOverlay;
     private ShareView? _shareOverlay;
     private string? _sharedText;
+    private IReadOnlyList<global::Android.Net.Uri>? _sharedPhotos;
     private ProfileView? _profileOverlay;
     private SpamOverlay? _spamPopup;
+    private PhotoViewer? _photoViewer;
     private Control? _warming;
 
     private MessagesViewModel? Vm => DataContext as MessagesViewModel;
@@ -156,6 +160,7 @@ public partial class MessagesPage : UserControl, IPageSwipeClient
         chat.SectionRequested += OnChatSectionRequested;
         chat.ArchiveRequested += archive => OnProfileArchiveRequested(chat, archive);
         chat.ConversationRequested += OnChatConversationRequested;
+        chat.PhotoRequested += OnChatPhotoRequested;
         chat.IsArchivedLookup = IsArchived;
         Overlays.Children.Add(chat);
         return chat;
@@ -312,6 +317,8 @@ public partial class MessagesPage : UserControl, IPageSwipeClient
     {
         _inboxShown = false;
         _reorder.Cancel();
+        // The photo viewer is over the tabs: left open, it would hide the page a notification asked for.
+        _photoViewer?.Park();
         // A selection or an open menu does not wait for the user to come back to the tab.
         CloseSelectBox();
         Vm?.ExitSelectionMode();
@@ -622,6 +629,7 @@ public partial class MessagesPage : UserControl, IPageSwipeClient
 
         try
         {
+            _photoViewer?.Park();
             if (!IsProfileClosed)
                 ParkProfileOverlay();
 
@@ -702,15 +710,19 @@ public partial class MessagesPage : UserControl, IPageSwipeClient
 
         try
         {
+            if (request is { HasAddress: false, Photos: null, Text: { Length: > 0 } place }
+                && PlaceRequest.IsPlace(place) && await AddPlaceAsync(place))
+                return;
+
             await DismissForExternalAsync();
 
             if (request.HasAddress)
             {
                 var sim = await ResolveExternalSimAsync(request);
-                await OpenConversationAsync(request.Address!, request.Text, sim);
+                await OpenConversationAsync(request.Address!, request.Text, sim, request.Photos);
             }
-            else if (!string.IsNullOrEmpty(request.Text))
-                await OpenShareAsync(request.Text);
+            else if (!string.IsNullOrEmpty(request.Text) || request.Photos is not null)
+                await OpenShareAsync(request.Text, request.Photos);
         }
         catch (Exception ex)
         {
@@ -722,6 +734,32 @@ public partial class MessagesPage : UserControl, IPageSwipeClient
         }
     }
 
+    // A chat sent the user to the map app a moment ago: what comes back belongs in its box, without asking where to.
+    private async Task<bool> AddPlaceAsync(string text)
+    {
+        var asker = LocationShare.TakeAsker();
+        if (asker <= 0)
+            return false;
+
+        if (!IsChatClosed && _chatOverlay?.Vm is { } open && open.Thread.ThreadId == asker)
+        {
+            AddToDraft(open, text);
+            return true;
+        }
+
+        if (Vm is { } inbox)
+            await inbox.EnsureCachedInboxAsync();
+        if (FindThread(asker) is not { } thread)
+            return false;
+
+        await DismissForExternalAsync();
+        await OpenThreadWithTextAsync(thread, text);
+        return true;
+    }
+
+    private static void AddToDraft(ChatViewModel chat, string text) =>
+        chat.Draft = string.IsNullOrEmpty(chat.Draft) ? text : chat.Draft + "\n" + text;
+
     // Whatever is open gives way, so the request is not answered underneath it.
     private async Task DismissForExternalAsync()
     {
@@ -729,6 +767,7 @@ public partial class MessagesPage : UserControl, IPageSwipeClient
         if (Vm?.IsSelectionMode == true)
             Vm.ExitSelectionMode();
 
+        _photoViewer?.Park();
         if (!IsProfileClosed)
             ParkProfileOverlay();
         if (!IsChatClosed)
@@ -786,7 +825,8 @@ public partial class MessagesPage : UserControl, IPageSwipeClient
     }
 
     /// <summary>Opens the conversation with a number, with the text, if there is one, ready to send.</summary>
-    private async Task OpenConversationAsync(string number, string? text, SimCardInfo? sim = null)
+    private async Task OpenConversationAsync(
+        string number, string? text, SimCardInfo? sim = null, IReadOnlyList<global::Android.Net.Uri>? photos = null)
     {
         // The names of the conversations come from the inbox; on a cold start it is not read yet.
         if (Vm is { } vm)
@@ -810,10 +850,11 @@ public partial class MessagesPage : UserControl, IPageSwipeClient
             thread = CreateNewThreadItem(threadId, new ComposeRecipient(address, name, sim));
         }
 
-        await OpenThreadWithTextAsync(thread, text, sim);
+        await OpenThreadWithTextAsync(thread, text, sim, photos);
     }
 
-    private async Task OpenThreadWithTextAsync(ThreadItem thread, string? text, SimCardInfo? sim = null)
+    private async Task OpenThreadWithTextAsync(
+        ThreadItem thread, string? text, SimCardInfo? sim = null, IReadOnlyList<global::Android.Net.Uri>? photos = null)
     {
         var wasUnread = thread.IsUnread;
         var unreadCount = thread.Count;
@@ -823,11 +864,21 @@ public partial class MessagesPage : UserControl, IPageSwipeClient
         // Over the inbox that is still hidden behind a cold start, there is nothing to slide over.
         await OpenChatAsync(thread, wasUnread, unreadCount, sim: sim, animate: InboxLayer.IsVisible);
 
-        if (!string.IsNullOrEmpty(text) && _chatOverlay?.Vm is { } chat && chat.Thread.ThreadId == thread.ThreadId)
-            chat.Draft = string.IsNullOrEmpty(chat.Draft) ? text : chat.Draft + "\n" + text;
+        if (_chatOverlay?.Vm is not { } chat || chat.Thread.ThreadId != thread.ThreadId)
+            return;
+
+        if (!string.IsNullOrEmpty(text))
+            AddToDraft(chat, text);
+        if (photos is null)
+            return;
+
+        if (chat.CanReply)
+            _ = chat.AttachAsync(photos);
+        else
+            Toast.Show(Localization.LocalizationManager.Instance["Chat_NoReply"]);
     }
 
-    private async Task OpenShareAsync(string text)
+    private async Task OpenShareAsync(string? text, IReadOnlyList<global::Android.Net.Uri>? photos)
     {
         // On a cold start the conversations to pick from are not read yet.
         if (Vm is { } inbox)
@@ -839,6 +890,7 @@ public partial class MessagesPage : UserControl, IPageSwipeClient
         try
         {
             _sharedText = text;
+            _sharedPhotos = photos;
             var share = ShareOverlay;
             if (Vm != null)
                 share.Initialize(Vm);
@@ -899,7 +951,7 @@ public partial class MessagesPage : UserControl, IPageSwipeClient
         try
         {
             ShareOverlay.Unfocus();
-            await OpenThreadWithTextAsync(thread, _sharedText);
+            await OpenThreadWithTextAsync(thread, _sharedText, photos: _sharedPhotos);
 
             // The chat is over the list; closing it returns to the inbox.
             if (!IsShareClosed && !IsChatClosed)
@@ -919,7 +971,7 @@ public partial class MessagesPage : UserControl, IPageSwipeClient
         try
         {
             ShareOverlay.Unfocus();
-            await OpenConversationAsync(number, _sharedText);
+            await OpenConversationAsync(number, _sharedText, photos: _sharedPhotos);
 
             if (!IsShareClosed && !IsChatClosed)
                 ParkShareOverlay();
@@ -1178,9 +1230,10 @@ public partial class MessagesPage : UserControl, IPageSwipeClient
     }
 
     // The tabs scroll sideways on their own: a drag that starts on them must not open the archive.
-    // In a chat, a drag on the message box moves the cursor.
+    // In a chat, a drag on the message box moves the cursor, and the attach panel and what is attached have drags of their own. Over a photo it goes to the next one.
     public bool CanSwipeFrom(Visual? source) =>
-        !IsChatClosed ? source?.FindAncestorOfType<TextBox>(includeSelf: true) is null :
+        _photoViewer?.IsOpen == true ? false :
+        !IsChatClosed ? source?.GetSelfAndVisualAncestors().Any(v => v is TextBox or AttachPanel or DragScroll) != true :
         source is null || !FolderScroll.IsVisible || (!ReferenceEquals(source, FolderScroll) && !FolderScroll.IsVisualAncestorOf(source));
 
     private async void OnAddToFolderTapped(object? sender, TappedEventArgs e)
@@ -1462,6 +1515,21 @@ public partial class MessagesPage : UserControl, IPageSwipeClient
         }
     }
 
+    private void OnChatPhotoRequested(IReadOnlyList<Gheychi.Core.Mms.MmsAttachment> photos, int index)
+    {
+        if (_animating || IsChatClosed || !IsProfileClosed)
+            return;
+
+        if (_photoViewer is null)
+        {
+            _photoViewer = new PhotoViewer { IsVisible = false, ZIndex = PhotoZIndex };
+            Overlays.Children.Add(_photoViewer);
+        }
+
+        ChatOverlay.ReleaseInputFocus();
+        _photoViewer.Open(photos, index);
+    }
+
     // The chat menu lists the starred or spam messages of the chat: the profile page holds those lists.
     private async void OnChatSectionRequested(ProfileSection section)
     {
@@ -1688,7 +1756,7 @@ public partial class MessagesPage : UserControl, IPageSwipeClient
                 ThreadId = item.ThreadId,
                 SubId = item.SubId,
                 Name = item.DisplayName,
-                Phone = item.Address,
+                Address = item.Address,
                 Initials = item.Initials,
                 IconFile = ThreadItem.DetectIcon(item.DisplayName, item.Address),
                 Count = item.IsUnread ? 1 : 0,
@@ -1870,7 +1938,7 @@ public partial class MessagesPage : UserControl, IPageSwipeClient
         {
             ThreadId = threadId,
             Name = name,
-            Phone = phone,
+            Address = recipient.Address,
             Initials = ThreadItem.GenerateInitials(name),
             IconFile = ThreadItem.DetectIcon(name, recipient.Address),
             Time = string.Empty,
@@ -2069,6 +2137,9 @@ public partial class MessagesPage : UserControl, IPageSwipeClient
     /// <returns>True when the back press was used up by an open overlay, menu or selection.</returns>
     public bool HandleBack()
     {
+        if (_photoViewer?.Close() == true)
+            return true;
+
         if (!IsProfileClosed)
         {
             if (_spamPopup?.HandleBack() == true)

@@ -33,6 +33,11 @@ namespace Gheychi.App;
     [Intent.ActionSend],
     Categories = [Intent.CategoryDefault],
     DataMimeType = "text/plain")]
+// Photos, one or several, with or without a text.
+[IntentFilter(
+    [Intent.ActionSend, Intent.ActionSendMultiple],
+    Categories = [Intent.CategoryDefault],
+    DataMimeType = "image/*")]
 public class MainActivity : AvaloniaMainActivity
 {
     public const int VoiceSearchRequestCode = 7301;
@@ -70,7 +75,9 @@ public class MainActivity : AvaloniaMainActivity
 #if SELF_UPDATE
         AboutScreenRequests.FromIntent(Intent);
 #endif
-        ExternalSendRequests.FromIntent(Intent);
+        // Ended by Android behind a picker, the app gets its old intent back, without the mark that it was answered.
+        if (savedInstanceState is null)
+            ExternalSendRequests.FromIntent(Intent);
 
         Platform.CurrentActivity = this;
         base.OnCreate(savedInstanceState);
@@ -79,6 +86,8 @@ public class MainActivity : AvaloniaMainActivity
         Services.StartupTiming.MarkGc("activity.created");
         ApplySystemBarIcons();
         HoldFirstDrawUntilRendered();
+        _ = FirstFrame.ContinueWith(_ => Platforms.Android.Mms.MmsFileActions.DeleteOldCopies(), TaskScheduler.Default);
+        _ = FirstFrame.ContinueWith(_ => Platforms.Android.Mms.MmsOutbox.CleanUpAsync(), TaskScheduler.Default);
     }
 
     // The longest the launch window waits for the first frame: a slow start shows the splash longer, never a stuck one.
@@ -181,15 +190,22 @@ public class MainActivity : AvaloniaMainActivity
         Platform.CurrentActivity?.Window?.SetBackgroundDrawable(
             new Android.Graphics.Drawables.ColorDrawable(global::Android.Graphics.Color.ParseColor(ThemeState.IsDark ? "#121212" : "#F1F3F4")));
 
+    /// <summary>For a screen that is black in either theme; false gives the bars back to the page.</summary>
+    public static void UseBlackBars(bool black)
+    {
+        Ui.MainView.ColorSystemBars(black);
+        (Platform.CurrentActivity as MainActivity)?.ApplySystemBarIcons(black);
+    }
+
     // The bars are drawn over the app's own background, so their icons follow the theme in use.
-    private void ApplySystemBarIcons()
+    private void ApplySystemBarIcons(bool onBlack = false)
     {
         if (Window is not { DecorView: { } decor } window)
             return;
 
         var controller = WindowCompat.GetInsetsController(window, decor);
-        controller.AppearanceLightStatusBars = !ThemeState.IsDark;
-        controller.AppearanceLightNavigationBars = !ThemeState.IsDark;
+        controller.AppearanceLightStatusBars = !ThemeState.IsDark && !onBlack;
+        controller.AppearanceLightNavigationBars = !ThemeState.IsDark && !onBlack;
     }
 
     protected override void OnNewIntent(Intent? intent)
@@ -246,6 +262,9 @@ public class MainActivity : AvaloniaMainActivity
     protected override void OnActivityResult(int requestCode, Result resultCode, Intent? data)
     {
         base.OnActivityResult(requestCode, resultCode, data);
+
+        if (Platforms.Android.Mms.AttachmentPicker.OnResult(requestCode, resultCode, data))
+            return;
 
         if (requestCode == WallpaperPickRequestCode)
         {

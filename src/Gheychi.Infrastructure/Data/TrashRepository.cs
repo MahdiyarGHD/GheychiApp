@@ -57,7 +57,8 @@ public sealed class TrashRepository : ITrashRepository
                 DateMs = m.DateMs,
                 Type = m.Type,
                 SubId = m.SubId,
-                TrashedAtMs = m.TrashedAtMs
+                TrashedAtMs = m.TrashedAtMs,
+                MmsFile = m.MmsFile
             }), runInTransaction: true);
             return true;
         }
@@ -74,7 +75,7 @@ public sealed class TrashRepository : ITrashRepository
         {
             await EnsureInitializedAsync();
             var entities = await _db.QueryAsync<TrashMessageEntity>("SELECT * FROM TrashMessage ORDER BY TrashedAtMs DESC");
-            return entities.Select(e => new TrashedMessage(e.Id, e.Address, e.Body, e.DateMs, e.Type, e.SubId, e.TrashedAtMs)).ToList();
+            return entities.Select(e => new TrashedMessage(e.Id, e.Address, e.Body, e.DateMs, e.Type, e.SubId, e.TrashedAtMs, e.MmsFile)).ToList();
         }
         catch (Exception ex)
         {
@@ -90,8 +91,10 @@ public sealed class TrashRepository : ITrashRepository
             await EnsureInitializedAsync();
             foreach (var chunk in ids.Distinct().Chunk(400))
             {
-                var placeholders = string.Join(",", chunk.Select(_ => "?"));
-                await _db.ExecuteAsync($"DELETE FROM TrashMessage WHERE Id IN ({placeholders})", chunk.Cast<object>().ToArray());
+                var where = $"Id IN ({string.Join(",", chunk.Select(_ => "?"))})";
+                var args = chunk.Cast<object>().ToArray();
+                await DeleteFilesAsync(where, args);
+                await _db.ExecuteAsync($"DELETE FROM TrashMessage WHERE {where}", args);
             }
         }
         catch (Exception ex)
@@ -105,6 +108,7 @@ public sealed class TrashRepository : ITrashRepository
         try
         {
             await EnsureInitializedAsync();
+            await DeleteFilesAsync("1");
             await _db.DeleteAllAsync<TrashMessageEntity>();
         }
         catch (Exception ex)
@@ -118,11 +122,29 @@ public sealed class TrashRepository : ITrashRepository
         try
         {
             await EnsureInitializedAsync();
-            await _db.ExecuteAsync("DELETE FROM TrashMessage WHERE TrashedAtMs < ?", new DateTimeOffset(cutoff).ToUnixTimeMilliseconds());
+            var cutoffMs = new DateTimeOffset(cutoff).ToUnixTimeMilliseconds();
+            await DeleteFilesAsync("TrashedAtMs < ?", cutoffMs);
+            await _db.ExecuteAsync("DELETE FROM TrashMessage WHERE TrashedAtMs < ?", cutoffMs);
         }
         catch (Exception ex)
         {
             System.Diagnostics.Debug.WriteLine($"Erasing old trash failed: {ex}");
+        }
+    }
+
+    // Before the rows: a row whose file is gone still brings back its text, a file no row names would stay for good.
+    private async Task DeleteFilesAsync(string where, params object[] args)
+    {
+        foreach (var entity in await _db.QueryAsync<TrashMessageEntity>($"SELECT * FROM TrashMessage WHERE MmsFile IS NOT NULL AND {where}", args))
+        {
+            try
+            {
+                File.Delete(entity.MmsFile!);
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"Deleting a trashed attachment failed: {ex.GetType().Name}");
+            }
         }
     }
 }

@@ -107,6 +107,7 @@ public partial class ArchiveView : UserControl
             items = source
                 .Where(t => SearchTextHelper.ContainsAny(t.Name, needles) ||
                             SearchTextHelper.ContainsAny(t.Phone, needles) ||
+                            SearchTextHelper.ContainsAny(t.GroupAddress, needles) ||
                             SearchTextHelper.ContainsAny(t.Preview, needles))
                 .ToList();
         }

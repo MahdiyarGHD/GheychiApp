@@ -52,6 +52,8 @@ public sealed record BackupSettings
     public bool? ShowCharCounter { get; init; }
     public bool? ShowQuickReplies { get; init; }
     public string? QuickReplies { get; init; }
+    public bool? MmsAutoDownload { get; init; }
+    public bool? MmsDownloadRoaming { get; init; }
     public bool? ShowFolderCounts { get; init; }
     public bool? ShowFolderBar { get; init; }
     public bool? RememberLastFolder { get; init; }

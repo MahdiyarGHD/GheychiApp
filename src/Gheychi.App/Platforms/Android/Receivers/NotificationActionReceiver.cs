@@ -2,6 +2,7 @@ using Android.App;
 using Android.Content;
 using Android.Widget;
 using Gheychi.App.Localization;
+using Gheychi.App.Platforms.Android.Mms;
 using Gheychi.App.Platforms.Android.Notifications;
 using Gheychi.App.Platforms.Android.Services;
 using Gheychi.Core.Models;
@@ -38,6 +39,7 @@ public sealed class NotificationActionReceiver : BroadcastReceiver
         var action = intent.Action;
         var address = intent.GetStringExtra(NotificationIds.ExtraAddress) ?? string.Empty;
         var subId = intent.GetIntExtra(NotificationIds.ExtraSubId, -1);
+        var mayBeGroup = intent.GetBooleanExtra(NotificationIds.ExtraMayBeGroup, false);
         var replyText = action == ActionReply ? ReadReplyText(intent) : null;
         var code = action == ActionCopyCode ? intent.GetStringExtra(NotificationIds.ExtraCode) : null;
 
@@ -49,7 +51,7 @@ public sealed class NotificationActionReceiver : BroadcastReceiver
                 if (action == ActionMarkRead)
                     MarkRead(context, threadId);
                 else if (action == ActionReply)
-                    await ReplyAsync(context, threadId, address, subId, replyText);
+                    await ReplyAsync(context, threadId, address, subId, replyText, mayBeGroup);
                 else if (action == ActionCopyCode)
                     CopyCode(context, threadId, code);
             }
@@ -86,9 +88,14 @@ public sealed class NotificationActionReceiver : BroadcastReceiver
         MainThread.BeginInvokeOnMainThread(() => RaiseThreadsChanged(threadId));
     }
 
-    private static async Task ReplyAsync(Context context, long threadId, string address, int subId, string? text)
+    private static async Task ReplyAsync(Context context, long threadId, string address, int subId, string? text, bool mayBeGroup)
     {
-        if (text is null || !ThreadProfileActions.CanReply(address))
+        // A notification from before an update of the app has one member's number.
+        var group = AndroidSmsService.ReadGroup(context, threadId, out var isRead);
+        // Neither then nor now is it known who is in it: an SMS to the sender alone would pass for an answer to everyone.
+        var isUnknown = mayBeGroup && !isRead;
+        address = group ?? address;
+        if (text is null || (group is null && !ThreadProfileActions.CanReply(address)))
         {
             MessageNotifier.Refresh(context, threadId, address, subId);
             return;
@@ -96,7 +103,23 @@ public sealed class NotificationActionReceiver : BroadcastReceiver
 
         var sms = IPlatformApplication.Current?.Services.GetService<ISmsService>();
         var result = SmsSendResult.Failed;
-        if (sms is not null)
+        var notice = LocalizationManager.Instance["Notification_ReplyFailed"];
+        if (isUnknown || !ThreadProfileActions.CanReply(address))
+        {
+            // Stays failed.
+        }
+        else if (GroupConversation.IsGroup(address))
+        {
+            var outcome = await MmsOutbox.SendAsync(context, GroupConversation.People(address), text, null, subId, threadId);
+            if (outcome.IsAccepted)
+            {
+                await Task.WhenAny(outcome.HandedOver, Task.Delay(ReplyWait));
+                result = SmsSendResult.Pending;
+            }
+
+            notice = outcome.Notice ?? notice;
+        }
+        else if (sms is not null)
         {
             // SendSmsAsync stores the row and hands it to the radio first; waiting longer only learns the outcome.
             var send = sms.SendSmsAsync(address, text, subId);
@@ -109,7 +132,7 @@ public sealed class NotificationActionReceiver : BroadcastReceiver
             // Left unread and shown again, so the notification does not stay stuck on its progress spinner.
             MessageNotifier.Refresh(context, threadId, address, subId);
             MainThread.BeginInvokeOnMainThread(() =>
-                Toast.MakeText(context, LocalizationManager.Instance["Notification_ReplyFailed"], ToastLength.Long)?.Show());
+                Toast.MakeText(context, notice, ToastLength.Long)?.Show());
         }
         else
         {

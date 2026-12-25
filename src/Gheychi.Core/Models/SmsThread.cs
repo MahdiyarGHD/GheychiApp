@@ -1,5 +1,6 @@
 namespace Gheychi.Core.Models;
 
+/// <param name="Address">Of a group, everyone's: see <see cref="Services.GroupConversation"/>.</param>
 public sealed record SmsThread(
     long ThreadId,
     string Address,

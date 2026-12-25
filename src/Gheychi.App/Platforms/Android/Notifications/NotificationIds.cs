@@ -24,6 +24,7 @@ internal static class NotificationIds
     public const string ExtraAddress = "com.evergreen.gheychiapp.ADDRESS";
     public const string ExtraName = "com.evergreen.gheychiapp.NAME";
     public const string ExtraSubId = "com.evergreen.gheychiapp.SUB_ID";
+    public const string ExtraMayBeGroup = "com.evergreen.gheychiapp.MAY_BE_GROUP";
     public const string ExtraCode = "com.evergreen.gheychiapp.CODE";
     public const string ExtraOpenSpamTab = "com.evergreen.gheychiapp.OPEN_SPAM_TAB";
 #if SELF_UPDATE

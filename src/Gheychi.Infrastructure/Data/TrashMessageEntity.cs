@@ -20,4 +20,10 @@ public sealed class TrashMessageEntity
 
     [Indexed]
     public long TrashedAtMs { get; set; }
+
+    /// <summary>
+    /// Nullable, and added to an existing table by sqlite-net: an older version of the app, which has no such property,
+    /// goes on reading and writing the same table.
+    /// </summary>
+    public string? MmsFile { get; set; }
 }

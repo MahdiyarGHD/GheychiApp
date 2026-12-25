@@ -20,7 +20,7 @@
     <Grid>
         <Grid x:Name="PageContent"
               Focusable="True"
-              RowDefinitions="Auto,*,Auto"
+              RowDefinitions="Auto,*,Auto,Auto"
               Background="{theme:ThemeBrush Light=#F1F3F4, Dark=#121212}">
 
             <!-- Row 0: Dual Header (Normal vs Selection Contextual Header) -->
@@ -65,6 +65,7 @@
                     </Border>
                     <!-- The number is in Details; the header is the name alone, like Google Messages -->
                     <Grid Grid.Column="2"
+                          RowDefinitions="Auto,Auto"
                           ColumnDefinitions="*,Auto"
                           ColumnSpacing="6"
                           VerticalAlignment="Center"
@@ -86,6 +87,12 @@
                                  Width="16" Height="16"
                                  Foreground="#8A8F98"
                                  VerticalAlignment="Center" />
+                        <TextBlock Grid.Row="1" Grid.ColumnSpan="2"
+                                   IsVisible="{Binding Thread.IsGroup}"
+                                   Text="{Binding Thread.PeopleText}"
+                                   Foreground="#8A8F98"
+                                   FontSize="12"
+                                   FontFamily="{x:Static app:AppFonts.Regular}" />
                     </Grid>
                     <Panel Grid.Column="3"
                            Width="40" Height="40"
@@ -389,7 +396,8 @@
             </Grid>
 
             <!-- Row 2: Bottom SMS Input Bar (Hidden in selection mode); for a blocked sender, the way to unblock -->
-            <StackPanel Grid.Row="2"
+            <StackPanel x:Name="ComposerColumn"
+                        Grid.Row="2"
                         IsVisible="{Binding IsInputBarVisible}"
                         Margin="10,8,10,12"
                         Spacing="6">
@@ -469,6 +477,34 @@
                                  VerticalAlignment="Center" />
                     </Grid>
                 </Border>
+                <!-- What is attached, and what it goes as or when (see UpdateAttachments) -->
+                <StackPanel x:Name="AttachArea" Spacing="8" Margin="0,2" IsVisible="False">
+                    <ui:DragScroll x:Name="AttachStrip" Margin="-10,0" IsVisible="False">
+                        <StackPanel x:Name="AttachTiles" Orientation="Horizontal" Spacing="8" Margin="10,0" />
+                    </ui:DragScroll>
+                    <Grid x:Name="AttachSummaryRow" ColumnDefinitions="*,Auto" Margin="4,0" IsVisible="False">
+                        <TextBlock x:Name="AttachSummary"
+                                   FontSize="12"
+                                   Foreground="{theme:ThemeBrush Light=#595C61, Dark=#9AA0AB}"
+                                   TextWrapping="Wrap"
+                                   VerticalAlignment="Center"
+                                   AutomationProperties.LiveSetting="Polite" />
+                        <!-- Drops the chosen time; its touch area is taller than the line -->
+                        <Border x:Name="AttachDropTime"
+                                Grid.Column="1"
+                                Width="40" Height="36"
+                                Margin="0,-10"
+                                Background="Transparent"
+                                AutomationProperties.Name="{loc:Translate Attach_DropTime}"
+                                Tapped="OnDropTimeTapped">
+                            <ui:Icon Data="{StaticResource Icon.Close}"
+                                     Width="14" Height="14"
+                                     Foreground="{theme:ThemeBrush Light=#595C61, Dark=#9AA0AB}"
+                                     HorizontalAlignment="Center"
+                                     VerticalAlignment="Center" />
+                        </Border>
+                    </Grid>
+                </StackPanel>
                 <Grid>
                 <Border x:Name="BlockedBar"
                         IsVisible="False"
@@ -514,7 +550,7 @@
                                      VerticalAlignment="Center"
                                      Padding="0,10"
                                      Text="{Binding Draft}"
-                                     PlaceholderText="{loc:Translate Chat_MessageHint}"
+                                     PlaceholderText="{Binding MessageHint}"
                                      PlaceholderForeground="#8A8F98"
                                      Foreground="{theme:ThemeBrush Light=#1B1E24, Dark=#E8EAED}"
                                      FontSize="{StaticResource ChatBodySize}"
@@ -582,12 +618,30 @@
                                      Width="18" Height="18"
                                      HorizontalAlignment="Center"
                                      Foreground="White" />
-                            <TextBlock Text="{loc:Translate Chat_SendLabel}"
+                            <TextBlock x:Name="SendLabel"
+                                       Text="{loc:Translate Chat_SendLabel}"
                                        FontSize="9.5"
                                        FontFamily="{x:Static app:AppFonts.Bold}"
                                        Foreground="White"
                                        HorizontalAlignment="Center" />
                         </StackPanel>
+                    </Border>
+                    <!-- In the send button's place while there is nothing to send -->
+                    <Border x:Name="AttachButton"
+                            Grid.Column="2"
+                            Margin="6,0,0,0"
+                            Width="44" Height="44"
+                            CornerRadius="22"
+                            Background="{theme:AccentBrush Role=Soft}"
+                            VerticalAlignment="Center"
+                            AutomationProperties.Name="{loc:Translate Attach_Open}"
+                            Tapped="OnAttachTapped">
+                        <ui:Icon x:Name="AttachButtonIcon"
+                                 Data="{StaticResource Icon.Plus}"
+                                 Width="24" Height="24"
+                                 HorizontalAlignment="Center"
+                                 VerticalAlignment="Center"
+                                 Foreground="{theme:AccentBrush Role=Text}" />
                     </Border>
                     <!--
                         Characters left in the current part / parts (see UpdateCounter). Drawn over the free space above
@@ -636,6 +690,14 @@
                             <TextBlock Grid.Column="1" Text="{loc:Translate Chat_Search}" FontSize="13" FontFamily="{x:Static app:AppFonts.Bold}" Foreground="{theme:ThemeBrush Light=#1B1E24, Dark=#E8EAED}" VerticalAlignment="Center" />
                         </Grid>
                     </Border>
+                    <Border x:Name="MenuAttachRow" Padding="12,11"
+                            Background="Transparent"
+                            Tapped="OnMenuAttachTapped">
+                        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
+                            <ui:Icon Grid.Column="0" Data="{StaticResource Icon.Plus}" Width="18" Height="18" VerticalAlignment="Center" Foreground="{theme:ThemeBrush Light=#1B1E24, Dark=#E8EAED}" />
+                            <TextBlock Grid.Column="1" Text="{loc:Translate Attach_Open}" FontSize="13" FontFamily="{x:Static app:AppFonts.Bold}" Foreground="{theme:ThemeBrush Light=#1B1E24, Dark=#E8EAED}" VerticalAlignment="Center" />
+                        </Grid>
+                    </Border>
                     <Border x:Name="MenuDetailsRow" Padding="12,11"
                             Background="Transparent"
                             Tapped="OnMenuDetailsTapped">
@@ -676,7 +738,7 @@
                             <TextBlock Grid.Column="1" Text="{loc:Translate Profile_Starred}" FontSize="13" FontFamily="{x:Static app:AppFonts.Bold}" Foreground="{theme:ThemeBrush Light=#1B1E24, Dark=#E8EAED}" VerticalAlignment="Center" />
                         </Grid>
                     </Border>
-                    <Border Padding="12,11"
+                    <Border x:Name="MenuSpamRow" Padding="12,11"
                             Background="Transparent"
                             Tapped="OnMenuSpamTapped">
                         <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
@@ -727,7 +789,7 @@
                             HorizontalAlignment="Left"
                             Tapped="OnMenuTapEater">
                         <StackPanel>
-                            <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                            <StackPanel x:Name="ReactionRow" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
                                 <TextBlock Text="👍" FontSize="20" Padding="5,2" Background="Transparent" VerticalAlignment="Center" Tapped="OnReactionThumbTapped" />
                                 <TextBlock Text="❤️" FontSize="20" Padding="5,2" Background="Transparent" VerticalAlignment="Center" Tapped="OnReactionHeartTapped" />
                                 <TextBlock Text="😂" FontSize="20" Padding="5,2" Background="Transparent" VerticalAlignment="Center" Tapped="OnReactionJoyTapped" />
@@ -736,7 +798,7 @@
                                 <TextBlock Text="❓" FontSize="20" Padding="5,2" Background="Transparent" VerticalAlignment="Center" Tapped="OnReactionQuestionTapped" />
                             </StackPanel>
                             <StackPanel x:Name="QuickRepliesPanel" IsVisible="False">
-                                <Border Height="1" Margin="4,6,4,4" Background="{theme:ThemeBrush Light=#EEEFF0, Dark=#2A2E35}" />
+                                <Border x:Name="QuickRepliesDivider" Height="1" Margin="4,6,4,4" Background="{theme:ThemeBrush Light=#EEEFF0, Dark=#2A2E35}" />
                                 <!-- Five rows fit; a longer list scrolls here and shows half of the sixth, so the message and its menu stay on the screen. -->
                                 <ScrollViewer MaxHeight="220" VerticalScrollBarVisibility="Hidden">
                                     <ItemsControl x:Name="QuickRepliesList">
@@ -842,7 +904,8 @@
                             </Grid>
 
                             <!-- Copy Text -->
-                            <Grid ColumnDefinitions="10,Auto,10,*,10"
+                            <Grid x:Name="MenuCopyRow"
+                                  ColumnDefinitions="10,Auto,10,*,10"
                                   RowDefinitions="8,Auto,8"
                                   Background="Transparent"
                                   Tapped="OnCopyTextTapped">

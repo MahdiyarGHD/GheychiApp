@@ -26,6 +26,9 @@ public sealed class Preferences
     /// <summary>Waits until every change so far is on disk. A restart of the app ends the process without waiting.</summary>
     public void Flush() => Store.Edit()!.Commit();
 
+    /// <summary>Sets a text and waits until it and every change before it are on the disk. False when they could not be written.</summary>
+    public bool SetNow(string key, string value) => Store.Edit()!.PutString(key, value)!.Commit();
+
     public T Get<T>(string key, T defaultValue)
     {
         if (!Store.Contains(key))

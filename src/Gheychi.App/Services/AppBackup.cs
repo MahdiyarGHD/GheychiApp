@@ -27,6 +27,9 @@ public sealed class AppBackup(
         var stored = await sms.GetAllMessagesAsync();
         var known = await LoadMarksAsync(stored.Select(s => s.Id));
         var addresses = BackupMerge.ThreadAddresses(stored);
+        // A backup names a conversation by one number, which a group does not have: it would come back as that of one member.
+        foreach (var group in (await sms.GetThreadsAsync()).Where(t => t.Address.Contains(';')))
+            addresses.Remove(group.ThreadId);
         List<string> AddressesOf(IEnumerable<long> threadIds) =>
             threadIds.Where(addresses.ContainsKey).Select(id => addresses[id]).ToList();
 
@@ -38,7 +41,8 @@ public sealed class AppBackup(
             AddressesOf(pins.GetOrder()),
             AddressesOf(MessagesViewModel.GetArchivedThreadIds()),
             folders.Folders.Select(f => new BackupFolder(f.Id, f.Name, f.IconKey, f.Smart, AddressesOf(folders.Members(f.Id)))).ToList(),
-            drafts.GetAll().Select(d => new BackupDraft(d.Address, d.Name, d.Text, d.DateMs)).ToList(),
+            // Attachments are not in a backup.
+            drafts.GetAll().Where(d => !string.IsNullOrWhiteSpace(d.Text) && !d.Address.Contains(';')).Select(d => new BackupDraft(d.Address, d.Name, d.Text, d.DateMs)).ToList(),
             blocked.GetAll(),
             trusted.GetAll(),
             ReadSettings());
@@ -136,6 +140,8 @@ public sealed class AppBackup(
         ShowCharCounter = AppPreferences.ShowCharCounter,
         ShowQuickReplies = AppPreferences.ShowQuickReplies,
         QuickReplies = AppPreferences.SavedQuickReplies,
+        MmsAutoDownload = AppPreferences.MmsAutoDownload,
+        MmsDownloadRoaming = AppPreferences.MmsDownloadRoaming,
         ShowFolderCounts = AppPreferences.ShowFolderCounts,
         ShowFolderBar = AppPreferences.ShowFolderBar,
         RememberLastFolder = AppPreferences.RememberLastFolder,
@@ -176,6 +182,8 @@ public sealed class AppBackup(
         AppPreferences.ShowCharCounter = saved.ShowCharCounter ?? AppPreferences.ShowCharCounter;
         AppPreferences.ShowQuickReplies = saved.ShowQuickReplies ?? AppPreferences.ShowQuickReplies;
         AppPreferences.SavedQuickReplies = saved.QuickReplies ?? AppPreferences.SavedQuickReplies;
+        AppPreferences.MmsAutoDownload = saved.MmsAutoDownload ?? AppPreferences.MmsAutoDownload;
+        AppPreferences.MmsDownloadRoaming = saved.MmsDownloadRoaming ?? AppPreferences.MmsDownloadRoaming;
         AppPreferences.ShowFolderCounts = saved.ShowFolderCounts ?? AppPreferences.ShowFolderCounts;
         AppPreferences.ShowFolderBar = saved.ShowFolderBar ?? AppPreferences.ShowFolderBar;
         AppPreferences.RememberLastFolder = saved.RememberLastFolder ?? AppPreferences.RememberLastFolder;
