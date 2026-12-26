@@ -19,7 +19,8 @@ internal static class AppIconSwitcher
         (AppPreferences.IconBubble, "com.evergreen.gheychiapp.LauncherBubble"),
         (AppPreferences.IconDots, "com.evergreen.gheychiapp.LauncherDots"),
         (AppPreferences.IconForum, "com.evergreen.gheychiapp.LauncherForum"),
-        (AppPreferences.IconLight, "com.evergreen.gheychiapp.LauncherLight")
+        (AppPreferences.IconLight, "com.evergreen.gheychiapp.LauncherLight"),
+        (AppPreferences.IconSamsung, "com.evergreen.gheychiapp.LauncherSamsung")
     ];
 
     /// <summary>

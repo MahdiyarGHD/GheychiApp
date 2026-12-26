@@ -1995,6 +1995,9 @@
   <data name="Settings_IconForum" xml:space="preserve">
     <value>Purple</value>
   </data>
+  <data name="Settings_IconSamsung" xml:space="preserve">
+    <value>Samsung</value>
+  </data>
   <data name="Settings_IconLight" xml:space="preserve">
     <value>Light</value>
   </data>
