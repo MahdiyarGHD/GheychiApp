@@ -94,11 +94,11 @@
                                HorizontalAlignment="Left"
                                Margin="8,0,0,0" />
 
-                    <Border Grid.Column="2" Width="42" Height="42" CornerRadius="21" Background="Transparent" Tapped="OnDeleteSelectedThreadsTapped">
+                    <Border Grid.Column="2" Width="42" Height="42" CornerRadius="21" Background="Transparent" IsVisible="{Binding !IsSelectAll}" Tapped="OnDeleteSelectedThreadsTapped">
                         <ui:Icon Data="{StaticResource Icon.Trash}" Width="21" Height="21" Foreground="#EF4444" HorizontalAlignment="Center" VerticalAlignment="Center" />
                     </Border>
 
-                    <Border Grid.Column="3" Width="42" Height="42" CornerRadius="21" Background="Transparent" Tapped="OnArchiveSelectedThreadsTapped">
+                    <Border Grid.Column="3" Width="42" Height="42" CornerRadius="21" Background="Transparent" IsVisible="{Binding !IsSelectAll}" Tapped="OnArchiveSelectedThreadsTapped">
                         <ui:Icon Data="{StaticResource Icon.Archive}" Width="21" Height="21" Foreground="{theme:ThemeBrush Light=#1B1E24, Dark=#E8EAED}" HorizontalAlignment="Center" VerticalAlignment="Center" />
                     </Border>
 

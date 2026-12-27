@@ -1029,17 +1029,37 @@ public partial class MessagesPage : UserControl, IPageSwipeClient
     private void OnThreeDotsTapped(object? sender, TappedEventArgs e)
     {
         var menus = Menus;
-        menus.PinItem.IsVisible = Vm?.AnySelectedNotPinned ?? false;
-        menus.UnpinItem.IsVisible = Vm?.AnySelectedPinned ?? false;
-        // Only what would change something: "mark as read" for a chat that is read already does nothing.
-        menus.MarkReadItem.IsVisible = Vm?.AnySelectedUnread ?? false;
-        menus.MarkUnreadItem.IsVisible = Vm?.AnySelectedRead ?? false;
-        menus.MuteItem.IsVisible = Vm?.AnySelectedNotMuted ?? false;
-        menus.UnmuteItem.IsVisible = Vm?.AnySelectedMuted ?? false;
+        UpdateSelectBoxItems(menus);
         if (MenuMotion.IsOpen(menus.SelectBoxOverlay))
             MenuMotion.Close(menus.SelectBoxOverlay);
         else
             MenuMotion.Open(menus.SelectBoxOverlay);
+    }
+
+    private void UpdateSelectBoxItems(InboxMenus menus)
+    {
+        // After "select all" the only thing on offer is marking as read.
+        var all = Vm?.IsSelectAll ?? false;
+        menus.PinItem.IsVisible = !all && (Vm?.AnySelectedNotPinned ?? false);
+        menus.UnpinItem.IsVisible = !all && (Vm?.AnySelectedPinned ?? false);
+        menus.FolderItem.IsVisible = !all;
+        // Only what would change something: "mark as read" for a chat that is read already does nothing.
+        menus.SelectAllItem.IsVisible = !all && (Vm?.AnyUnread ?? false);
+        menus.MarkReadItem.IsVisible = all || (Vm?.AnySelectedUnread ?? false);
+        menus.MarkUnreadItem.IsVisible = !all && (Vm?.AnySelectedRead ?? false);
+        menus.MuteItem.IsVisible = !all && (Vm?.AnySelectedNotMuted ?? false);
+        menus.UnmuteItem.IsVisible = !all && (Vm?.AnySelectedMuted ?? false);
+    }
+
+    // The menu stays open and shrinks to "mark as read", the one step left.
+    private void OnSelectAllTapped(object? sender, TappedEventArgs e)
+    {
+        e.Handled = true;
+        if (Vm is not { IsSelectionMode: true } vm)
+            return;
+
+        vm.SelectAll();
+        UpdateSelectBoxItems(Menus);
     }
 
     private InboxMenus? _menus;
@@ -1051,6 +1071,7 @@ public partial class MessagesPage : UserControl, IPageSwipeClient
         var menus = new InboxMenus();
         menus.SelectBoxOverlay.Tapped += OnCloseSelectBoxTapped;
         menus.SelectBox.Tapped += OnSelectBoxTapEater;
+        menus.SelectAllItem.Tapped += OnSelectAllTapped;
         menus.PinItem.Tapped += OnPinTapped;
         menus.UnpinItem.Tapped += OnUnpinTapped;
         menus.FolderItem.Tapped += OnAddToFolderTapped;
