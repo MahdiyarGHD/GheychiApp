@@ -141,15 +141,28 @@ public sealed class MessagesViewModel : INotifyPropertyChanged
     public void MarkFolderRead(string folderId)
     {
         var folders = _folders?.Folders ?? [];
-        foreach (var t in FolderItems(folderId, folders).Where(t => t.IsUnread).ToList())
+        MarkRead(FolderItems(folderId, folders));
+        RefreshFolderBar();
+    }
+
+    private void MarkRead(IEnumerable<ThreadItem> threads)
+    {
+        // Already read: nothing to write, and no notification to dismiss.
+        var unread = threads.Where(t => t.IsUnread).ToList();
+        foreach (var t in unread)
         {
             t.MarkAsRead();
-            var threadId = t.ThreadId;
-            ChatViewModel.EvictCache(threadId);
-            _ = Task.Run(() => _smsService.MarkThreadAsReadAsync(threadId));
+            // The cached page carries the unread divider of the old state.
+            ChatViewModel.EvictCache(t.ThreadId);
         }
 
-        RefreshFolderBar();
+        // One after another: a whole inbox at once would flood the thread pool and the provider.
+        var ids = unread.Select(t => t.ThreadId).ToList();
+        _ = Task.Run(async () =>
+        {
+            foreach (var id in ids)
+                await _smsService.MarkThreadAsReadAsync(id);
+        });
     }
 
     private void ShowInbox(List<ThreadItem> inbox)
@@ -266,6 +279,17 @@ public sealed class MessagesViewModel : INotifyPropertyChanged
 
     public bool IsNotSelectionMode => !IsSelectionMode;
 
+    private bool _isSelectAll;
+
+    /// <summary>"Select all" was used: until this selection ends it can only be marked as read, even with some chats unticked.</summary>
+    public bool IsSelectAll
+    {
+        get => _isSelectAll;
+        private set => SetField(ref _isSelectAll, value);
+    }
+
+    public bool AnyUnread => Threads.Any(t => t.IsUnread);
+
     public int SelectedCount => Threads.Count(t => t.IsSelected);
     public string SelectedCountText => SelectedCount.ToString();
     public IReadOnlyList<ThreadItem> SelectedThreads => Threads.Where(t => t.IsSelected).ToList();
@@ -291,6 +315,15 @@ public sealed class MessagesViewModel : INotifyPropertyChanged
         UpdateSelectedCount();
     }
 
+    /// <summary>Selects every conversation of the open folder.</summary>
+    public void SelectAll()
+    {
+        foreach (var t in Threads)
+            t.IsSelected = true;
+        IsSelectAll = true;
+        UpdateSelectedCount();
+    }
+
     public void ToggleThreadSelection(ThreadItem thread)
     {
         thread.IsSelected = !thread.IsSelected;
@@ -307,6 +340,7 @@ public sealed class MessagesViewModel : INotifyPropertyChanged
         {
             t.IsSelected = false;
         }
+        IsSelectAll = false;
         IsSelectionMode = false;
         UpdateSelectedCount();
     }
@@ -580,35 +614,26 @@ public sealed class MessagesViewModel : INotifyPropertyChanged
         _pins.SetOrder(Threads.TakeWhile(t => t.IsPinned).Select(t => t.ThreadId).ToList());
     }
 
-    public Task MarkSelectedAsReadAsync() => MarkSelectedAsync(unread: false);
-
-    public Task MarkSelectedAsUnreadAsync() => MarkSelectedAsync(unread: true);
-
-    private Task MarkSelectedAsync(bool unread)
+    public Task MarkSelectedAsReadAsync()
     {
-        var selected = SelectedThreads;
-        if (selected.Count == 0)
-            return Task.CompletedTask;
+        MarkRead(SelectedThreads);
+        ExitSelectionMode();
+        return Task.CompletedTask;
+    }
 
-        foreach (var t in selected)
+    public Task MarkSelectedAsUnreadAsync()
+    {
+        foreach (var t in SelectedThreads)
         {
-            // Already in the wanted state: nothing to write, and no notification to dismiss.
-            if (t.IsUnread == unread)
+            // Already unread: nothing to write.
+            if (t.IsUnread)
                 continue;
 
             var threadId = t.ThreadId;
-            // The cached page carries the unread divider of the old state.
+            // The cached page was read without an unread divider.
             ChatViewModel.EvictCache(threadId);
-            if (unread)
-            {
-                t.MarkAsUnread();
-                _ = Task.Run(() => _smsService.MarkThreadAsUnreadAsync(threadId));
-            }
-            else
-            {
-                t.MarkAsRead();
-                _ = Task.Run(() => _smsService.MarkThreadAsReadAsync(threadId));
-            }
+            t.MarkAsUnread();
+            _ = Task.Run(() => _smsService.MarkThreadAsUnreadAsync(threadId));
         }
 
         ExitSelectionMode();
